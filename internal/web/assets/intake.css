@@ -168,7 +168,10 @@ select, button {
    spends traffic, and it should look like it. */
 button[type="submit"] {
   font-family: var(--mono);
-  font-weight: 600;
+  /* 400, not 600: the mono family has one weight (tokens.css). The filled
+     ground and the accent are what make this the loud control, not the
+     weight. */
+  font-weight: 400;
   text-transform: uppercase;
   letter-spacing: var(--track);
   background: var(--accent-dim);

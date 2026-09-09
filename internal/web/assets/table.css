@@ -43,7 +43,8 @@ run-table { display: block; }
 .runs-title {
   font-size: .72rem;
   font-family: var(--mono);
-  font-weight: 600;
+  /* 400, not 600: the mono family has one weight (tokens.css). */
+  font-weight: 400;
   color: var(--ink-2);
   text-transform: uppercase;
   letter-spacing: var(--track);
@@ -312,7 +313,8 @@ run-table { display: block; }
   background: var(--s1);
   font-family: var(--mono);
   font-size: .66rem;
-  font-weight: 600;
+  /* 400, not 600: the mono family has one weight (tokens.css). */
+  font-weight: 400;
   text-transform: uppercase;
   letter-spacing: var(--track);
   color: var(--ink-2);
@@ -459,7 +461,10 @@ run-table { display: block; }
    "partial" already wear (see .run-badge below) for the same reason: this
    is a row that wants attention, not a row that is broken (--bad) or a row
    quietly working (the plain --ink-2 every other .run-meta line uses). */
-.run-meta[data-stall="true"] { color: var(--warn); font-weight: 600; }
+/* Colour alone, since TOR-225: .run-meta is mono and the mono family has one
+   weight (tokens.css), so a 600 here would have been synthesised rather than
+   set. The amber was always the part doing the work. */
+.run-meta[data-stall="true"] { color: var(--warn); }
 
 /* TOR-117: a name read off a magnet's own dn= is not confirmed - anyone can
    put anything after it - so it must never look like one. Italic plus the
@@ -639,7 +644,8 @@ run-table { display: block; }
   display: inline-block;
   font-family: var(--mono);
   font-size: .64rem;
-  font-weight: 600;
+  /* 400, not 600: the mono family has one weight (tokens.css). */
+  font-weight: 400;
   text-transform: uppercase;
   letter-spacing: var(--track);
   padding: .12rem .45rem;
@@ -656,7 +662,10 @@ run-table { display: block; }
    so it borrows the amber the queue and the need for a decision already use
    rather than done's green (TOR-72). */
 .run-badge[data-state="partial"] { background: var(--warn-dim); color: var(--warn); }
-.run-badge[data-state="needs-action"] { background: var(--warn-dim); color: var(--warn); font-weight: 600; }
+/* The font-weight this used to restate was already the same 600 .run-badge
+   above set, so it never changed anything; TOR-225 dropped both to 400 and
+   this one had nothing left to say. */
+.run-badge[data-state="needs-action"] { background: var(--warn-dim); color: var(--warn); }
 .run-badge[data-state="cancelled"] { background: var(--s3); color: var(--ink-2); }
 .run-badge[data-state="disk"] { background: var(--s3); color: var(--ink-2); }
 

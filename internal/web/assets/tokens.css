@@ -226,14 +226,47 @@
      one folder that needs no network beyond the torrent, and it also runs
      headless on a seedbox behind somebody's proxy. A typeface fetched from
      fonts.googleapis.com would be the one part of the interface that fails
-     there, silently and differently on every machine. Embedding woff2 in
-     the binary is the way to a guaranteed face and would be the project's
-     first binary asset - a decision worth taking on its own. */
-  --sans: "Torpeek Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;  /* @kind font */
+     there, silently and differently on every machine. Every face named below
+     is a woff2 subset compiled into the binary - see base.css for the
+     @font-face blocks and third_party/fonts.lock for where each file came
+     from. The design patches all carry an @import from that CDN; landing one
+     means deleting the @import, not keeping it "just as a fallback".
+
+     THE SECOND ENTRY IN EACH STACK IS LOAD-BEARING, and it is the one thing
+     here most likely to be tidied away by someone counting it as dead weight
+     behind a face that is already embedded. It is not a fallback for a font
+     that failed to load; it is the coverage the first face does not have.
+
+     Chakra Petch is published in Latin and Latin Extended (and Thai and
+     Vietnamese, which torpeek does not take). Share Tech Mono is published in
+     Latin alone. NEITHER HAS CYRILLIC - and this UI renders Cyrillic on an
+     ordinary page, in the date column ("8 сент.") before any torrent name is
+     involved. A browser matches a family per glyph, so with Plex second, a
+     Cyrillic character skips the display face and lands on Torpeek Sans /
+     Torpeek Mono - faces already in the binary, designed rather than
+     whatever the host happens to have, and costing zero new bytes. Delete
+     them from these two lines and Cyrillic falls to system-ui, which on a
+     seedbox may be nothing in particular. (TOR-120 embedded Plex; TOR-225
+     added the display pair in front of it.) */
+  --sans: "Chakra Petch", "Torpeek Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;  /* @kind font */
   /* Every figure this tool shows is meant to be compared down a column:
      timecodes, byte counts, bits per pixel, infohashes. Monospace is
-     functional here, not a costume. */
-  --mono: "Torpeek Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;  /* @kind font */
+     functional here, not a costume - and it survives the display face, since
+     Torpeek Tech Mono is monospaced and Torpeek Mono behind it is the same
+     Plex Mono the column was built on.
+
+     ONE WEIGHT, AND EVERY MONO RULE HAS TO LIVE WITH IT. Share Tech Mono
+     ships a single 400 cut upstream; there is no bold to fetch. A rule asking
+     600 of it does not fail - the browser takes the 400 face and synthesises
+     the difference, which reads as a slightly wrong typeface rather than as a
+     bug. So the eight mono rules that used to ask 600 (h3, the submit button,
+     .runs-title, .run-grid-head, .run-meta[data-stall], .run-badge and its
+     needs-action override, .lightbox-tab) now ask 400 and take their emphasis
+     from uppercase, tracking and colour, exactly as the accepted design does:
+     no patch in docs/templates asks for a mono weight other than 400.
+     internal/web's weight guard is what holds this - it fails on a
+     font-weight no @font-face covers. */
+  --mono: "Torpeek Tech Mono", "Torpeek Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;  /* @kind font */
 
   /* The page's own body size. A token rather than a number written into
      `body` alone because since TOR-138 there is a second place that has to

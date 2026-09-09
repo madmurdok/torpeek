@@ -273,6 +273,23 @@ write_notices() {
 		die "third_party/fonts.lock: no total_files/total_bytes to put in the notices"
 	fi
 
+	# Per-family counts, since TOR-225: three upstreams share one licence file
+	# and one archive, and a table that gave only the grand total could not say
+	# which family cost what. Derived by walking the lock's own stanzas - a
+	# family added there and not here reports 0 files, which is visible in the
+	# notices rather than silent.
+	font_family_count() {
+		awk -v want="$1" '
+			$1 == "family" { fam = substr($0, index($0, "=") + 2) }
+			$1 == "bytes"  { if (fam == want) { n++; b += $3 } }
+			END { printf "%d woff2 file%s, %d bytes", n, (n == 1 ? "" : "s"), b }
+		' "$root/third_party/fonts.lock"
+	}
+	fonts_chakra=$(font_family_count "Chakra Petch")
+	fonts_share=$(font_family_count "Share Tech Mono")
+	fonts_plex_sans=$(font_family_count "Plex Sans")
+	fonts_plex_mono=$(font_family_count "Plex Mono")
+
 	# Four paragraphs differ per platform, and each of them would be a lie on
 	# the other one: which text is the licence, what the build has configured
 	# in, what that obliges the person holding the archive to do, and whether
@@ -416,35 +433,52 @@ that source on a physical medium or by equivalent means, for no more than the
 cost of performing the distribution. Open an issue at
 https://github.com/madmurdok/torpeek to ask.
 
-## IBM Plex (the typeface the web UI is drawn in)
+## Chakra Petch, Share Tech Mono and IBM Plex (the typefaces the web UI is drawn in)
 
-**Licence: SIL Open Font License 1.1.** Full text in
-\`licenses/fonts/OFL.txt\`. Copyright 2017 IBM Corp.
+**Licence: SIL Open Font License 1.1 for all three.** One text, in
+\`licenses/fonts/OFL.txt\`, with all three copyright statements at its head.
 
 There is no font file in this folder to look at: the faces are compiled into
 the \`torpeek\` executable, because the web UI has to render the same on a
 seedbox behind a proxy with no route to a font CDN as it does on a desktop.
-Compiling them in is still distributing them, so the notice and the licence
+Compiling them in is still distributing them, so the notices and the licence
 travel here.
 
-**They are subsets, and they are renamed for that reason.** Only Latin, Latin
-Extended and Cyrillic are included, which deletes glyphs, which makes each file
-a Modified Version under the OFL. IBM Plex is released \`with Reserved Font
-Name "Plex"\`, and OFL clause 3 forbids a Modified Version from presenting a
-reserved name to users - so the stylesheet calls them **Torpeek Sans** and
-**Torpeek Mono**. The typeface is IBM Plex; the new name is the licence being
-obeyed, not authorship being claimed.
+**Every file is a subset, and two of the three families are renamed for that
+reason - the third is not.** Subsetting deletes glyphs, which makes each file a
+Modified Version under the OFL, and clause 3 forbids a Modified Version from
+presenting a Reserved Font Name to users. Which name is reserved is declared in
+each family's own copyright line, and the three do not agree:
 
-A filename in a script outside those three - Japanese, Arabic, anything else -
-is rendered by the machine's own fonts, per glyph, through the fallback stack
-the stylesheet declares. Nothing is lost; only the shape changes.
+- **IBM Plex** is released \`with Reserved Font Name "Plex"\`, so the
+  stylesheet calls its subsets **Torpeek Sans** and **Torpeek Mono**.
+- **Share Tech Mono** is released \`with Reserved Font Name 'Share'\`. The
+  reserved token is that one word, and the family name uses it, so its subset
+  is presented as **Torpeek Tech Mono**.
+- **Chakra Petch** reserves nothing - its copyright line names no reserved font
+  name at all - so its subset keeps the family's own name.
 
-| | |
-|---|---|
-| upstream | https://github.com/IBM/plex |
-| obtained via | Google Fonts (\`fonts.googleapis.com/css2\`), woff2 subsets |
-| files | ${fonts_files} woff2 files, ${fonts_bytes} bytes total |
-| per-file sha256 | \`third_party/fonts.lock\` in the torpeek source tree |
+The renames are the licence being obeyed, not authorship being claimed: the
+typefaces are the ones named in this table and in \`licenses/fonts/OFL.txt\`.
+
+Chakra Petch and Share Tech Mono are published in Latin and Latin Extended, and
+in Latin alone, respectively; neither offers Cyrillic, which is why the Plex
+faces stay in the interface's font stacks behind them rather than being
+dropped. A filename in a script outside all of that - Japanese, Arabic,
+anything else - is rendered by the machine's own fonts, per glyph, through the
+fallback stack the stylesheet declares. Nothing is lost; only the shape changes.
+
+| family | upstream | obtained via | in this build |
+|---|---|---|---|
+| Chakra Petch | https://github.com/cadsondemak/Chakra-Petch | Google Fonts (\`fonts.googleapis.com/css2\`), woff2 subsets | ${fonts_chakra} |
+| Share Tech Mono | https://github.com/google/fonts/tree/main/ofl/sharetechmono | Google Fonts (\`fonts.googleapis.com/css2\`), woff2 subset | ${fonts_share} |
+| IBM Plex Sans | https://github.com/IBM/plex | Google Fonts (\`fonts.googleapis.com/css2\`), woff2 subsets | ${fonts_plex_sans} |
+| IBM Plex Mono | https://github.com/IBM/plex | Google Fonts (\`fonts.googleapis.com/css2\`), woff2 subsets | ${fonts_plex_mono} |
+| **all** | | | **${fonts_files} woff2 files, ${fonts_bytes} bytes total** |
+
+Per-file sha256, the exact asset URL each came from and the \`unicode-range\`
+the stylesheet declares for it: \`third_party/fonts.lock\` in the torpeek
+source tree.
 
 ## torpeek
 

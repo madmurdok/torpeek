@@ -14,20 +14,28 @@ import (
 	"testing"
 )
 
-// The typeface is compiled in (TOR-120), which makes three things testable that
-// would otherwise only be checkable by loading the UI on a machine with no
-// network: that the files are really there, that the stylesheet asks for
-// exactly them, and that nothing points at a font CDN.
+// The typefaces are compiled in (TOR-120 for IBM Plex, TOR-225 for Chakra Petch
+// and Share Tech Mono), which makes four things testable that would otherwise
+// only be checkable by loading the UI on a machine with no network: that the
+// files are really there, that the stylesheet asks for exactly them, that only
+// the subsets the UI needs are among them, and that nothing points at a font
+// CDN.
 //
-// It also makes one licensing invariant testable, which is the real reason this
-// file exists. IBM Plex carries a Reserved Font Name, so these subsets - which
-// are Modified Versions, because subsetting deletes glyphs - may not present
-// "Plex" to users. That is a licence term, not a preference, and "rename it
-// back to something recognisable" is a plausible future tidy-up.
+// It also makes the licensing invariants testable, which is the real reason this
+// file exists. These files are Modified Versions - subsetting deletes glyphs -
+// so OFL clause 3 governs what each may be called, and the answer differs per
+// family: IBM Plex reserves "Plex" and Share Tech Mono reserves 'Share', so
+// both are renamed; Chakra Petch reserves nothing and is not. Those are licence
+// terms rather than preferences, and both directions are plausible future
+// tidy-ups - "rename it back to something recognisable" for the two, and
+// "rename the third to match" for the one.
 
+// cssFamily is the name the stylesheet presents the file under, which is not
+// the upstream family for a file whose family reserves its name - see
+// reservedFontNames below.
 type fontStanza struct {
-	file, family, weight, subset, sha256, unicodeRange string
-	bytes                                              int
+	file, family, cssFamily, weight, subset, sha256, unicodeRange string
+	bytes                                                         int
 }
 
 // fontLock parses third_party/fonts.lock, which is provenance rather than
@@ -70,8 +78,13 @@ func fontLock(t *testing.T) (stanzas []fontStanza, totalFiles, totalBytes int) {
 		if err != nil {
 			t.Fatalf("%s: stanza %s has a bad bytes field %q", path, blk[1], kv["bytes"])
 		}
+		if kv["css_family"] == "" {
+			t.Fatalf("%s: stanza %s records no css_family, so nothing says which name the "+
+				"stylesheet may present it under", path, blk[1])
+		}
 		stanzas = append(stanzas, fontStanza{
-			file: blk[1], family: kv["family"], weight: kv["weight"], subset: kv["subset"],
+			file: blk[1], family: kv["family"], cssFamily: kv["css_family"],
+			weight: kv["weight"], subset: kv["subset"],
 			sha256: kv["sha256"], unicodeRange: kv["unicode_range"], bytes: n,
 		})
 	}
@@ -246,27 +259,172 @@ func TestTheFontFilesAreServed(t *testing.T) {
 	}
 }
 
+// reservedFontNames answers, per upstream family as third_party/fonts.lock
+// names it, the one question OFL clause 3 turns on: which token that family's
+// own copyright statement reserves. "" means the family reserves nothing.
+//
+// A map rather than a single hard-coded "plex" because the answer is NOT the
+// same for the three families here, and reasoning by analogy from whichever
+// one was read first gets two of them wrong:
+//
+//   - IBM Plex:        `Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"`
+//   - Share Tech Mono: `Copyright (c) 2012, Carrois Type Design, Ralph du
+//     Carrois (post@carrois.com www.carrois.com), with
+//     Reserved Font Name 'Share'` - the reserved token is
+//     the single word `Share`, which the family name uses,
+//     so the family name itself is forbidden to a subset.
+//   - Chakra Petch:    `Copyright 2018 The Chakra Petch Project Authors
+//     (https://github.com/m4rc1e/Chakra-Petch.git)` - no
+//     reserved font name at all, so nothing to obey and
+//     nothing to rename.
+//
+// Tokens are lower-case; comparison is case-insensitive and by substring,
+// because clause 3 is not satisfied by embedding a reserved name in a longer
+// one - which is exactly the Share Tech Mono case.
+var reservedFontNames = map[string]string{
+	"Plex Sans":       "plex",
+	"Plex Mono":       "plex",
+	"Share Tech Mono": "share",
+	"Chakra Petch":    "",
+}
+
 // TestNoFaceIsPresentedUnderAReservedFontName is a licence term expressed as a
-// test. IBM Plex is released `with Reserved Font Name "Plex"`; OFL clause 3
-// forbids a Modified Version from presenting a reserved name to users, and
-// every embedded file is a subset, which is a Modified Version. See
-// docs/licensing.md.
+// test. Every embedded file is a subset, a subset deletes glyphs, and OFL
+// clause 3 forbids a Modified Version from using a Reserved Font Name as "the
+// primary font name as presented to the users". So no name a browser is handed
+// - not an @font-face family, not an entry in a font stack - may contain one.
+// See docs/licensing.md.
+//
+// It also holds the other half, which is easier to lose: a family that reserves
+// NOTHING must keep its own name. The renames here are the licence being
+// obeyed, and once two of three faces carry a Torpeek name, "rename the third
+// for consistency" reads like tidying rather than like erasing an attribution
+// nothing required erasing.
 func TestNoFaceIsPresentedUnderAReservedFontName(t *testing.T) {
 	css := stylesheet(t)
-	for _, m := range regexp.MustCompile(`(?m)^\s+font-family:\s*"([^"]+)"`).FindAllStringSubmatch(css, -1) {
-		if strings.Contains(strings.ToLower(m[1]), "plex") {
-			t.Errorf("an @font-face presents the family as %q, but \"Plex\" is a Reserved "+
-				"Font Name and these files are subsets, so OFL clause 3 forbids it "+
-				"(docs/licensing.md)", m[1])
+	stanzas, _, _ := fontLock(t)
+
+	for _, s := range stanzas {
+		reserved, known := reservedFontNames[s.family]
+		if !known {
+			t.Errorf("%s is from %q, which reservedFontNames says nothing about - read that "+
+				"family's own OFL copyright line and record whether it declares a Reserved "+
+				"Font Name before shipping it, rather than copying another family's answer",
+				s.file, s.family)
+			continue
 		}
+		switch {
+		case reserved == "" && s.cssFamily != s.family:
+			t.Errorf("%s is %q, which reserves no font name, but the lock presents it as %q; "+
+				"the renames in this project are OFL clause 3 being obeyed, and this family "+
+				"gives no reason to rename it (docs/licensing.md)", s.file, s.family, s.cssFamily)
+		case reserved != "" && strings.Contains(strings.ToLower(s.cssFamily), reserved):
+			t.Errorf("%s is %q, released with Reserved Font Name %q, and the lock presents the "+
+				"subset as %q, which uses it - OFL clause 3 forbids that for a Modified "+
+				"Version (docs/licensing.md)", s.file, s.family, reserved, s.cssFamily)
+		}
+	}
+
+	// Everything a browser is actually handed, checked against every reserved
+	// token at once: the @font-face families and both font stacks.
+	var banned []string
+	for _, reserved := range reservedFontNames {
+		if reserved != "" {
+			banned = append(banned, reserved)
+		}
+	}
+	sort.Strings(banned)
+
+	names := map[string]string{}
+	for _, m := range regexp.MustCompile(`(?m)^\s+font-family:\s*"([^"]+)"`).FindAllStringSubmatch(css, -1) {
+		names[m[1]] = "an @font-face or rule"
 	}
 	for _, token := range []string{"--sans", "--mono"} {
 		m := regexp.MustCompile(token + `:\s*([^;]+);`).FindStringSubmatch(css)
 		if m == nil {
 			t.Fatalf("the stylesheet declares no %s", token)
 		}
-		if strings.Contains(strings.ToLower(m[1]), "plex") {
-			t.Errorf("%s names a Plex family: %s", token, strings.TrimSpace(m[1]))
+		names[strings.TrimSpace(m[1])] = token
+	}
+	for name, where := range names {
+		for _, reserved := range banned {
+			if strings.Contains(strings.ToLower(name), reserved) {
+				t.Errorf("%s presents %q, which uses the Reserved Font Name %q; these files are "+
+					"subsets, so OFL clause 3 forbids it (docs/licensing.md)", where, name, reserved)
+			}
+		}
+	}
+}
+
+// TestTheStylesheetPresentsEachFileUnderTheNameTheLockRecords ties the two
+// halves together. The lock's css_family column is what docs/licensing.md and
+// the archive notices quote when they explain which face is presented as what;
+// if the stylesheet declares a different family for the same file, the licence
+// argument in those documents describes a stylesheet that is not the one
+// shipped - and the reserved-name test above would be checking the lock while
+// the browser is handed something else.
+func TestTheStylesheetPresentsEachFileUnderTheNameTheLockRecords(t *testing.T) {
+	css := stylesheet(t)
+	stanzas, _, _ := fontLock(t)
+
+	type face struct{ family, unicodeRange string }
+	declared := map[string]face{} // font file -> what the CSS declares for it
+	for _, blk := range regexp.MustCompile(`(?s)@font-face \{(.*?)\}`).FindAllStringSubmatch(css, -1) {
+		fam := regexp.MustCompile(`font-family:\s*"([^"]+)"`).FindStringSubmatch(blk[1])
+		src := regexp.MustCompile(`url\("fonts/([^"]+)"\)`).FindStringSubmatch(blk[1])
+		rng := regexp.MustCompile(`unicode-range:\s*([^;]+);`).FindStringSubmatch(blk[1])
+		if fam == nil || src == nil || rng == nil {
+			t.Errorf("an @font-face declares no family, no src or no unicode-range:%s", blk[1])
+			continue
+		}
+		f := face{fam[1], strings.TrimSpace(rng[1])}
+		if was, seen := declared[src[1]]; seen && was != f {
+			t.Errorf("fonts/%s is declared twice with different terms, %+v and %+v", src[1], was, f)
+		}
+		declared[src[1]] = f
+	}
+
+	for _, s := range stanzas {
+		got, ok := declared[s.file]
+		if !ok {
+			t.Errorf("no @font-face declares fonts/%s, so nothing presents it under the %q "+
+				"the lock records", s.file, s.cssFamily)
+			continue
+		}
+		if got.family != s.cssFamily {
+			t.Errorf("fonts/%s is presented as %q by the stylesheet and as %q by "+
+				"third_party/fonts.lock", s.file, got.family, s.cssFamily)
+		}
+		// The lock's unicode_range column is what says which subset a file
+		// actually is; if the CSS hands the browser a different range, the
+		// file is loaded for characters it may not contain (tofu) or withheld
+		// for ones it does (a silent fallback to the next family).
+		if got.unicodeRange != s.unicodeRange {
+			t.Errorf("fonts/%s is served for a different range than the lock records:\n"+
+				"  css  %s\n  lock %s", s.file, got.unicodeRange, s.unicodeRange)
+		}
+	}
+}
+
+// TestOnlyTheSubsetsTorpeekNeedsAreShipped is a size and a licence guard at
+// once, and it is the one that stops the easy mistake: taking whatever
+// fonts.googleapis.com/css2 happens to answer with. The css2 response for
+// Chakra Petch alone offers thai and vietnamese as well, sixteen woff2 URLs in
+// total, and a family shipped whole because subsetting was skipped is a
+// regression in the binary's size and in the OFL argument that the CSS's
+// unicode-range coverage is deliberate rather than accidental.
+//
+// Cyrillic stays on the list even though only Plex has a cut of it - that is
+// the coverage the display pair does not have, and the reason Plex is still
+// second in both stacks (tokens.css).
+func TestOnlyTheSubsetsTorpeekNeedsAreShipped(t *testing.T) {
+	wanted := map[string]bool{"latin": true, "latin-ext": true, "cyrillic": true}
+	stanzas, _, _ := fontLock(t)
+	for _, s := range stanzas {
+		if !wanted[s.subset] {
+			t.Errorf("%s is the %q subset, which the UI does not need; torpeek ships Latin, "+
+				"Latin Extended and Cyrillic, and a fourth script has to be argued for in "+
+				"docs/licensing.md before it is embedded", s.file, s.subset)
 		}
 	}
 }
