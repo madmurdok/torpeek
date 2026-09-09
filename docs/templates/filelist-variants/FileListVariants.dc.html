@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<!-- @template name="FileList · four HUD directions" description="Four directions over what is genuinely open in the file list: the parked frame, Select all armed, the price columns and the heading. The five verdicts are sentences and are not a variable." -->
+<helmet><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"><style>body{margin:0;background:#06090A}a{color:#22E3E0;text-decoration:none}a:hover{color:#E8FF52}</style></helmet>
+<div style="background:#06090A;font-family:'Share Tech Mono',ui-monospace,monospace;color:#C9D6D2;padding:44px 32px 80px;display:flex;flex-direction:column;gap:40px;max-width:1020px">
+
+<div style="display:flex;flex-direction:column;gap:12px;border-bottom:1px solid #1B2A28;padding-bottom:18px">
+<div style="display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#FF9A2E"><span style="width:8px;height:8px;background:#FF9A2E;box-shadow:0 0 10px #FF9A2E"></span>filelist / four directions</div>
+<h1 style="margin:0;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:clamp(24px,3.4vw,38px);letter-spacing:.02em;color:#EAFBF6;text-shadow:0 0 20px rgba(34,227,224,.35)">ЦЕНА, РАМКА И ВЗВЕДЁННАЯ КНОПКА</h1>
+<p style="margin:0;max-width:80ch;font-size:13px;line-height:1.75;color:#7E948F;text-wrap:pretty">Открыто здесь немногое: янтарная рамка припаркованного списка, взведённое состояние Select all, типографика колонок с ценой и заголовочная фраза. Пять вердиктов на снятие галочки — это предложения в <span style="color:#EAFBF6">title</span> строки, а не оформление, и они одинаковы во всех четырёх. В каждом варианте два списка: припаркованный и завершённый.</p>
+</div>
+
+<!-- ============ A ============ -->
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:10px"><span style="font-size:11px;letter-spacing:.28em;color:#06090A;background:#FFC24D;padding:3px 9px">A</span><span style="font-size:11px;letter-spacing:.22em;color:#5F7370">WARN PLATE · СОСТОЯНИЕ ОБЪЯВЛЕНО ЗАЛИВКОЙ</span></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="border:1px solid #33260C;background:#0A1413">
+<div style="background:#FFC24D;color:#06090A;font-size:10px;letter-spacing:.3em;padding:6px 12px;display:flex;justify-content:space-between;gap:12px"><span>NEEDS ACTION</span><span>2 FILE(S), 2 VIDEO</span></div>
+<div style="padding:12px 12px 14px">
+<div style="display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;padding-bottom:10px">
+<div style="flex:1 1 260px;display:flex;flex-direction:column;gap:5px"><span style="font-size:12px;color:#DCEFF3;line-height:1.6">tick a file to start it</span><span style="font-size:11px;color:#FFC24D;line-height:1.6">this starts 2 file(s) × 8 = 16 frames — press again to confirm, Esc to cancel</span></div>
+<button type="button" style="font-family:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#06090A;background:#FFC24D;border:0;height:36px;padding:0 16px;cursor:pointer;box-sizing:border-box;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)" style-hover="background:#E8FF52">Start all 2 — 16 frames</button>
+</div>
+<div style="display:flex;flex-direction:column;gap:1px;font-size:12px">
+<div style="display:flex;gap:10px;align-items:center;padding:6px 4px"><span style="width:18px;height:18px;border:1px solid #42778D;background:#101C24;flex:0 0 auto;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="color:#DCEFF3;flex:1 1 auto">cosmos-2160p.mkv</span><span style="color:#8CA6AF">4.2 GB</span><span style="color:#FFC24D;min-width:72px;text-align:right">8 frames</span></div>
+<div style="display:flex;gap:10px;align-items:center;padding:6px 4px"><span style="width:18px;height:18px;border:1px solid #42778D;background:#101C24;flex:0 0 auto;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="color:#DCEFF3;flex:1 1 auto">cosmos-1080p.mkv</span><span style="color:#8CA6AF">1.1 GB</span><span style="color:#FFC24D;min-width:72px;text-align:right">8 frames</span></div>
+</div>
+</div>
+</div>
+<div style="border:1px solid #1A2F38;background:#0A1413">
+<div style="background:#101C24;color:#8CA6AF;font-size:10px;letter-spacing:.3em;padding:6px 12px;display:flex;justify-content:space-between;gap:12px"><span>DONE</span><span>4 FILE(S), 3 VIDEO</span></div>
+<div style="padding:12px 12px 14px;display:flex;flex-direction:column;gap:1px;font-size:12px">
+<div style="display:flex;gap:10px;align-items:center;padding:6px 4px"><span style="width:18px;height:18px;background:#22E0E8;flex:0 0 auto;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="color:#DCEFF3;flex:1 1 auto">ed-1080p.mkv</span><span style="color:#8CA6AF">1.1 GB · 1920×1080</span><span style="color:#8CA6AF;min-width:88px;text-align:right">8 frames</span></div>
+<div style="display:flex;gap:10px;align-items:center;padding:6px 4px"><span style="width:18px;height:18px;border:1px solid #42778D;background:#101C24;flex:0 0 auto;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="color:#DCEFF3;flex:1 1 auto">ed-720p.mkv</span><span style="color:#8CA6AF">512.0 MB · 1280×720</span><span style="color:#8CA6AF;min-width:88px;text-align:right">5 of 8 frames</span><button type="button" style="font-family:inherit;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#FFC24D;background:transparent;border:1px solid #FFC24D;height:26px;padding:0 9px;cursor:pointer;box-sizing:border-box" style-hover="background:#33260C">Clear 5 frames</button></div>
+<p style="margin:2px 0 4px 32px;font-size:11px;color:#FF7A45;line-height:1.6">the frames and the manifest were removed; the contact sheet could not be: permission denied</p>
+<div style="display:flex;gap:10px;align-items:center;padding:6px 4px"><span style="width:18px;height:18px;border:1px solid #42778D;background:#101C24;flex:0 0 auto;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="color:#DCEFF3;flex:1 1 auto">ed-480p.mkv</span><span style="color:#8CA6AF">256.0 MB</span><span style="min-width:88px"></span></div>
+<div style="display:flex;gap:10px;align-items:center;padding:6px 4px"><span style="width:18px;color:#5C757E;flex:0 0 auto;text-align:center">—</span><span style="color:#5C757E;flex:1 1 auto">elephants-dream.nfo</span><span style="color:#5C757E">3.0 KB</span><span style="min-width:88px"></span></div>
+</div>
+</div>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.7;color:#6E8480;text-wrap:pretty">Состояние списка объявлено плашкой, а не рамкой: янтарная у припаркованного, серая у завершённого. Заголовочная фраза при этом осталась предложением в строчном наборе — лейблом кита её набирать нельзя, она несёт вердикт <span style="color:#EAFBF6">stop</span> для тач-экрана, где подсказки при наведении не существует. <span style="color:#8FA5A0">Риск:</span> плашка у каждого списка означает, что четыре списка на одном экране дают четыре заливки, и янтарная перестаёт выделяться.</p>
+</div>
+
+<!-- ============ B ============ -->
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:10px"><span style="font-size:11px;letter-spacing:.28em;color:#06090A;background:#3BE38F;padding:3px 9px">B</span><span style="font-size:11px;letter-spacing:.22em;color:#5F7370">COLUMN LEDGER · ЦИФРЫ ПО СТОЛБЦУ</span></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="border-left:3px solid #FFC24D;background:#0A1413;padding:12px 14px">
+<div style="display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid #1A2F38">
+<div style="flex:1 1 280px;display:flex;flex-direction:column;gap:5px"><span style="font-size:10px;letter-spacing:.26em;color:#FFC24D">NEEDS ACTION · 2 FILE(S), 2 VIDEO</span><span style="font-size:12px;color:#DCEFF3;line-height:1.6">tick a file to start it</span><span style="font-size:11px;color:#FFC24D;line-height:1.6">this starts 2 file(s) × 8 = 16 frames — press again to confirm, Esc to cancel</span></div>
+<button type="button" style="font-family:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#FFC24D;background:#33260C;border:1px solid #FFC24D;height:36px;padding:0 16px;cursor:pointer;box-sizing:border-box" style-hover="background:#FFC24D;color:#06090A">Start all 2 — 16 frames</button>
+</div>
+<div style="display:grid;grid-template-columns:18px 1fr auto auto;gap:6px 12px;align-items:baseline;font-size:12px;padding-top:10px">
+<span style="width:18px;height:18px;border:1px solid #42778D;background:#101C24;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="display:flex;align-items:baseline;gap:8px;color:#DCEFF3">cosmos-2160p.mkv<span style="flex:1;border-bottom:1px dotted #1A2F38;transform:translateY(-4px);min-width:24px"></span></span><span style="color:#8CA6AF;text-align:right">4.2 GB</span><span style="color:#FFC24D;text-align:right;min-width:72px">8 frames</span>
+<span style="width:18px;height:18px;border:1px solid #42778D;background:#101C24;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="display:flex;align-items:baseline;gap:8px;color:#DCEFF3">cosmos-1080p.mkv<span style="flex:1;border-bottom:1px dotted #1A2F38;transform:translateY(-4px);min-width:24px"></span></span><span style="color:#8CA6AF;text-align:right">1.1 GB</span><span style="color:#FFC24D;text-align:right;min-width:72px">8 frames</span>
+</div>
+</div>
+<div style="border-left:3px solid #1A2F38;background:#0A1413;padding:12px 14px">
+<div style="font-size:10px;letter-spacing:.26em;color:#5C757E;padding-bottom:10px;border-bottom:1px solid #1A2F38">DONE · 4 FILE(S), 3 VIDEO</div>
+<div style="display:grid;grid-template-columns:18px 1fr auto auto;gap:6px 12px;align-items:baseline;font-size:12px;padding-top:10px">
+<span style="width:18px;height:18px;background:#22E0E8;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="display:flex;align-items:baseline;gap:8px;color:#DCEFF3">ed-1080p.mkv<span style="flex:1;border-bottom:1px dotted #1A2F38;transform:translateY(-4px);min-width:24px"></span></span><span style="color:#8CA6AF;text-align:right">1.1 GB</span><span style="color:#8CA6AF;text-align:right;min-width:96px">8 frames</span>
+<span style="width:18px;height:18px;border:1px solid #42778D;background:#101C24;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="display:flex;align-items:baseline;gap:8px;color:#DCEFF3">ed-720p.mkv<span style="flex:1;border-bottom:1px dotted #1A2F38;transform:translateY(-4px);min-width:24px"></span></span><span style="color:#8CA6AF;text-align:right">512.0 MB</span><span style="text-align:right;min-width:96px;display:flex;justify-content:flex-end;align-items:center;gap:8px"><span style="color:#8CA6AF">5 of 8</span><button type="button" style="font-family:inherit;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#FFC24D;background:transparent;border:1px solid #FFC24D;height:26px;padding:0 9px;cursor:pointer;box-sizing:border-box" style-hover="background:#33260C">Clear 5</button></span>
+<span></span><p style="grid-column:2/-1;margin:0;font-size:11px;color:#FF7A45;line-height:1.6">the frames and the manifest were removed; the contact sheet could not be: permission denied</p>
+<span style="width:18px;height:18px;border:1px solid #42778D;background:#101C24;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="display:flex;align-items:baseline;gap:8px;color:#DCEFF3">ed-480p.mkv<span style="flex:1;border-bottom:1px dotted #1A2F38;transform:translateY(-4px);min-width:24px"></span></span><span style="color:#8CA6AF;text-align:right">256.0 MB</span><span style="min-width:96px"></span>
+<span style="color:#5C757E;text-align:center">—</span><span style="display:flex;align-items:baseline;gap:8px;color:#5C757E">elephants-dream.nfo<span style="flex:1;border-bottom:1px dotted #101A19;transform:translateY(-4px);min-width:24px"></span></span><span style="color:#5C757E;text-align:right">3.0 KB</span><span style="min-width:96px"></span>
+</div>
+</div>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.7;color:#6E8480;text-wrap:pretty">Размер и цена встали фиксированными колонками с точечными выносками — цифры сравниваются по столбцу, как в specs файла и в счёте прогона. Рамки нет вообще: припаркованный список помечен янтарным рельсом по левой кромке. <span style="color:#8FA5A0">Риск:</span> рельс — уже занятый приём, им помечены открытая строка таблицы и деталь; четвёртое употребление на списке размывает его до «просто полоски».</p>
+</div>
+
+<!-- ============ C ============ -->
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:10px"><span style="font-size:11px;letter-spacing:.28em;color:#06090A;background:#E8FF52;padding:3px 9px">C</span><span style="font-size:11px;letter-spacing:.22em;color:#5F7370">COST STRIP · ЦЕНА ОДНИМ ЧИСЛОМ</span></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="border:1px solid #33260C;background:#0A1413">
+<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 12px;background:#2A1A0C;border-bottom:1px solid #33260C">
+<span style="font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:26px;line-height:1;color:#FFC24D;text-shadow:0 0 16px rgba(255,194,77,.45)">16</span>
+<span style="font-size:11px;color:#8CA6AF;line-height:1.6;flex:1 1 200px">frames if you start all 2 — <span style="color:#DCEFF3">2 file(s) × 8</span></span>
+<button type="button" style="font-family:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#06090A;background:#FFC24D;border:0;height:36px;padding:0 16px;cursor:pointer;box-sizing:border-box;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)" style-hover="background:#E8FF52">Start all — press again</button>
+</div>
+<div style="padding:12px;display:flex;flex-direction:column;gap:8px">
+<span style="font-size:12px;color:#DCEFF3;line-height:1.6">2 file(s), 2 video — tick a file to start it</span>
+<div style="display:flex;flex-direction:column;gap:1px;font-size:12px">
+<div style="display:flex;gap:10px;align-items:center;padding:6px 4px"><span style="width:18px;height:18px;border:1px solid #42778D;background:#101C24;flex:0 0 auto;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="color:#DCEFF3;flex:1 1 auto">cosmos-2160p.mkv</span><span style="color:#8CA6AF">4.2 GB</span></div>
+<div style="display:flex;gap:10px;align-items:center;padding:6px 4px"><span style="width:18px;height:18px;border:1px solid #42778D;background:#101C24;flex:0 0 auto;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="color:#DCEFF3;flex:1 1 auto">cosmos-1080p.mkv</span><span style="color:#8CA6AF">1.1 GB</span></div>
+</div>
+</div>
+</div>
+<div style="border:1px solid #1A2F38;background:#0A1413;padding:12px">
+<span style="font-size:12px;color:#8CA6AF;line-height:1.6;display:block;padding-bottom:8px">4 file(s), 3 video</span>
+<div style="display:flex;flex-direction:column;gap:1px;font-size:12px">
+<div style="display:flex;gap:10px;align-items:center;padding:6px 4px"><span style="width:18px;height:18px;background:#22E0E8;flex:0 0 auto;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="color:#DCEFF3;flex:1 1 auto">ed-1080p.mkv</span><span style="color:#8CA6AF">1.1 GB · 8 frames</span></div>
+<div style="display:flex;gap:10px;align-items:center;padding:6px 4px"><span style="width:18px;height:18px;border:1px solid #42778D;background:#101C24;flex:0 0 auto;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="color:#DCEFF3;flex:1 1 auto">ed-720p.mkv</span><span style="color:#8CA6AF">512.0 MB · 5 of 8</span><button type="button" style="font-family:inherit;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#FFC24D;background:transparent;border:1px solid #FFC24D;height:26px;padding:0 9px;cursor:pointer;box-sizing:border-box" style-hover="background:#33260C">Clear 5 frames</button></div>
+<p style="margin:2px 0 4px 32px;font-size:11px;color:#FF7A45;line-height:1.6">the frames and the manifest were removed; the contact sheet could not be: permission denied</p>
+<div style="display:flex;gap:10px;align-items:center;padding:6px 4px"><span style="width:18px;height:18px;border:1px solid #42778D;background:#101C24;flex:0 0 auto;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="color:#DCEFF3;flex:1 1 auto">ed-480p.mkv</span><span style="color:#8CA6AF">256.0 MB</span></div>
+<div style="display:flex;gap:10px;align-items:center;padding:6px 4px"><span style="width:18px;color:#5C757E;flex:0 0 auto;text-align:center">—</span><span style="color:#5C757E;flex:1 1 auto">elephants-dream.nfo</span><span style="color:#5C757E">3.0 KB</span></div>
+</div>
+</div>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.7;color:#6E8480;text-wrap:pretty">Цена вынута из строк в одну полосу сверху и показана метрикой кита: одно число, одно умножение, одна кнопка. Строки стали короче и читаются как список файлов, а не как прайс. <span style="color:#8FA5A0">Риск, и он нарушает записанное правило:</span> компонент требует, чтобы цена стояла <span style="color:#EAFBF6">у того чекбокса, который её тратит</span> — иначе одиночная галочка на дорогом 2160p ничем не отличается от галочки на 480p. Полоса показывает сумму, а не цену жеста.</p>
+</div>
+
+<!-- ============ D ============ -->
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:10px"><span style="font-size:11px;letter-spacing:.28em;color:#06090A;background:#8CA6AF;padding:3px 9px">D</span><span style="font-size:11px;letter-spacing:.22em;color:#5F7370">QUIET PROSE · КОМПОНЕНТ — ЭТО ПРЕДЛОЖЕНИЯ</span></div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<div style="border:1px solid #33260C;background:#0A1413;padding:14px">
+<div style="display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;padding-bottom:12px">
+<p style="margin:0;flex:1 1 300px;font-size:12px;line-height:1.7;color:#DCEFF3">2 file(s), 2 video — tick a file to start it. <span style="color:#FFC24D">This starts 2 file(s) × 8 = 16 frames — press again to confirm, Esc to cancel.</span></p>
+<button type="button" style="font-family:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#FFC24D;background:transparent;border:1px solid #FFC24D;height:36px;padding:0 16px;cursor:pointer;box-sizing:border-box" style-hover="background:#33260C">Start all 2 — 16 frames</button>
+</div>
+<div style="display:flex;flex-direction:column;font-size:12px">
+<div style="display:flex;gap:10px;align-items:center;padding:7px 0"><span style="width:18px;height:18px;border:1px solid #42778D;background:#101C24;flex:0 0 auto;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="color:#DCEFF3;flex:1 1 auto">cosmos-2160p.mkv</span><span style="color:#5C757E">4.2 GB · <span style="color:#FFC24D">8 frames</span></span></div>
+<div style="display:flex;gap:10px;align-items:center;padding:7px 0"><span style="width:18px;height:18px;border:1px solid #42778D;background:#101C24;flex:0 0 auto;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="color:#DCEFF3;flex:1 1 auto">cosmos-1080p.mkv</span><span style="color:#5C757E">1.1 GB · <span style="color:#FFC24D">8 frames</span></span></div>
+</div>
+</div>
+<div style="border:1px solid #1A2F38;background:#0A1413;padding:14px">
+<p style="margin:0 0 10px;font-size:12px;line-height:1.7;color:#8CA6AF">4 file(s), 3 video</p>
+<div style="display:flex;flex-direction:column;font-size:12px">
+<div style="display:flex;gap:10px;align-items:center;padding:7px 0"><span style="width:18px;height:18px;background:#22E0E8;flex:0 0 auto;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="color:#DCEFF3;flex:1 1 auto">ed-1080p.mkv</span><span style="color:#5C757E">1.1 GB · 1920×1080 · 8 frames</span></div>
+<div style="display:flex;gap:10px;align-items:center;padding:7px 0;flex-wrap:wrap"><span style="width:18px;height:18px;border:1px solid #42778D;background:#101C24;flex:0 0 auto;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="color:#DCEFF3;flex:1 1 auto">ed-720p.mkv</span><span style="color:#5C757E">512.0 MB · 1280×720 · 5 of 8 frames</span><button type="button" style="font-family:inherit;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#FFC24D;background:transparent;border:1px solid #FFC24D;height:26px;padding:0 9px;cursor:pointer;box-sizing:border-box" style-hover="background:#33260C">Clear 5 frames</button></div>
+<p style="margin:0 0 6px 28px;font-size:11px;color:#FF7A45;line-height:1.6">the frames and the manifest were removed; the contact sheet could not be: permission denied</p>
+<div style="display:flex;gap:10px;align-items:center;padding:7px 0"><span style="width:18px;height:18px;border:1px solid #42778D;background:#101C24;flex:0 0 auto;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)"></span><span style="color:#DCEFF3;flex:1 1 auto">ed-480p.mkv</span><span style="color:#5C757E">256.0 MB</span></div>
+<div style="display:flex;gap:10px;align-items:center;padding:7px 0"><span style="width:18px;color:#5C757E;flex:0 0 auto;text-align:center">—</span><span style="color:#5C757E;flex:1 1 auto">elephants-dream.nfo</span><span style="color:#5C757E">3.0 KB</span></div>
+</div>
+</div>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.7;color:#6E8480;text-wrap:pretty">Ни плашек, ни колонок, ни метрик: заголовок и взведённое состояние — одно предложение, набранное как предложение, где янтарным выделена только вторая половина. Из кита взяты ровно три вещи: срез на чекбоксе, янтарь на цене и контурная кнопка. <span style="color:#8FA5A0">Риск:</span> самый тихий вариант — и самый дешёвый в поддержке, но припаркованный список отличается от завершённого только цветом рамки, а это один носитель там, где во всех остальных состояниях их три.</p>
+</div>
+
+<div style="border:1px solid #123330;background:#0A1413;padding:20px 22px;display:flex;flex-direction:column;gap:10px">
+<div style="font-size:11px;letter-spacing:.28em;color:#FF9A2E">ЧТО НЕ ЯВЛЯЕТСЯ ПЕРЕМЕННОЙ</div>
+<div style="font-size:13px;line-height:1.8;color:#7E948F;max-width:96ch;text-wrap:pretty">У невидео-файла <span style="color:#EAFBF6">нет чекбокса</span>, на его месте тире, а причина — словами в <span style="color:#EAFBF6">title</span>: три носителя, и цвет из них один. Сервер проверяет галочку по списку видео, и предложить её там, где он откажет, значит соврать контролом. <span style="color:#EAFBF6">Select all</span> взводится с первого нажатия и тратит со второго, и об этом говорят три вещи: надпись, фраза с умножением и янтарь на кнопке — заменять это на <span style="color:#EAFBF6">confirm()</span> запрещено, на странице нет ни одного модального подтверждения. Цена у строки стоит там, где стоит тратящий её чекбокс. Кнопка <span style="color:#EAFBF6">Clear frames</span> несёт своё число в надписи. Пять вердиктов на снятие галочки живут в <span style="color:#EAFBF6">title</span> строки и не имеют оформления вовсе — четыре из шести состояний выглядят как одна и та же живая галочка, и это сделано намеренно.</div>
+</div>
+
+</div>
+
+</x-dc>
+</body>
+</html>

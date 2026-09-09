@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<!-- @template name="HUD skin (probe)" description="torpeek's own stylesheets repainted by a HUD token override — comparison surface, not a torpeek source change." -->
+<helmet><script src="./ds-base.js"></script><link rel="stylesheet" href="./cyberpunk.css"><style>body{margin:0}</style></helmet>
+<div style="min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:var(--text);padding:40px 44px;box-sizing:border-box;display:flex;flex-direction:column;gap:28px">
+<header style="display:flex;flex-direction:column;gap:8px">
+<div style="font-family:var(--mono);font-size:10px;letter-spacing:var(--track);text-transform:uppercase;color:var(--accent);text-shadow:var(--glow)">token override · hud → torpeek</div>
+<h1 style="margin:0;font-size:26px;font-weight:600;letter-spacing:.02em">Same components, other palette</h1>
+<p style="margin:0;max-width:62ch;color:var(--ink-2);line-height:1.6;text-wrap:pretty">Nothing under <code style="font-family:var(--mono)">tokens.css</code> was edited. This page links torpeek's real stylesheets, then one override sheet after them.</p>
+</header>
+<section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px">
+<div style="background:var(--s1);border:1px solid var(--rule);padding:18px">
+<div style="font-family:var(--mono);font-size:10px;letter-spacing:var(--track);color:var(--ink-3);text-transform:uppercase">surface ladder</div>
+<div style="display:flex;gap:6px;margin-top:14px;height:52px">
+<div style="flex:1;background:var(--bg);border:1px solid var(--rule)"></div>
+<div style="flex:1;background:var(--s1);border:1px solid var(--rule)"></div>
+<div style="flex:1;background:var(--s2);border:1px solid var(--rule)"></div>
+<div style="flex:1;background:var(--s3);border:1px solid var(--rule)"></div>
+</div>
+</div>
+<div style="background:var(--s1);border:1px solid var(--rule);padding:18px">
+<div style="font-family:var(--mono);font-size:10px;letter-spacing:var(--track);color:var(--ink-3);text-transform:uppercase">semantic</div>
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
+<div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px"><span style="width:10px;height:10px;background:var(--ok)"></span>seeding</div>
+<div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px"><span style="width:10px;height:10px;background:var(--warn)"></span>stalled</div>
+<div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px"><span style="width:10px;height:10px;background:var(--bad)"></span>error</div>
+</div>
+</div>
+<div style="background:var(--s1);border:1px solid var(--rule);padding:18px">
+<div style="font-family:var(--mono);font-size:10px;letter-spacing:var(--track);color:var(--ink-3);text-transform:uppercase">figures</div>
+<div style="font-family:var(--mono);margin-top:14px;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2)">
+<span>00:07:00 · 1920×1080</span>
+<span>4.21 MiB/s ↓ · 812 KiB/s ↑</span>
+<span style="color:var(--accent)">0.412 bpp</span>
+</div>
+</div>
+</section>
+<section style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+<button type="button" style="font-family:var(--mono);font-size:11px;letter-spacing:var(--track);text-transform:uppercase;background:var(--accent-dim);color:var(--accent);border:1px solid var(--accent);padding:11px 20px;cursor:pointer;box-shadow:var(--glow)">Open frame</button>
+<button type="button" style="font-family:var(--mono);font-size:11px;letter-spacing:var(--track);text-transform:uppercase;background:var(--s2);color:var(--ink-2);border:1px solid var(--edge);padding:11px 20px;cursor:pointer">Compare</button>
+<span style="font-family:var(--mono);font-size:11px;color:var(--ink-3)">— chrome only; the frame viewer still needs its element in the bundle</span>
+</section>
+</div>
+
+</x-dc>
+</body>
+</html>

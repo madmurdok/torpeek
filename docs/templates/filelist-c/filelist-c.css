@@ -1,0 +1,299 @@
+/* FILELIST, REDRAWN AS HUD DIRECTION C ("cost strip").
+   ---------------------------------------------------------------------------
+   Sixth accepted patch. Shared folding rules: templates/readme.md.
+
+   THIS FILE SUPERSEDES THE .picker-* RULES IN THE OTHER TWO PATCHES. Three
+   accepted patches touched filelist.css and they must not be pasted in
+   sequence:
+     - filedetail-plate/  block 3 (the open row as a filled accent plate)  -> DROPPED
+     - rundetail-b2/      block 3 (chevron, tick, alignment, no rail)      -> KEPT, restated below
+     - this file          the head as a cost strip, rows shortened         -> NEW
+   The FileDetail patch's own blocks 1 and 2 (the slot, the metadata plate,
+   the specs, the grid, the reach strip) are untouched by this and still
+   apply.
+
+   THE OPEN-ROW QUESTION IS SETTLED HERE, the way rundetail-b2's readme
+   recommended: an open file is marked by its CHEVRON and its underline, not
+   by a filled cyan plate and not by a rail. The accent then belongs to the
+   table row and the detail rail only, and nesting reads quieter as it goes
+   in rather than louder.
+
+   WHY DIRECTION C IS DEFENSIBLE, and it is not the argument I first made
+   against it. The rule is that a tick's price sits where the box that spends
+   it is - so a person cannot tick something expensive without having read
+   what it costs. But `-n` is frames PER VIDEO FILE, so every tickable row's
+   figure is THE SAME NUMBER: `8 frames`, repeated once per row, differing
+   never. What differs between a 4.2 GB 2160p and a 256 MB 480p is traffic,
+   which this figure does not report and never did. A column of identical
+   numbers is not a price at the point of spending; it is the same sentence
+   printed N times.
+
+   SO THE STRIP MUST STATE THE UNIT, NOT ONLY THE TOTAL, and that is the one
+   content change this direction needs in file-list.js: the list's title says
+   `each tick takes 8 frames` beside the count, so the cost of ONE gesture is
+   on screen for every row at once. Without that line this patch does break
+   the rule, and the per-row figure has to come back.
+
+   ALL OF IT -> filelist.css, except --highlight -> tokens.css. */
+@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap");
+
+:root{
+  --highlight:#E8FF52;
+  --plate-ink:#06090A;
+}
+
+/* ===========================================================================
+   THE PANEL AND THE COST STRIP
+   =========================================================================== */
+
+/* Hard corners; the kit has no radius. The parked list keeps its --warn
+   border - that border is one of the three carriers saying the row needs a
+   decision, and it is the only one of the three that is a colour. */
+.picker.picker{
+  border-radius:0;
+  padding:0;
+}
+.picker.picker[data-parked="true"]{border-color:var(--warn)}
+
+/* .picker-head IS THE COST STRIP - no new element. It already holds the three
+   things the strip needs: the title, the armed sentence and Select all. It
+   only becomes a band: full-bleed inside the panel, its own ground, a rule
+   under it.
+
+   Tinted --warn-dim on a parked list and --s2 otherwise, so "this list wants
+   something from you" is legible before any text is read. */
+.picker.picker .picker-head{
+  margin:0;
+  padding:.6rem .7rem;
+  background:var(--s2);
+  border-bottom:1px solid var(--rule);
+  gap:.7rem .9rem;
+  align-items:flex-start;
+}
+.picker.picker[data-parked="true"] .picker-head{
+  background:var(--warn-dim);
+  border-bottom-color:var(--warn);
+}
+.picker.picker .picker-list{padding:.5rem .7rem .6rem}
+
+/* THE FIGURE, and it is what makes this a cost strip rather than a tinted
+   head. `.picker-total` is the direction's SECOND new element (the first is
+   the per-tick unit in the title): one number, set as the kit's metric, said
+   once for the whole list. file-list.js already computes it - it is the same
+   arithmetic that fills .picker-armed - so this is a write, not a
+   calculation.
+
+   Glowed, and that is inside the kit's rule rather than an exception to it:
+   one layer, on a neon colour, on a figure. Amber because the number is what
+   a press would spend.
+
+   :empty is what keeps it out of a list where it means nothing - a settled
+   list spends nothing, so nothing is written and the rule below removes the
+   box. */
+.picker.picker .picker-total{
+  flex:0 0 auto;
+  align-self:center;
+  font-family:"Chakra Petch",var(--sans);
+  font-weight:700;
+  font-size:1.65rem;
+  line-height:1;
+  color:var(--warn);
+  text-shadow:0 0 16px rgba(255,194,77,.45);
+  font-variant-numeric:tabular-nums;
+}
+.picker.picker .picker-total:empty{display:none}
+
+/* THE TITLE STAYS PROSE. It carries the `stop` verdict's one on-screen
+   sentence - "un-ticking a file it is fetching stops this torrent's fetch" -
+   because a hover title cannot be read on a touch screen, and it is where
+   the per-tick unit now goes too. The kit's LABEL setting (11px, caps, .28em)
+   would make a 90-character sentence unreadable, so this is one place the kit
+   is deliberately not followed. */
+.picker.picker .picker-title{
+  font-weight:400;
+  font-family:var(--mono);
+  font-size:.76rem;
+  line-height:1.6;
+  color:var(--ink);
+  letter-spacing:.01em;
+  margin-right:auto;
+  flex:1 1 16rem;
+}
+
+/* THE ARMED SENTENCE, unchanged in substance: it is the new information, so it
+   is not quiet. Amber, on its own line under the title, full size. */
+.picker.picker .picker-armed{
+  flex:1 1 100%;
+  order:3;
+  margin:0;
+  font-family:var(--mono);
+  font-size:.76rem;
+  line-height:1.6;
+  color:var(--warn);
+}
+
+/* SELECT ALL. Armed, it fills with --warn rather than only colouring its
+   border - still ONE colour carrier out of the three (the label names the
+   total, the sentence states the arithmetic, this is the colour), and the
+   most expensive click on the page has earned the weight. */
+.picker.picker .picker-all{
+  height:36px;
+  box-sizing:border-box;
+  padding:0 1rem;
+  border:1px solid var(--edge);
+  border-radius:0;
+  background:transparent;
+  color:var(--ink-2);
+  font-family:var(--mono);
+  font-size:.7rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  cursor:pointer;
+}
+.picker.picker .picker-all:hover:not(:disabled){background:var(--hover);color:var(--ink)}
+.picker.picker .picker-all[data-armed="true"]{
+  border-color:var(--warn);
+  background:var(--warn);
+  color:var(--plate-ink);
+  clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+}
+.picker.picker .picker-all[data-armed="true"]:hover:not(:disabled){background:var(--highlight);color:var(--plate-ink)}
+
+/* ===========================================================================
+   THE ROWS
+   =========================================================================== */
+
+/* THE PER-ROW PRICE COMES OFF - the whole of direction C. See the header for
+   why this is not a rule broken: every row's figure is the same `8 frames`,
+   and the unit now sits in the title where it is true of every row at once.
+
+   `display: none` and not the removal of the element: syncFileRow() keeps
+   writing it, the :empty companion above it still applies, and putting the
+   figure back is deleting one line here. */
+.picker.picker .picker-cost{display:none}
+
+.picker.picker .picker-file{
+  border-radius:0;
+  padding:.3rem .25rem;
+  gap:.5rem;
+}
+.picker.picker .picker-size,
+.picker.picker .picker-summary,
+.picker.picker .picker-state{
+  font-size:.72rem;
+  letter-spacing:.04em;
+  color:var(--ink-2);
+}
+
+/* The chevron slot, kept even where there is no chevron: a file no frame can
+   be taken from has no detail to open, and without the reserved slot its tick
+   slid left out of the column. filelist.css keeps `.picker-open` in every
+   row's markup and only toggles its visibility, so the first two rules are
+   belt-and-braces and the third catches a row with no button at all. */
+.picker.picker .picker-open{
+  width:14px;
+  height:14px;
+  flex:0 0 auto;
+  border:0;
+  background:none;
+  padding:0;
+  position:relative;
+  visibility:hidden;
+}
+.picker-item[data-detail="true"] > .picker-file.picker-file .picker-open{visibility:visible}
+.picker.picker .picker-file:not(:has(.picker-open)){padding-left:calc(.25rem + 14px + .5rem)}
+/* The kit's chevron: a 2px corner rotated. Right when closed, down when open,
+   driven by the aria-expanded the shared Accordion already writes - so the
+   mark cannot disagree with the state. */
+.picker.picker .picker-open::before{
+  content:"";
+  position:absolute;
+  left:2px;
+  top:2px;
+  width:8px;
+  height:8px;
+  border-right:2px solid var(--edge);
+  border-bottom:2px solid var(--edge);
+  transform:rotate(-45deg);
+}
+.picker.picker .picker-file[data-expanded="true"] .picker-open::before{
+  transform:rotate(45deg);
+  border-color:var(--accent);
+}
+/* It has to look clickable: the name is underlined on a row that opens, and
+   the underline lights up under the pointer. */
+.picker-item[data-detail="true"] > .picker-file.picker-file .picker-name{
+  text-decoration:underline;
+  text-decoration-color:var(--rule);
+  text-underline-offset:3px;
+}
+.picker-item[data-detail="true"] > .picker-file.picker-file:hover .picker-name{text-decoration-color:var(--accent)}
+/* No rail on the open row: the chevron already says it, and the accent is the
+   table row's and the detail's. */
+.picker.picker .picker-file[data-expanded="true"]{box-shadow:none}
+
+/* THE TICK, CHAMFERED - 4px mirrored, the cut the panel's controls wear at
+   8-10px. `appearance: none` is what makes the box ours to cut, and the mark
+   has to be a BACKGROUND: an <input> is a replaced element, pseudo-elements
+   on one are not guaranteed, and an earlier draft drew a blank cyan box. */
+.picker.picker input[type="checkbox"]{
+  appearance:none;
+  flex:0 0 auto;
+  width:18px;
+  height:18px;
+  margin:0;
+  border:1px solid var(--edge);
+  background:var(--s2);
+  clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px);
+  cursor:pointer;
+}
+.picker.picker input[type="checkbox"]:checked{
+  border-color:var(--accent);
+  background-color:var(--accent);
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><path d='M2 6.4 L4.6 9 L10 3.2' fill='none' stroke='%2306090A' stroke-width='2.2' stroke-linecap='square'/></svg>");
+  background-repeat:no-repeat;
+  background-position:center;
+  background-size:12px 12px;
+}
+/* The page's one disabled ticked box - the empty verdict, where an earlier
+   pass took the frames and there is nothing to stop or clear. It has to read
+   as "this was taken", not as a dead control, so the dimming is light. */
+.picker.picker input[type="checkbox"]:disabled{opacity:.7;cursor:default}
+.picker.picker input[type="checkbox"]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* The em dash where a non-video row's box would be. Its width is what keeps
+   the name column a column, so only the type changes. */
+.picker.picker .picker-mark{
+  font-family:var(--mono);
+  color:var(--ink-3);
+}
+
+/* CLEAR FRAMES keeps --bad and keeps its figure in the label. Square, and it
+   never turns cyan on hover: the accent means "live, or where you are" and a
+   destructive control is neither. No `display` here, deliberately - app.js's
+   `hidden` must never lose to this rule. */
+.picker.picker .picker-clear{
+  height:26px;
+  box-sizing:border-box;
+  padding:0 .5rem;
+  border:1px solid var(--bad);
+  border-radius:0;
+  background:transparent;
+  color:var(--bad);
+  font-family:var(--mono);
+  font-size:.66rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  cursor:pointer;
+}
+.picker.picker .picker-clear:hover:not(:disabled){background:var(--bad-dim)}
+
+/* What a clear that only partly happened left behind: the one thing on the row
+   somebody has to READ, so it stays at reading size and full strength. */
+.picker.picker .picker-note{
+  font-family:var(--mono);
+  font-size:.72rem;
+  line-height:1.6;
+  color:var(--bad);
+  margin-left:calc(.25rem + 14px + .5rem + 18px + .5rem);
+}

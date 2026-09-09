@@ -1,0 +1,20 @@
+# Claude Design's own preview runtime, not torpeek's, and not committed.
+#
+# support.js is ONE generated file repeated fifteen times - identical sha in
+# every folder, 69 KB each, and its own first line says it is built from
+# dc-runtime/src/*.ts with bun. A megabyte of duplicated build output from a
+# JavaScript toolchain, in a repository whose recorded decision is that it has
+# none (docs/front-end.md). The mocks reference it, so they do not render
+# standalone here - they were never meant to; they render inside the design
+# system, which supplies this file. What they are worth in this tree is the
+# accepted record of what each patch looks like, readable as markup.
+#
+# .thumbnail is a preview picture per folder, 244 KB in total. The nine woff2
+# faces are the only binaries this repository has ever carried, and a picture
+# of a mock is not a reason to make it thirteen more.
+#
+# ds-base.js IS kept: 441 bytes, and it names the torpeek stylesheets each
+# design was drawn against, which is the evidence that the round trip was
+# against real classes rather than a mockup of them.
+support.js
+.thumbnail

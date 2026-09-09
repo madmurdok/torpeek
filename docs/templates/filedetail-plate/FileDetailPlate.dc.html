@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<!-- @template name="FileDetail · HUD plate headers" description="Accepted direction A on torpeek's real FileDetail markup and class names — hierarchy carried by filled plates." -->
+<helmet><script src="./ds-base.js"></script><link rel="stylesheet" href="../filelist-c/filelist-c.css"><link rel="stylesheet" href="../accordion-scale/accordion-scale.css"><link rel="stylesheet" href="./filedetail-plate.css"><style>body{margin:0;background:#03070B}</style></helmet>
+<div style="background:#03070B;padding:40px;min-height:100vh;box-sizing:border-box;font-family:'Share Tech Mono',ui-monospace,monospace">
+<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:26px">
+<div style="display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#3BE38F"><span style="width:7px;height:7px;background:#3BE38F;box-shadow:0 0 10px currentColor"></span>filedetail · direction a · accepted</div>
+<p style="margin:0;max-width:64ch;font-size:12px;line-height:1.7;color:#8CA6AF;text-wrap:pretty">Три патча вместе, как они лягут в репозиторий: <span style="color:#DCEFF3">filelist-c</span> (строки файлов), <span style="color:#DCEFF3">accordion-scale</span> (шеврон и шкала) и этот. Настоящая разметка и настоящие классы torpeek — <span style="color:#DCEFF3">.file-detail</span>, <span style="color:#DCEFF3">.meta-toggle</span>, <span style="color:#DCEFF3">.specs</span>, <span style="color:#DCEFF3">.reach</span>, <span style="color:#DCEFF3">.grid</span> — под патчем направления A. Элемент статичный: <span style="color:#DCEFF3">mount()</span> нельзя вызвать из дизайна, поэтому это разметка в том виде, в каком её строит file-list.</p>
+</div>
+<section class="picker" data-parked="false" style="max-width:760px">
+<ul class="picker-list">
+<li class="picker-item" data-video="true" data-tick="asked" data-detail="true" data-expanded="true">
+<label class="picker-file" for="file-tick-2" data-expanded="true">
+<button type="button" class="picker-open" aria-expanded="true" aria-controls="file-detail-3" aria-label="Frames and metadata"></button>
+<input type="checkbox" value="1" id="file-tick-2" checked disabled>
+<span class="picker-name">sintel-1080p.mkv</span>
+<span class="picker-size">1.1 GB</span>
+<span class="picker-summary">1920×1080 · 4 of 6 frames</span>
+</label>
+<!-- NOT wrapped in <file-detail>: the real element is two-stage, and build()
+     replaces whatever is inside it with an empty hidden div the moment it
+     upgrades - which would wipe this mock. The tag is what the page ships;
+     this file is a picture of the mounted state. -->
+<div class="file-detail" id="file-detail-3">
+<section class="meta">
+<h3 class="meta-title">
+<button type="button" class="meta-toggle" aria-expanded="true"><span class="meta-toggle-icon disclosure-mark" aria-hidden="true"></span><span class="meta-toggle-label">Metadata</span></button>
+</h3>
+<div class="meta-body">
+<dl class="specs">
+<dt>Torrent files</dt><dd>4</dd>
+<dt>Resolution</dt><dd>1920×1080</dd>
+<dt>Video</dt><dd>h264 · High · 24.00 fps</dd>
+<dt>Bitrate</dt><dd>5.3 Mbps</dd>
+<dt>Duration</dt><dd>888.0s</dd>
+</dl>
+<div class="tracks">
+<div class="track-group"><h3>Audio</h3><ul><li>eng · aac 5.1 · 384 kbps</li><li>eng · ac3 stereo · 192 kbps</li></ul></div>
+<div class="track-group"><h3>Subtitles</h3><ul><li>eng · subrip</li><li>rus · subrip</li></ul></div>
+</div>
+</div>
+</section>
+<p class="file-links"><a href="#sheet" target="_blank" rel="noopener">contact sheet</a></p>
+<figure class="reach">
+<div class="reach-body">
+<div class="reach-strip" role="img" data-known="true" aria-label="Pieces of this file the frames came from: 75 of 1284"><span class="reach-block" style="--fill:0.58"></span><span class="reach-block"></span><span class="reach-block"></span><span class="reach-block" style="--fill:1"></span><span class="reach-block"></span><span class="reach-block" style="--fill:0.34"></span><span class="reach-block"></span><span class="reach-block"></span><span class="reach-block" style="--fill:0.77"></span><span class="reach-block"></span><span class="reach-block" style="--fill:0.42"></span><span class="reach-block"></span></div>
+<div class="avail-swarm" data-health="bad" title="2.41 copies per piece, on average, across the swarm"><span class="avail-swarm-dot"></span>2.41×</div>
+</div>
+<figcaption class="reach-note">75 of 1284 pieces the frames came from (5.8%) · 300.0 MB of 5.0 GB · each block is 13 pieces</figcaption>
+</figure>
+<div class="grid">
+<figure tabindex="0" class="thumb thumb-exact" title="frame at 00:37"><img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9'/>" alt=""><button type="button" class="thumb-delete" aria-label="Delete this frame">&times;</button><figcaption>00:37</figcaption></figure>
+<figure tabindex="0" class="thumb thumb-exact" title="frame at 02:28"><img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9'/>" alt=""><button type="button" class="thumb-delete" aria-label="Delete this frame">&times;</button><figcaption>02:28</figcaption></figure>
+<figure tabindex="0" class="thumb thumb-shifted" title="asked for 04:19, taken at 04:22"><img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9'/>" alt=""><button type="button" class="thumb-delete" aria-label="Delete this frame">&times;</button><figcaption>04:22 <span class="shifted">shifted</span></figcaption></figure>
+<figure tabindex="0" class="thumb thumb-failed" title="no frame at 06:10 - unavailable: no peer offered these pieces"><div class="thumb-box"><span class="thumb-code">unavailable</span></div><figcaption>06:10</figcaption></figure>
+<figure tabindex="0" class="thumb thumb-exact" title="frame at 08:01"><img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9'/>" alt=""><button type="button" class="thumb-delete" aria-label="Delete this frame">&times;</button><figcaption>08:01</figcaption></figure>
+<figure tabindex="0" class="thumb thumb-failed" title="no frame at 09:52 - read_stalled: the read timed out"><div class="thumb-box"><span class="thumb-code">read_stalled</span></div><figcaption>09:52</figcaption></figure>
+</div>
+<p class="file-regen">
+<label class="file-regen-label">Frames<input class="file-regen-count" type="number" min="1" step="1" inputmode="numeric" aria-label="Frames for this file" value="8"></label>
+<button type="button" class="file-regen-go">Regenerate</button>
+<button type="button" class="file-compare">Compare…</button>
+</p>
+</div>
+</li>
+</ul>
+</section>
+</div>
+
+</x-dc>
+</body>
+</html>

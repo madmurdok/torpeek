@@ -1,0 +1,446 @@
+/* RUNDETAIL, REDRAWN AS HUD DIRECTION B2 ("ledger, files first").
+   ---------------------------------------------------------------------------
+   Fifth accepted patch. Shared folding rules: templates/readme.md.
+
+   MOST OF THIS DIRECTION IS NOT CSS, and that is the honest headline. Three of
+   the four changes need markup or a line of JS, and pretending otherwise would
+   hand the repo a patch that silently does half the job:
+
+   1. FILES FIRST needs a reorder in run-detail.js's own DETAIL string. The
+      CSS-only route works - `.run-detail { display: flex; flex-direction:
+      column }` plus `order` on the children - and it is written below, but it
+      reorders only what the EYE sees. DOM order still puts the run's offer
+      before the files, so a keyboard reaches Top up before the file it is
+      about, and a screen reader reads them in the old order. That is a real
+      mismatch, not a nitpick: moving the `<file-list>` line above the
+      `.run-again` section in DETAIL costs one line and has no such cost.
+      Prefer the reorder; the CSS is the fallback if the string is frozen.
+
+   2. THE RUN BEHIND A DISCLOSURE needs a toggle and a region, the same shape
+      the file's Metadata already has, wired to the same shared Accordion -
+      which already writes aria-expanded, region.hidden and
+      summary.dataset.expanded in one place. Markup, not style.
+
+   3. THE COLLAPSED SUMMARY MUST CARRY THE CEILING FIGURE ("top up 384.0 MB"),
+      or a settled run's only action is hidden behind a row that does not say
+      it is there. That is a new element for syncDetail() to write, beside the
+      figures it already writes into `.run-again-cost`.
+
+   4. Only the appearance below is pure CSS.
+
+   ALL OF IT → detail.css, except the picker rules at the end → filelist.css,
+   and --highlight → tokens.css. */
+@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap");
+
+:root{
+  --highlight:#E8FF52;
+  --plate-ink:#06090A;
+  --rule-lit:rgba(34,224,232,.22);
+}
+
+/* ===========================================================================
+   BLOCK 1 → detail.css · THE PANEL
+   =========================================================================== */
+
+/* THE BRACKETS COME OFF, and it is the RAIL they lose to.
+
+   torpeek draws two, diagonally - top-left and bottom-right, HUD type A's own
+   geometry - and an earlier draft of this patch only restyled them (3px
+   --highlight instead of 2px --accent) to get them off the accent, which the
+   rail needs. But the top-left bracket sits a few pixels from that rail, and
+   at 3px the two read as one bent neon shape rather than as a corner and an
+   edge. A bracket that merges with its neighbour has stopped being a bracket.
+
+   Nothing is lost. The detail is already told apart by its own ground and by
+   the accent rail continuing down from the open row above it - the frame was
+   a third statement of the same fact. It also settles the three-accent-marks
+   problem outright: the rail keeps the accent alone, and the badge keeps
+   table.css's own state palette. */
+.run-detail.run-detail::before,
+.run-detail.run-detail::after{display:none}
+
+/* FILES FIRST, the CSS fallback. See point 1 of the header: prefer moving the
+   line in DETAIL. If this stays, `order` is what does it - and the flex
+   column is safe with the existing rules, because every `:empty { display:
+   none }` and `[hidden] { display: none }` companion in this file still
+   applies to a flex item. */
+.run-detail.run-detail{display:flex;flex-direction:column}
+.run-detail.run-detail .run-detail-header{order:1}
+.run-detail.run-detail .torrent-actions{order:2}
+/* THE SUMMARY IS THE FILE LIST'S CAPTION NOW, not a line adrift in the
+   middle of the block. It says what the torrent IS - the release title, how
+   many files, how many of them video, the size - which is a heading for the
+   list of those files and nothing else. So it sits directly above them and
+   is set like a caption: mono, small, wide-tracked, hard against the list. */
+.run-detail.run-detail .torrent-summary{order:3}
+.run-detail.run-detail file-list{order:4}
+.run-detail.run-detail .run-again{order:5}
+
+.run-detail.run-detail .run-detail-header{gap:.7rem;align-items:center}
+/* SEND TO MY CLIENT MOVES INTO THE HEADER GROUP (a line moved in DETAIL, not
+   a CSS trick - it has a different parent, so `order` cannot reach it). The
+   group becomes Cancel · Send · Save: the two things you can do WITH the
+   .torrent end up adjacent, and Cancel keeps the position it had.
+
+   IT IS HIDDEN WITH display: none, NOT with visibility, and the difference
+   from Cancel next to it is the whole reason that is safe. Cancel toggles at
+   RUNTIME - a run stops being cancellable while you are looking at it - so
+   `[data-idle]` keeps its box and Save cannot slide sideways under the
+   cursor. A missing watch directory is fixed for the life of the page: the
+   group reflows once, before anyone has looked at it, and never again.
+   Reserving a permanent gap for a button that can never appear would be the
+   worse of the two. */
+.run-detail.run-detail .run-detail-header-actions .torrent-send{display:inline-flex}
+.run-detail.run-detail .run-detail-header-actions .torrent-send[hidden]{display:none}
+/* What is left below is the note alone - the one confirmation this can have,
+   since nothing here can watch a torrent client pick a file up. It keeps its
+   own [hidden] companion from detail.css. */
+.run-detail.run-detail .torrent-actions{margin:.3rem 0 0}
+.run-detail.run-detail .run-detail-title{
+  font-family:"Chakra Petch",var(--sans);
+  font-weight:600;
+  font-size:1rem;
+}
+.run-detail.run-detail .torrent-summary{
+  opacity:1;
+  font-weight:400;
+  font-family:var(--mono);
+  font-size:.68rem;
+  letter-spacing:.24em;
+  text-transform:uppercase;
+  color:var(--ink-2);
+  margin:.6rem 0 .35rem;
+}
+.run-detail.run-detail .run-detail-error{
+  font-family:var(--mono);
+  font-size:.72rem;
+  letter-spacing:.06em;
+}
+
+/* Cancel and Save .torrent: outline controls, hard corners. Cancel keeps its
+   `visibility: hidden` via [data-idle] - NOT touched here, and not to be
+   replaced with `hidden`, or Save .torrent slides into the gap the moment the
+   run stops being cancellable. */
+.run-detail.run-detail .torrent-save,
+.run-detail.run-detail .torrent-send,
+.run-detail.run-detail .run-detail-cancel,
+.run-detail.run-detail .run-again-retry{
+  height:36px;
+  /* Save .torrent is an <a> and the other three are <button>s. A button is
+     border-box in every UA stylesheet and an anchor is content-box, so the
+     same `height: 36px` plus the same 1px border came out 36 on the buttons
+     and 38 on the link - two neighbours in one pinned group, off by two. */
+  box-sizing:border-box;
+  padding:0 .9rem;
+  border:1px solid var(--edge);
+  border-radius:0;
+  background:transparent;
+  color:var(--ink-2);
+  font-family:var(--mono);
+  font-size:.7rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  display:inline-flex;
+  align-items:center;
+  text-decoration:none;
+}
+.run-detail.run-detail .torrent-save:hover,
+.run-detail.run-detail .torrent-send:hover,
+.run-detail.run-detail .run-again-retry:hover{
+  background:var(--hover);
+  border-color:var(--accent);
+  color:var(--ink);
+}
+.run-detail.run-detail .run-detail-cancel:hover{
+  background:var(--bad-dim);
+  border-color:var(--bad);
+  color:var(--bad);
+}
+.run-detail.run-detail .torrent-note{
+  font-family:var(--mono);
+  font-size:.7rem;
+  opacity:1;
+  color:var(--ink-2);
+}
+/* AND IT DISAPPEARS WHEN IT HAS NOTHING TO SAY. The sentence is not standing
+   text - syncDetail() writes it only after a Send, and it is the only
+   confirmation this page can give (nothing here can watch a torrent client
+   pick a file up). So the fix for "it just takes up space" is the :empty
+   companion, the same device .run-again-line and its siblings already carry,
+   rather than deleting the element: an empty line still costs its margins,
+   but a deleted one costs Send its entire feedback.
+
+   If it should be gone even after a press, the confirmation has to move into
+   the button - label swapped to "sent" for a beat - and that is a change in
+   run-detail.js, not here. */
+.run-detail.run-detail .torrent-note:empty{display:none}
+.run-detail.run-detail .torrent-actions:has(.torrent-note:empty):not(:has(button)){display:none}
+
+/* ===========================================================================
+   BLOCK 2 → detail.css · THE RUN, AS A LEDGER BEHIND A DISCLOSURE
+   =========================================================================== */
+
+/* The disclosure header. `.run-again-toggle` and `.run-again-body` are the new
+   parts (point 2); the ledger below is what the body holds. Amber, not the
+   accent: this block asks for a decision, and amber is what the queue and the
+   traffic ceiling already use for that. */
+.run-detail.run-detail .run-again{
+  margin:.8rem 0 0;
+  padding:0;
+  border:1px solid var(--rule);
+  border-radius:0;
+  background:transparent;
+}
+.run-detail.run-detail .run-again-toggle{
+  display:flex;
+  align-items:center;
+  gap:.65rem;
+  width:100%;
+  box-sizing:border-box;
+  padding:.6rem .75rem;
+  border:0;
+  background:none;
+  font-family:var(--mono);
+  font-size:.7rem;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  color:var(--ink-2);
+  cursor:pointer;
+  text-align:left;
+}
+.run-detail.run-detail .run-again-toggle:hover{background:var(--hover);color:var(--ink)}
+.run-detail.run-detail .run-again-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* The kit's chevron: a 2px corner rotated. Right when closed, down when open -
+   driven by the aria-expanded the Accordion already writes, so the mark
+   cannot disagree with the state. */
+.run-detail.run-detail .run-again-mark{
+  width:8px;
+  height:8px;
+  flex:0 0 auto;
+  border-right:2px solid var(--warn);
+  border-bottom:2px solid var(--warn);
+  transform:rotate(-45deg);
+}
+.run-detail.run-detail .run-again-toggle[aria-expanded="true"] .run-again-mark{transform:rotate(45deg)}
+/* The figure that must survive being collapsed (point 3). */
+.run-detail.run-detail .run-again-teaser{
+  margin-left:auto;
+  border:1px solid var(--warn);
+  padding:.1rem .45rem;
+  color:var(--warn);
+  letter-spacing:.18em;
+}
+
+.run-detail.run-detail .run-again-body{padding:.85rem .75rem}
+
+/* THE LEDGER. One row per figure, label left, value hard right, a dotted
+   leader between - the same device the file's specs use, so the two read as
+   one family. `1fr auto` is what lets the label stretch and the leader fill
+   whatever is left. The rows themselves are new markup inside the body;
+   `.run-again-line`, `.run-again-cost` and `.run-again-note` keep their
+   names and their :empty companions. */
+.run-detail.run-detail .run-ledger{
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:.4rem .9rem;
+  font-family:var(--mono);
+  font-size:.74rem;
+}
+.run-detail.run-detail .run-ledger dt{
+  display:flex;
+  align-items:baseline;
+  gap:.55rem;
+  color:var(--ink-2);
+  font-size:.68rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+}
+.run-detail.run-detail .run-ledger dt::after{
+  content:"";
+  flex:1 1 auto;
+  border-bottom:1px dotted var(--rule);
+  transform:translateY(-.2rem);
+}
+.run-detail.run-detail .run-ledger dd{
+  margin:0;
+  color:var(--ink);
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+
+/* THE CEILING SENTENCE SITS ABOVE THE LEDGER, not under it. The first draft of
+   this direction put it last, in small text, and that is the one thing this
+   component's rules forbid: the figure is a ceiling sized to finish in one
+   press, NOT an estimate of what it will cost, and a ledger that shows the
+   number first and the caveat last reads as a price. Amber, full size, its own
+   line, before the arithmetic. */
+.run-detail.run-detail .run-again-cost{
+  order:-1;
+  margin:0 0 .7rem;
+  font-family:var(--mono);
+  font-size:.76rem;
+  line-height:1.6;
+  color:var(--warn);
+  letter-spacing:.02em;
+}
+/* :not([hidden]) IS LOAD-BEARING. Collapse in torpeek is the `hidden`
+   attribute and only that, because a class selector declaring `display` beats
+   the UA's own [hidden]{display:none} at equal specificity - and the region
+   then never leaves the screen while every state flag says it has. One file
+   has paid for that trap six times. An earlier draft of this patch wrote a
+   bare `.run-again-body { display: flex }` and would have been the seventh.
+   The guard makes the rule simply not match while the region is hidden. */
+.run-detail.run-detail .run-again-body:not([hidden]){display:flex;flex-direction:column}
+.run-detail.run-detail .run-again-line{
+  order:-2;
+  margin:0 0 .55rem;
+  font-size:.76rem;
+  line-height:1.6;
+  color:var(--ink);
+}
+.run-detail.run-detail .run-again-note{
+  order:2;
+  margin:.7rem 0 0;
+  padding-top:.6rem;
+  border-top:1px solid var(--rule);
+  font-family:var(--mono);
+  font-size:.68rem;
+  line-height:1.65;
+  color:var(--ink-2);
+}
+.run-detail.run-detail .run-again-foot{order:3;margin:.8rem 0 0;gap:.6rem}
+
+/* Top up is the block's one filled control, and it is filled with AMBER
+   rather than the accent: the accent is the rail's, and spending traffic is a
+   decision that wants attention. Retry is outline (styled with the others
+   above) - it raises nothing and should not read as the same weight. */
+.run-detail.run-detail .run-again-go{
+  height:44px;
+  padding:0 1.4rem;
+  border:0;
+  border-radius:0;
+  background:var(--warn);
+  color:var(--plate-ink);
+  font-family:var(--mono);
+  font-size:.72rem;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  cursor:pointer;
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+}
+.run-detail.run-detail .run-again-go:hover{background:var(--highlight)}
+
+/* ===========================================================================
+   BLOCK 3 → filelist.css · THE AFFORDANCE AND THE TICK
+   Selectors are doubled here for the same reason as everywhere else in
+   these patches - the host loads filelist.css AFTER any sheet a page links,
+   so a single class silently loses. An earlier draft of this block forgot
+   that, and the symptom was precise: the chevron appeared (filelist.css has
+   no rule for it, so nothing competed) while the open row kept its accent
+   rail and its .3rem radius, because those two DO compete.
+
+   Merge with the FileDetail patch's own block 3 - both touch .picker-file.
+   See this folder's readme: the two directions disagree about what an OPEN
+   file row looks like, and that is a decision to take, not a merge conflict
+   to resolve mechanically.
+   =========================================================================== */
+
+/* THE SLOT IS RESERVED EVEN WHEN THERE IS NO CHEVRON. A file no frame can be
+   taken from - the .nfo, the artwork, the subtitles - has no detail to open,
+   so it has no chevron; and without one its tick slid left and stopped lining
+   up with the ticks above it. A column of checkboxes that does not form a
+   column is the kind of thing you cannot unsee once noticed.
+
+   Two rules, because the row can lack the chevron in two different ways.
+   filelist.css already keeps `.picker-open` in the markup and only toggles
+   its VISIBILITY for a row with a detail, so the first rule is belt-and-
+   braces; the second catches a row whose markup genuinely has no button at
+   all, reserving exactly what the button plus its gap would have taken. */
+.picker-file.picker-file .picker-open{visibility:hidden}
+.picker-item[data-detail="true"] > .picker-file.picker-file .picker-open{visibility:visible}
+.picker-file.picker-file:not(:has(.picker-open)){padding-left:calc(.25rem + 14px + .5rem)}
+
+/* IT HAS TO LOOK CLICKABLE. `.picker-open` exists and is visible only on a row
+   with a detail, but it carried no mark of its own - so nothing said the name
+   opens the frames. The kit's chevron, plus an underline on the name and a
+   lift on the whole row under the pointer. */
+.picker-file.picker-file .picker-open{
+  width:14px;
+  height:14px;
+  flex:0 0 auto;
+  border:0;
+  background:none;
+  padding:0;
+  position:relative;
+}
+.picker-file.picker-file .picker-open::before{
+  content:"";
+  position:absolute;
+  left:2px;
+  top:2px;
+  width:8px;
+  height:8px;
+  border-right:2px solid var(--edge);
+  border-bottom:2px solid var(--edge);
+  transform:rotate(-45deg);
+}
+.picker-file.picker-file[data-expanded="true"] .picker-open::before{
+  transform:rotate(45deg);
+  border-color:currentColor;
+}
+.picker-item[data-detail="true"] > .picker-file.picker-file .picker-name{
+  text-decoration:underline;
+  text-decoration-color:var(--rule);
+  text-underline-offset:3px;
+}
+.picker-item[data-detail="true"] > .picker-file.picker-file:hover .picker-name{text-decoration-color:var(--accent)}
+
+/* AND THE OPEN ROW'S CYAN RAIL COMES OFF. filelist.css marks an open file with
+   `inset 2px 0 0 var(--accent)`, which lands immediately left of the chevron
+   this patch just added - two marks, touching, saying the one thing. The
+   chevron is the better of the two: it says which way the row will go, not
+   only that it went. The underline and the row's own hover carry the rest.
+
+   It was also ROUND, which is how it got noticed: .picker-file has
+   border-radius .3rem, so the bar followed the corner. The radius goes with
+   it - the kit's radius is 0 and its only softening is a chamfer on a panel
+   edge or a control. */
+.picker-file.picker-file[data-expanded="true"]{box-shadow:none}
+.picker-file.picker-file{border-radius:0}
+
+/* THE TICK, CHAMFERED - 4px mirrored, the same cut the panel's controls wear
+   at 8-10px. `appearance: none` is what makes the box ours to cut: clip-path
+   on a native checkbox clips each engine's own rendering differently, so the
+   mark has to be drawn here. That is the same "the kit has no pattern for
+   this" situation as CompareDialog's select. */
+.picker-file.picker-file input[type="checkbox"]{
+  appearance:none;
+  flex:0 0 auto;
+  width:18px;
+  height:18px;
+  margin:0;
+  border:1px solid var(--edge);
+  background:var(--s2);
+  clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px);
+  position:relative;
+  cursor:pointer;
+}
+.picker-file.picker-file input[type="checkbox"]:checked{
+  border-color:var(--accent);
+  background-color:var(--accent);
+  /* THE MARK IS A BACKGROUND, NOT A ::after, and that is not a preference. An
+     <input> is a replaced element: pseudo-elements on one are not guaranteed,
+     and the first draft of this rule drew the tick that way and rendered a
+     blank cyan box. A 2px-stroke check inlined as a background is the kit's
+     own glyph geometry and works in every engine. */
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><path d='M2 6.4 L4.6 9 L10 3.2' fill='none' stroke='%2306090A' stroke-width='2.2' stroke-linecap='square'/></svg>");
+  background-repeat:no-repeat;
+  background-position:center;
+  background-size:12px 12px;
+}
+/* A settled run's ticks are disabled, and they have to read as "these were
+   the files chosen" rather than as greyed-out controls - so the dimming is
+   light. .45 (the value this started at) turned a checked cyan box into a
+   muted teal that read as unchecked at a glance. */
+.picker-file.picker-file input[type="checkbox"]:disabled{opacity:.7;cursor:default}
+.picker-file.picker-file input[type="checkbox"]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

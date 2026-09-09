@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<!-- @template name="FramePanel · HUD type A" description="torpeek's frame viewer redrawn as HUD popup type A — cut TL/BR, gradient hairline, scanlines. The real element, live." -->
+<helmet><script src="./ds-base.js"></script><link rel="stylesheet" href="./framepanel-hud-a.css"><style>body{margin:0}a{color:#22E0E8;text-decoration:none}a:hover{color:#E8FF52}</style></helmet>
+<div style="min-height:100vh;background:#03070B;color:#DCEFF3;font-family:'Share Tech Mono',ui-monospace,monospace;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:20px;padding:48px;box-sizing:border-box">
+<div style="display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#22E0E8"><span style="width:7px;height:7px;background:#22E0E8;box-shadow:0 0 10px currentColor"></span>framepanel · type a</div>
+<h1 style="margin:0;font-family:'Chakra Petch',system-ui,sans-serif;font-weight:600;font-size:30px;letter-spacing:.02em;color:#EAFBF6">Cut TL/BR, gradient hairline</h1>
+<p style="margin:0;max-width:58ch;font-size:13px;line-height:1.75;color:#8CA6AF;text-wrap:pretty">Переработка, не скин: правила заменяют оформление <span style="color:#DCEFF3">framepanel.css</span>, а не ложатся поверх. Разметка не менялась — <span style="color:#DCEFF3">.lightbox-marks</span> стал внутренней панелью. Клик зумит в 100%, стрелки панорамируют, Escape закрывает.</p>
+<button type="button" onClick="{{ openFrame }}" style="font-family:'Share Tech Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#03070B;background:#22E0E8;border:0;height:44px;padding:0 26px;cursor:pointer;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);box-shadow:0 0 18px rgba(34,224,232,.4)" style-hover="background:#E8FF52">Open frame</button>
+<frame-panel ref="{{ panelRef }}">
+<dialog id="lightbox" class="lightbox" data-zoom="none">
+<p class="lightbox-bar">
+<span class="lightbox-tab"><span class="lightbox-chev" aria-hidden="true">&rsaquo;&rsaquo;</span>frame<span id="lightbox-zoom" class="lightbox-zoom" aria-live="polite">100%</span></span>
+<span class="lightbox-ticks" aria-hidden="true"></span>
+</p>
+<div id="lightbox-view" class="lightbox-view" tabindex="0" role="button" aria-label="The frame - press to zoom to 100%, then the arrow keys pan it">
+<img id="lightbox-img" alt="A captured frame">
+<button id="lightbox-close" class="lightbox-close" type="button" aria-label="Close">&times;</button>
+<p id="lightbox-caption" class="lightbox-caption">forest.mkv at 00:07:00</p>
+</div>
+<p class="lightbox-keys">click zooms to 100% &middot; &larr; &uarr; &rarr; &darr; or the mouse pans &middot; esc closes</p>
+<span class="lightbox-marks" aria-hidden="true"></span>
+</dialog>
+</frame-panel>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  panel = React.createRef();
+  renderVals() {
+    return {
+      panelRef: this.panel,
+      openFrame: () => {
+        const el = this.panel.current;
+        if (!el || typeof el.open !== "function") {
+          console.error("frame-panel not upgraded — is _ds_bundle.js loaded?");
+          return;
+        }
+        el.open(
+          "https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=1600",
+          "forest.mkv at 00:07:00"
+        );
+      },
+    };
+  }
+}
+
+</script>
+</body>
+</html>

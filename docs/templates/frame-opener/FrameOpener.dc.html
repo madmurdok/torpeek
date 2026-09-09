@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<!-- @template name="Frame opener" description="A button that opens the FramePanel on one frame." -->
+<helmet><script src="./ds-base.js"></script><style>html,body{margin:0}</style></helmet>
+<div style="min-height:100vh;display:grid;place-items:center;background:var(--bg);font-family:var(--sans);font-size:var(--text);color:var(--ink);padding:48px">
+<div style="display:grid;justify-items:center;gap:18px">
+<button type="button" onClick="{{ openPanel }}" style="font-family:var(--sans);font-size:.94rem;letter-spacing:var(--track);text-transform:uppercase;color:var(--ink);background:var(--s2);border:1px solid var(--edge);border-radius:2px;padding:12px 22px;cursor:pointer" style-hover="background:var(--s3);border-color:var(--accent);color:var(--accent)" style-focus="outline:2px solid var(--accent);outline-offset:2px">Open frame</button>
+<p style="margin:0;color:var(--ink-2);font-family:var(--mono);font-size:.8rem">click zooms &middot; arrows pan &middot; esc closes</p>
+</div>
+<frame-panel ref="{{ panelRef }}">
+<dialog id="lightbox" class="lightbox">
+<p class="lightbox-bar">
+<span class="lightbox-tab"><span class="lightbox-chev" aria-hidden="true">&rsaquo;&rsaquo;</span>frame<span id="lightbox-zoom" class="lightbox-zoom" aria-live="polite">fit</span></span>
+<span class="lightbox-ticks" aria-hidden="true"></span>
+</p>
+<div id="lightbox-view" class="lightbox-view" tabindex="0" role="button" aria-label="The frame - press to zoom to 100%, then the arrow keys pan it">
+<img id="lightbox-img" alt="">
+<button id="lightbox-close" class="lightbox-close" type="button" aria-label="Close">&times;</button>
+<p id="lightbox-caption" class="lightbox-caption"></p>
+</div>
+<p class="lightbox-keys">click zooms to 100% &middot; &larr; &uarr; &rarr; &darr; or the mouse pans &middot; esc closes</p>
+<span class="lightbox-marks" aria-hidden="true"></span>
+</dialog>
+</frame-panel>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;src&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=1600&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;caption&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;forest.mkv at 00:07:00&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.panel = React.createRef();
+  }
+  // The element finds its six parts in connectedCallback and throws if one is
+  // missing - a wiring error, by design. But this template STREAMS, so the
+  // element can be connected (or upgraded) while its own subtree is still
+  // arriving: it then throws on a part that exists a moment later and stays
+  // unwired, with open() failing on a null img. Re-inserting it once the
+  // markup is complete re-runs connectedCallback with everything present.
+  // disconnectedCallback is safe to hit in the half-wired state - it returns
+  // early when there is no dialog.
+  componentDidMount() {
+    customElements.whenDefined("frame-panel").then(() => this.rewire());
+  }
+  rewire() {
+    const el = this.panel.current;
+    if (!el || !el.parentNode) return false;
+    if (el.img && el.dialog && el.view) return true;
+    const parent = el.parentNode, next = el.nextSibling;
+    el.remove();
+    parent.insertBefore(el, next);
+    return !!el.img;
+  }
+  renderVals() {
+    const src = this.props.src ?? "https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=1600";
+    const caption = this.props.caption ?? "forest.mkv at 00:07:00";
+    return {
+      panelRef: this.panel,
+      // open(src, caption) is the element's whole API. Escape, the backdrop
+      // and its own button all close it from inside the element - there is
+      // nothing to add here, and the panel's prompt says not to try.
+      openPanel: () => {
+        const el = this.panel.current;
+        if (!el || typeof el.open !== "function") return;
+        // Covers the click that beats componentDidMount's whenDefined.
+        if (!this.rewire()) return;
+        el.open(src, caption);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

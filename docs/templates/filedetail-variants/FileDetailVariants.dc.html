@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<!-- @template name="FileDetail · four HUD directions" description="Four UI directions for torpeek's FileDetail, built from the HUD kit's foundations. Same content in each, one axis of difference apiece." -->
+<helmet><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"><style>body{margin:0;background:#06090A}a{color:#22E3E0;text-decoration:none}a:hover{color:#E8FF52}</style></helmet>
+<div style="background:#06090A;font-family:'Share Tech Mono',ui-monospace,monospace;color:#C9D6D2;padding:48px 36px 80px;display:flex;flex-direction:column;gap:48px">
+
+<div style="display:flex;flex-direction:column;gap:12px;border-bottom:1px solid #1B2A28;padding-bottom:20px">
+<div style="display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#FF9A2E"><span style="width:8px;height:8px;background:#FF9A2E;box-shadow:0 0 10px #FF9A2E"></span>filedetail / four directions</div>
+<h1 style="margin:0;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:clamp(30px,4vw,48px);letter-spacing:.02em;color:#EAFBF6;text-shadow:0 0 22px rgba(34,227,224,.4)">ОДИН ФАЙЛ, ЧЕТЫРЕ ЧТЕНИЯ</h1>
+<p style="margin:0;max-width:70ch;font-size:13px;line-height:1.75;color:#7E948F;text-wrap:pretty">Содержимое во всех четырёх одинаковое — строка файла, метаданные, reach со чипом swarm, кнопки и сетка кадров с четырьмя состояниями. Различаются они тем, <span style="color:#EAFBF6">что объявлено главным</span>. Это макеты в языке HUD, не патч: живой элемент нельзя смонтировать из дизайна, его <span style="color:#EAFBF6">mount()</span> ждёт элементы, которые строит file-list.</p>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(560px,1fr));gap:44px 32px">
+
+<!-- ============ A · PLATE HEADERS ============ -->
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:center;gap:10px"><span style="font-size:11px;letter-spacing:.28em;color:#06090A;background:#22E3E0;padding:3px 9px">A</span><span style="font-size:11px;letter-spacing:.22em;color:#5F7370">PLATE HEADERS · СТРУКТУРА ЗАЛИВКОЙ</span><span style="font-size:10px;letter-spacing:.2em;color:#06090A;background:#35E07A;padding:3px 8px">ВЫБРАНО</span></div>
+<div style="border:1px solid #1B2A28;background:#0A1413;display:flex;flex-direction:column">
+<div style="background:#22E3E0;color:#06090A;font-size:11px;letter-spacing:.3em;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px"><span>SINTEL-1080P.MKV</span><span style="letter-spacing:.2em">1.1 GB · 4/6</span></div>
+<div style="padding:18px;display:flex;flex-direction:column;gap:16px">
+<div style="border:1px solid #1E4A2E;background:#0A1E13;display:flex;flex-direction:column">
+<div style="background:#35E07A;color:#06190D;font-size:11px;letter-spacing:.3em;padding:7px 12px;display:flex;justify-content:space-between"><span>METADATA</span><span>1920×1080</span></div>
+<div style="padding:16px;display:grid;grid-template-columns:auto 1fr auto;gap:7px 14px;font-size:12px;color:#5FA97C;background-image:linear-gradient(rgba(53,224,122,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(53,224,122,.07) 1px,transparent 1px);background-size:28px 28px">
+<span>TORRENT FILES</span><span style="border-bottom:1px dotted #1E4A2E;transform:translateY(-4px)"></span><span style="color:#E8FF52">4</span>
+<span>VIDEO</span><span style="border-bottom:1px dotted #1E4A2E;transform:translateY(-4px)"></span><span style="color:#E8FF52">h264 · High · 24.00 fps</span>
+<span>BITRATE</span><span style="border-bottom:1px dotted #1E4A2E;transform:translateY(-4px)"></span><span style="color:#E8FF52">5.3 Mbps</span>
+<span>DURATION</span><span style="border-bottom:1px dotted #1E4A2E;transform:translateY(-4px)"></span><span style="color:#E8FF52">888.0s</span>
+<span>AUDIO</span><span style="border-bottom:1px dotted #1E4A2E;transform:translateY(-4px)"></span><span style="color:#E8FF52">aac 5.1 · ac3 stereo</span>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:10px">
+<span style="flex:1;display:flex;gap:2px;height:22px;align-items:stretch;background:#0F2B18;padding:2px"><i style="flex:1;background:#35E07A;box-shadow:0 0 10px rgba(53,224,122,.6)"></i><i style="flex:1"></i><i style="flex:1"></i><i style="flex:1;background:#35E07A"></i><i style="flex:1"></i><i style="flex:1;background:#35E07A"></i><i style="flex:1"></i><i style="flex:1"></i><i style="flex:1;background:#35E07A"></i><i style="flex:1"></i><i style="flex:1;background:#35E07A"></i><i style="flex:1"></i></span>
+<span style="font-size:11px;letter-spacing:.14em;color:#FF4D6D;border:1px solid #FF4D6D;padding:3px 8px;background:rgba(255,77,109,.1)">2.41×</span>
+</div>
+<div style="font-size:11px;color:#6E8480;line-height:1.6">75 of 1284 pieces (5.8%) · 300.0 MB of 5.0 GB · each block is 13 pieces</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+<figure style="margin:0"><span style="display:block;aspect-ratio:16/10;background:repeating-linear-gradient(135deg,#0D1A18 0 10px,#0A1413 10px 20px)"></span><figcaption style="font-size:11px;color:#7E948F;padding-top:5px">00:37</figcaption></figure>
+<figure style="margin:0"><span style="display:block;aspect-ratio:16/10;background:repeating-linear-gradient(135deg,#0D1A18 0 10px,#0A1413 10px 20px)"></span><figcaption style="font-size:11px;color:#7E948F;padding-top:5px">02:28</figcaption></figure>
+<figure style="margin:0"><span style="display:block;aspect-ratio:16/10;background:repeating-linear-gradient(135deg,#0D1A18 0 10px,#0A1413 10px 20px);border-bottom:2px solid #FF9A2E"></span><figcaption style="font-size:11px;color:#7E948F;padding-top:5px">04:22 <span style="color:#FF9A2E">shifted</span></figcaption></figure>
+<figure style="margin:0"><span style="display:flex;aspect-ratio:16/10;border:1px dashed #FF4D6D;background:rgba(255,77,109,.06);align-items:center;justify-content:center;font-size:10px;letter-spacing:.14em;color:#FF4D6D">UNAVAILABLE</span><figcaption style="font-size:11px;color:#7E948F;padding-top:5px">06:10</figcaption></figure>
+<figure style="margin:0"><span style="display:block;aspect-ratio:16/10;background:repeating-linear-gradient(135deg,#0D1A18 0 10px,#0A1413 10px 20px)"></span><figcaption style="font-size:11px;color:#7E948F;padding-top:5px">08:01</figcaption></figure>
+<figure style="margin:0"><span style="display:flex;aspect-ratio:16/10;border:1px dashed #FF4D6D;background:rgba(255,77,109,.06);align-items:center;justify-content:center;font-size:10px;letter-spacing:.14em;color:#FF4D6D">READ_STALLED</span><figcaption style="font-size:11px;color:#7E948F;padding-top:5px">09:52</figcaption></figure>
+</div>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #1B2A28;padding-top:14px">
+<label style="display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.18em;color:#7E948F;text-transform:uppercase">Frames<input type="number" value="8" style="width:56px;height:36px;background:#06090A;border:1px solid #1B2A28;color:#EAFBF6;font-family:inherit;font-size:13px;padding:0 8px;text-align:center"></label>
+<button type="button" style="font-family:inherit;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#06090A;background:#22E3E0;border:0;height:44px;padding:0 22px;cursor:pointer;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)" style-hover="background:#E8FF52">Regenerate</button>
+<button type="button" style="font-family:inherit;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#22E3E0;background:transparent;border:1px solid #22E3E0;height:44px;padding:0 22px;cursor:pointer;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)" style-hover="background:rgba(34,227,224,.12)">Compare…</button>
+<a href="#a" style="font-size:12px;margin-left:auto">contact sheet</a>
+</div>
+</div>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.7;color:#6E8480;text-wrap:pretty">Иерархия несётся заливками: имя файла и Metadata получают плашки, тело метаданных — «сетку данных», параметры — точечные выноски. Вложенность видна без единой линейки. <span style="color:#8FA5A0">Риск:</span> две плашки подряд спорят за главенство, а сетка кадров оказывается тише метаданных, хотя файл открывают ради кадров.</p>
+</div>
+
+<!-- ============ B · METRIC FIRST ============ -->
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:center;gap:10px"><span style="font-size:11px;letter-spacing:.28em;color:#06090A;background:#E8FF52;padding:3px 9px">B</span><span style="font-size:11px;letter-spacing:.22em;color:#5F7370">METRIC FIRST · ТЕЛЕМЕТРИЯ ВПЕРЁД</span></div>
+<div style="border:1px solid #1B2A28;background:#0A1413;padding:20px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+<div style="display:flex;flex-direction:column;gap:6px">
+<span style="font-size:11px;letter-spacing:.28em;color:#7E948F">SINTEL-1080P.MKV</span>
+<span style="font-size:11px;color:#5F7370">1.1 GB · 1920×1080 · h264 · 888.0s</span>
+</div>
+<span style="font-size:10px;letter-spacing:.2em;color:#06090A;background:#E8FF52;padding:3px 8px">DONE</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+<div style="border:1px solid #22E3E0;background:#08110F;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:inset 0 0 30px rgba(34,227,224,.06)">
+<span style="font-size:11px;letter-spacing:.28em;color:#22E3E0">FRAMES</span>
+<span style="font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:40px;line-height:1;color:#EAFBF6">4<span style="font-size:16px;color:#6E8480">/6</span></span>
+<span style="display:block;height:6px;background:#0F2B18"><i style="display:block;height:6px;width:66%;background:#22E3E0;box-shadow:0 0 12px rgba(34,227,224,.7)"></i></span>
+</div>
+<div style="border:1px solid #1B2A28;background:#0A1413;padding:16px;display:flex;flex-direction:column;gap:10px">
+<span style="font-size:11px;letter-spacing:.28em;color:#35E07A">REACH</span>
+<span style="font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:40px;line-height:1;color:#EAFBF6">5.8<span style="font-size:16px;color:#6E8480">%</span></span>
+<span style="display:block;height:6px;background:#0F2B18"><i style="display:block;height:6px;width:6%;background:#35E07A;box-shadow:0 0 12px rgba(53,224,122,.7)"></i></span>
+</div>
+<div style="border:1px solid #FF4D6D;background:rgba(255,77,109,.06);padding:16px;display:flex;flex-direction:column;gap:10px">
+<span style="font-size:11px;letter-spacing:.28em;color:#FF4D6D">SWARM</span>
+<span style="font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:40px;line-height:1;color:#EAFBF6">2.41<span style="font-size:16px;color:#8A6A70">×</span></span>
+<span style="font-size:11px;color:#8A6A70;line-height:1.5">3 of 1284 pieces held by nobody</span>
+</div>
+</div>
+<div style="font-size:11px;color:#6E8480;line-height:1.6">75 of 1284 pieces the frames came from · 300.0 MB of 5.0 GB · each block is 13 pieces</div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+<figure style="margin:0"><span style="display:block;aspect-ratio:16/10;background:repeating-linear-gradient(135deg,#0D1A18 0 10px,#0A1413 10px 20px)"></span><figcaption style="font-size:11px;color:#7E948F;padding-top:5px">00:37</figcaption></figure>
+<figure style="margin:0"><span style="display:block;aspect-ratio:16/10;background:repeating-linear-gradient(135deg,#0D1A18 0 10px,#0A1413 10px 20px)"></span><figcaption style="font-size:11px;color:#7E948F;padding-top:5px">02:28</figcaption></figure>
+<figure style="margin:0"><span style="display:block;aspect-ratio:16/10;background:repeating-linear-gradient(135deg,#0D1A18 0 10px,#0A1413 10px 20px);border-bottom:2px solid #FF9A2E"></span><figcaption style="font-size:11px;color:#7E948F;padding-top:5px">04:22 <span style="color:#FF9A2E">shifted</span></figcaption></figure>
+<figure style="margin:0"><span style="display:flex;aspect-ratio:16/10;border:1px dashed #FF4D6D;background:rgba(255,77,109,.06);align-items:center;justify-content:center;font-size:10px;letter-spacing:.14em;color:#FF4D6D">UNAVAILABLE</span><figcaption style="font-size:11px;color:#7E948F;padding-top:5px">06:10</figcaption></figure>
+<figure style="margin:0"><span style="display:block;aspect-ratio:16/10;background:repeating-linear-gradient(135deg,#0D1A18 0 10px,#0A1413 10px 20px)"></span><figcaption style="font-size:11px;color:#7E948F;padding-top:5px">08:01</figcaption></figure>
+<figure style="margin:0"><span style="display:flex;aspect-ratio:16/10;border:1px dashed #FF4D6D;background:rgba(255,77,109,.06);align-items:center;justify-content:center;font-size:10px;letter-spacing:.14em;color:#FF4D6D">READ_STALLED</span><figcaption style="font-size:11px;color:#7E948F;padding-top:5px">09:52</figcaption></figure>
+</div>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+<label style="display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.18em;color:#7E948F;text-transform:uppercase">Frames<input type="number" value="8" style="width:56px;height:36px;background:#06090A;border:1px solid #1B2A28;color:#EAFBF6;font-family:inherit;font-size:13px;padding:0 8px;text-align:center"></label>
+<button type="button" style="font-family:inherit;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#06090A;background:#35E07A;border:0;height:44px;padding:0 22px;cursor:pointer;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)" style-hover="background:#E8FF52">Regenerate</button>
+<button type="button" style="font-family:inherit;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#7E948F;background:transparent;border:1px solid #1B2A28;height:44px;padding:0 22px;cursor:pointer" style-hover="color:#EAFBF6;border-color:#35E07A">Compare…</button>
+<a href="#b" style="font-size:12px;margin-left:auto">contact sheet</a>
+</div>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.7;color:#6E8480;text-wrap:pretty">Три показателя вынесены в метрики HUD: сколько кадров взято, какую долю файла они покрыли, чем держится swarm. Метаданные ушли под спойлер целиком — их читают редко. <span style="color:#8FA5A0">Риск:</span> reach в 5.8% крупной цифрой читается как провал, хотя это норма — 75 кусков из 1284 и есть смысл инструмента.</p>
+</div>
+
+<!-- ============ C · CAPTURE LOG ============ -->
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:center;gap:10px"><span style="font-size:11px;letter-spacing:.28em;color:#06090A;background:#35E07A;padding:3px 9px">C</span><span style="font-size:11px;letter-spacing:.22em;color:#5F7370">CAPTURE LOG · ЗАПИСЬ ПРОХОДА</span></div>
+<div style="border:1px solid #1B2A28;background:#0A1413;display:flex;flex-direction:column">
+<div style="background:#E8FF52;color:#06090A;font-size:11px;letter-spacing:.3em;padding:7px 14px;display:flex;justify-content:space-between"><span>CAPTURE LOG</span><span>4/6 · 1920×1080</span></div>
+<div style="padding:16px 18px;display:flex;flex-direction:column;gap:0;font-size:12px">
+<div style="display:grid;grid-template-columns:56px 44px 1fr auto;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid #101A19"><span style="color:#5F7370">00:37</span><span style="height:26px;background:repeating-linear-gradient(135deg,#0D1A18 0 6px,#0A1413 6px 12px)"></span><span style="color:#8FA5A0">exact</span><span style="color:#3B4A47">pt 412</span></div>
+<div style="display:grid;grid-template-columns:56px 44px 1fr auto;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid #101A19"><span style="color:#5F7370">02:28</span><span style="height:26px;background:repeating-linear-gradient(135deg,#0D1A18 0 6px,#0A1413 6px 12px)"></span><span style="color:#8FA5A0">exact</span><span style="color:#3B4A47">pt 588</span></div>
+<div style="display:grid;grid-template-columns:56px 44px 1fr auto;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid #101A19;background:linear-gradient(90deg,rgba(255,154,46,.07),transparent 60%)"><span style="color:#FF9A2E">04:22</span><span style="height:26px;background:repeating-linear-gradient(135deg,#0D1A18 0 6px,#0A1413 6px 12px);border-bottom:2px solid #FF9A2E"></span><span style="color:#FF9A2E">shifted · asked 04:19</span><span style="color:#3B4A47">pt 701</span></div>
+<div style="display:grid;grid-template-columns:56px 44px 1fr auto;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid #101A19;background:linear-gradient(90deg,rgba(255,77,109,.08),transparent 60%)"><span style="color:#FF4D6D">06:10</span><span style="height:26px;border:1px dashed #FF4D6D"></span><span style="color:#FF4D6D">unavailable · no peer offered these pieces</span><span style="color:#3B4A47">—</span></div>
+<div style="display:grid;grid-template-columns:56px 44px 1fr auto;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid #101A19"><span style="color:#5F7370">08:01</span><span style="height:26px;background:repeating-linear-gradient(135deg,#0D1A18 0 6px,#0A1413 6px 12px)"></span><span style="color:#8FA5A0">exact</span><span style="color:#3B4A47">pt 940</span></div>
+<div style="display:grid;grid-template-columns:56px 44px 1fr auto;gap:14px;align-items:center;padding:8px 0;background:linear-gradient(90deg,rgba(255,77,109,.08),transparent 60%)"><span style="color:#FF4D6D">09:52</span><span style="height:26px;border:1px dashed #FF4D6D"></span><span style="color:#FF4D6D">read_stalled · running again may get through</span><span style="color:#3B4A47">—</span></div>
+</div>
+<div style="padding:0 18px 16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;gap:10px">
+<span style="flex:1;display:flex;gap:2px;height:18px;align-items:stretch;background:#0F2B18;padding:2px"><i style="flex:1;background:#35E07A"></i><i style="flex:1"></i><i style="flex:1"></i><i style="flex:1;background:#35E07A"></i><i style="flex:1"></i><i style="flex:1;background:#35E07A"></i><i style="flex:1"></i><i style="flex:1"></i><i style="flex:1;background:#35E07A"></i><i style="flex:1"></i><i style="flex:1;background:#35E07A"></i><i style="flex:1"></i></span>
+<span style="font-size:11px;letter-spacing:.14em;color:#FF4D6D;border:1px solid #FF4D6D;padding:2px 7px;background:rgba(255,77,109,.1)">2.41×</span>
+</div>
+<div style="font-size:11px;color:#6E8480;line-height:1.6">75 of 1284 pieces (5.8%) · 300.0 MB of 5.0 GB · each block is 13 pieces</div>
+<div style="display:flex;gap:20px;font-size:11px;color:#5F7370;flex-wrap:wrap;border-top:1px solid #101A19;padding-top:12px"><span>h264 · High · 24.00 fps · 4.8 Mbps</span><span>aac 5.1 · ac3 stereo</span><span>888.0s</span></div>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+<label style="display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.18em;color:#7E948F;text-transform:uppercase">Frames<input type="number" value="8" style="width:56px;height:36px;background:#06090A;border:1px solid #1B2A28;color:#EAFBF6;font-family:inherit;font-size:13px;padding:0 8px;text-align:center"></label>
+<button type="button" style="font-family:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#06090A;background:#35E07A;border:0;height:36px;padding:0 18px;cursor:pointer" style-hover="background:#E8FF52">Regenerate</button>
+<button type="button" style="font-family:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#7E948F;background:transparent;border:1px solid #1B2A28;height:36px;padding:0 18px;cursor:pointer" style-hover="color:#EAFBF6;border-color:#35E07A">Compare…</button>
+<a href="#c" style="font-size:12px;margin-left:auto">contact sheet</a>
+</div>
+</div>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.7;color:#6E8480;text-wrap:pretty">Проход как журнал: строка на кадр, таймкод слева, состояние словом, миниатюра сжата до полоски-превью. Шесть точек читаются как последовательность, а не как галерея, и причина отказа стоит в строке целиком. <span style="color:#8FA5A0">Риск:</span> кадр в 44px не разглядеть — а его и открывают, чтобы разглядеть; вариант работает, только если клик по строке ведёт в панель кадра.</p>
+</div>
+
+<!-- ============ D · BRACKET INSET ============ -->
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:center;gap:10px"><span style="font-size:11px;letter-spacing:.28em;color:#06090A;background:#FF9A2E;padding:3px 9px">D</span><span style="font-size:11px;letter-spacing:.22em;color:#5F7370">BRACKET INSET · КАДРЫ ГЛАВНОЕ</span></div>
+<div style="position:relative;border:1px solid #123330;background:#070C0B;padding:20px;display:flex;flex-direction:column;gap:16px;overflow:hidden">
+<div style="position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(34,227,224,.035) 0 1px,transparent 1px 4px)"></div>
+<span style="position:absolute;left:-1px;top:-1px;width:20px;height:20px;border-left:3px solid #E8FF52;border-top:3px solid #E8FF52"></span>
+<span style="position:absolute;right:-1px;bottom:-1px;width:20px;height:20px;border-right:3px solid #E8FF52;border-bottom:3px solid #E8FF52"></span>
+<div style="position:relative;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap">
+<div style="display:flex;align-items:center;gap:10px"><span style="width:6px;height:6px;background:#22E3E0;box-shadow:0 0 8px #22E3E0"></span><span style="font-size:11px;letter-spacing:.3em;color:#22E3E0">SINTEL-1080P.MKV</span></div>
+<span style="font-size:11px;letter-spacing:.18em;color:#5F7370">1.1 GB · 1920×1080 · 4 OF 6</span>
+</div>
+<div style="position:relative;display:grid;grid-template-columns:repeat(2,1fr);gap:14px">
+<figure style="margin:0;position:relative"><span style="display:block;aspect-ratio:16/10;background:repeating-linear-gradient(135deg,#0D1A18 0 10px,#0A1413 10px 20px)"></span><span style="position:absolute;left:0;top:0;width:12px;height:12px;border-left:2px solid #22E3E0;border-top:2px solid #22E3E0"></span><figcaption style="font-size:11px;color:#8FA5A0;padding-top:6px;letter-spacing:.12em">00:37</figcaption></figure>
+<figure style="margin:0;position:relative"><span style="display:block;aspect-ratio:16/10;background:repeating-linear-gradient(135deg,#0D1A18 0 10px,#0A1413 10px 20px)"></span><span style="position:absolute;left:0;top:0;width:12px;height:12px;border-left:2px solid #22E3E0;border-top:2px solid #22E3E0"></span><figcaption style="font-size:11px;color:#8FA5A0;padding-top:6px;letter-spacing:.12em">02:28</figcaption></figure>
+<figure style="margin:0;position:relative"><span style="display:block;aspect-ratio:16/10;background:repeating-linear-gradient(135deg,#0D1A18 0 10px,#0A1413 10px 20px);border-bottom:2px solid #FF9A2E"></span><span style="position:absolute;left:0;top:0;width:12px;height:12px;border-left:2px solid #FF9A2E;border-top:2px solid #FF9A2E"></span><figcaption style="font-size:11px;color:#8FA5A0;padding-top:6px;letter-spacing:.12em">04:22 <span style="color:#FF9A2E">SHIFTED</span></figcaption></figure>
+<figure style="margin:0"><span style="display:flex;aspect-ratio:16/10;border:1px dashed #FF4D6D;background:rgba(255,77,109,.06);align-items:center;justify-content:center;font-size:10px;letter-spacing:.16em;color:#FF4D6D;text-align:center;line-height:1.8">UNAVAILABLE<br>NO PEER OFFERED</span><figcaption style="font-size:11px;color:#8FA5A0;padding-top:6px;letter-spacing:.12em">06:10</figcaption></figure>
+<figure style="margin:0;position:relative"><span style="display:block;aspect-ratio:16/10;background:repeating-linear-gradient(135deg,#0D1A18 0 10px,#0A1413 10px 20px)"></span><span style="position:absolute;left:0;top:0;width:12px;height:12px;border-left:2px solid #22E3E0;border-top:2px solid #22E3E0"></span><figcaption style="font-size:11px;color:#8FA5A0;padding-top:6px;letter-spacing:.12em">08:01</figcaption></figure>
+<figure style="margin:0"><span style="display:flex;aspect-ratio:16/10;border:1px dashed #FF4D6D;background:rgba(255,77,109,.06);align-items:center;justify-content:center;font-size:10px;letter-spacing:.16em;color:#FF4D6D;text-align:center;line-height:1.8">READ_STALLED<br>MAY GET THROUGH</span><figcaption style="font-size:11px;color:#8FA5A0;padding-top:6px;letter-spacing:.12em">09:52</figcaption></figure>
+</div>
+<div style="position:relative;display:flex;align-items:center;gap:10px">
+<span style="flex:1;display:flex;gap:2px;height:20px;align-items:stretch;background:#0F2B18;padding:2px"><i style="flex:1;background:#22E3E0"></i><i style="flex:1"></i><i style="flex:1"></i><i style="flex:1;background:#22E3E0"></i><i style="flex:1"></i><i style="flex:1;background:#22E3E0"></i><i style="flex:1"></i><i style="flex:1"></i><i style="flex:1;background:#22E3E0"></i><i style="flex:1"></i><i style="flex:1;background:#22E3E0"></i><i style="flex:1"></i></span>
+<span style="font-size:11px;letter-spacing:.14em;color:#FF4D6D;border:1px solid #FF4D6D;padding:3px 8px;background:rgba(255,77,109,.1)">2.41×</span>
+</div>
+<div style="position:relative;font-size:11px;color:#6E8480;line-height:1.6">75 of 1284 pieces (5.8%) · 300.0 MB of 5.0 GB · each block is 13 pieces</div>
+<div style="position:relative;border-top:1px solid #123330;padding-top:14px;display:flex;flex-direction:column;gap:12px">
+<button type="button" style="align-self:flex-start;font-family:inherit;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#7E948F;background:transparent;border:0;padding:0;cursor:pointer;display:flex;align-items:center;gap:8px" style-hover="color:#EAFBF6"><span style="width:10px;height:10px;border-right:2px solid #22E3E0;border-bottom:2px solid #22E3E0;transform:rotate(45deg)"></span>Metadata</button>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+<label style="display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.18em;color:#7E948F;text-transform:uppercase">Frames<input type="number" value="8" style="width:56px;height:36px;background:#06090A;border:1px solid #1B2A28;color:#EAFBF6;font-family:inherit;font-size:13px;padding:0 8px;text-align:center"></label>
+<div style="position:relative;padding:13px 24px;color:#E8FF52;font-size:12px;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;text-shadow:0 0 10px rgba(232,255,82,.6)"><span style="position:absolute;left:0;top:0;width:14px;height:14px;border-left:2px solid #E8FF52;border-top:2px solid #E8FF52"></span><span style="position:absolute;right:0;top:0;width:14px;height:14px;border-right:2px solid #E8FF52;border-top:2px solid #E8FF52"></span><span style="position:absolute;left:0;bottom:0;width:14px;height:14px;border-left:2px solid #E8FF52;border-bottom:2px solid #E8FF52"></span><span style="position:absolute;right:0;bottom:0;width:14px;height:14px;border-right:2px solid #E8FF52;border-bottom:2px solid #E8FF52"></span>Regenerate</div>
+<button type="button" style="font-family:inherit;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#7E948F;background:transparent;border:1px solid #1B2A28;height:44px;padding:0 22px;cursor:pointer" style-hover="color:#EAFBF6;border-color:#22E3E0">Compare…</button>
+<a href="#d" style="font-size:12px;margin-left:auto">contact sheet</a>
+</div>
+</div>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.7;color:#6E8480;text-wrap:pretty">Хром отступает: две миниатюры в ряд вместо трёх, уголок на каждом кадре вместо рамки вокруг блока, метаданные свёрнуты в одну строку. Отказы — единственное, что несёт текст, и поэтому читаются сразу. <span style="color:#8FA5A0">Риск:</span> уголки на кадрах, на панели и на кнопке Regenerate — три уголковых мотива в одном блоке; что-то одно придётся убрать.</p>
+</div>
+
+</div>
+
+<div style="border:1px solid #123330;background:#0A1413;padding:22px 24px;display:flex;flex-direction:column;gap:12px">
+<div style="font-size:11px;letter-spacing:.28em;color:#FF9A2E">ЧТО ОСТАЛОСЬ ОДИНАКОВЫМ ВО ВСЕХ ЧЕТЫРЁХ</div>
+<div style="font-size:13px;line-height:1.8;color:#7E948F;max-width:90ch;text-wrap:pretty">Четыре состояния ячейки тратятся неравномерно, как и сейчас: <span style="color:#EAFBF6">exact</span> без пометок вообще, <span style="color:#FF9A2E">shifted</span> — обычная миниатюра плюс одна линия, <span style="color:#FF4D6D">failed</span> — единственное состояние с рамкой и единственное с текстом внутри, pending — самое тихое. Рамка в этой сетке значит «кадра нет» и ничего больше. Подписи — таймкоды, никогда не номера кадров: каждый набор нумерует свои кадры с нуля, и два разных момента читались бы как <span style="color:#EAFBF6">#3</span>. Чип swarm держит семантический цвет и свою рамку — он про весь торрент, а не про этот файл, и не может быть заливкой на оси reach.</div>
+</div>
+
+</div>
+
+</x-dc>
+</body>
+</html>
