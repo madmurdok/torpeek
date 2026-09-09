@@ -759,53 +759,95 @@ there is stricter - it refuses an arm64 Mach-O with no valid signature outright
 `first-run.command` travels in both macOS archives because the remedy does not
 depend on the answer.
 
-## The typeface: OFL, and why the family had to be renamed
+## The typefaces: OFL, and why two families are renamed and one is not
 
-The web UI is drawn in subsets of **IBM Plex**, compiled into the binary
-(TOR-120). This is the project's first binary asset in git, and the second
-third-party licence in the archives, so it gets its own record here rather than
-a line in the ffmpeg tables.
+The web UI is drawn in subsets of **Chakra Petch**, **Share Tech Mono** and
+**IBM Plex**, compiled into the binary (TOR-120 brought Plex in; TOR-225 added
+the other two). These are the project's only binary assets in git, and the
+second third-party licence in the archives, so they get their own record here
+rather than a line in the ffmpeg tables.
 
-**Why it is bundled at all.** The alternative was a `<link>` to
-fonts.googleapis.com, and there is a specific machine on which that fails:
-torpeek's own headless mode, serving the UI from a seedbox behind somebody's
-reverse proxy. There the request either never resolves or is blocked, silently,
-and the design becomes a suggestion that renders differently on every host. At
-140532 bytes (137.2 KB) against the ~110 MiB of ffmpeg each archive
-already carries - four thousandths of the download - buying certainty outright
-was not a close call.
+**Why they are bundled at all.** The alternative was a `<link>` to
+fonts.googleapis.com - which is exactly what every design patch in
+`docs/templates/` arrives carrying - and there is a specific machine on which
+that fails: torpeek's own headless mode, serving the UI from a seedbox behind
+somebody's reverse proxy. There the request either never resolves or is
+blocked, silently, and the design becomes a suggestion that renders differently
+on every host. At 223592 bytes (218.4 KB) against the ~110 MiB of ffmpeg each
+archive already carries - two thousandths of the download - buying certainty
+outright was not a close call.
 
-**Licence: SIL Open Font License 1.1**, Copyright 2017 IBM Corp. Text in
-`packaging/licenses/fonts/OFL.txt`, copied into every archive as
+**Licence: SIL Open Font License 1.1 for all three.** Copyright 2018 The Chakra
+Petch Project Authors; Copyright (c) 2012 Carrois Type Design, Ralph du
+Carrois; Copyright 2017 IBM Corp. One licence text carrying all three notices
+lives in `packaging/licenses/fonts/OFL.txt`, copied into every archive as
 `licenses/fonts/OFL.txt` beside the ffmpeg ones. The OFL permits bundling and
 selling; what it requires is that the copyright notice and the licence travel
 with the font. Compiling a font into an executable is still distributing it, so
 they travel.
 
-**The rename is an obligation, not a branding exercise**, and it is the part
-that would have been easy to get wrong by not reading the licence header.
-IBM Plex is released `with Reserved Font Name "Plex"`. OFL clause 3:
+**The renames are an obligation, not a branding exercise** - and the third
+family shows it, because it is not renamed. This is the part that would have
+been easy to get wrong twice over: once by not reading a licence header at all,
+and once by reading the first one and then applying its answer to the others by
+analogy.
+
+A subset **is** a Modified Version - the OFL's definition covers any derivative
+made by "deleting... any of the components of the Original Version", which is
+precisely what subsetting to a few scripts does, and all 18 files here are
+subsets. OFL clause 3 then says:
 
 > No Modified Version of the Font Software may use the Reserved Font Name(s)
 > unless explicit written permission is granted... This restriction only
 > applies to the primary font name as presented to the users.
 
-And clause-wise a subset **is** a Modified Version - the definition covers any
-derivative made by "deleting... any of the components of the Original
-Version", which is precisely what subsetting to three scripts does. All 9
-files here are subsets. So the stylesheet presents them as **Torpeek Sans** and
-**Torpeek Mono**, and every notice says plainly that the typeface is IBM Plex.
-Keeping the name would have been the licence violation; changing it without
-saying whose work it is would have been the other one.
+What that resolves to is per family, because a Reserved Font Name is declared
+in a family's own copyright statement and nowhere else:
 
-**What is included, and what deliberately is not.** Latin, Latin Extended and
-Cyrillic. Not because those are the only scripts that matter, but because the
-UI renders torrent *names*, which are arbitrary text in arbitrary scripts, and
-no font ships every script. The stylesheet declares a real fallback stack, so a
-Japanese or Arabic filename is composed per glyph by the machine's own fonts
-and renders correctly - verified in a browser rather than assumed, with
-`漫画.1080p.mkv`, `فيلم.mkv` and `Синтел.2048.mkv` in the run list and no tofu
-in any of them. Chasing full coverage would cost megabytes to prevent nothing.
+| family | copyright line | reserved? | presented as |
+|---|---|---|---|
+| IBM Plex | `Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"` | yes, `Plex` | **Torpeek Sans**, **Torpeek Mono** |
+| Share Tech Mono | `Copyright (c) 2012, Carrois Type Design, Ralph du Carrois (post@carrois.com www.carrois.com), with Reserved Font Name 'Share'` | yes, `Share` | **Torpeek Tech Mono** |
+| Chakra Petch | `Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git)` | **no** | **Chakra Petch** |
+
+Share Tech Mono is the interesting one. Its reserved token is the single word
+`Share`, not the whole family name - and "Share Tech Mono" uses that word, so
+presenting the subset under the upstream family name would be the same
+violation Plex's would be. Dropping the reserved word is what clause 3 asks
+for, which is where **Torpeek Tech Mono** comes from. The design patches all
+write the literal `'Share Tech Mono'` in their own CSS; that name must not be
+copied into the served stylesheet when a patch lands.
+
+Chakra Petch reserves nothing. No reserved font name appears after the
+copyright statement in google/fonts' `ofl/chakrapetch/OFL.txt`, nor in either
+upstream repository's copy, so clause 3 never engages and the subset keeps the
+family's own name. Renaming it anyway would obscure whose typeface it is for no
+licence reason at all. Read a new family's OFL header before renaming it - and
+before un-renaming any of these.
+
+Keeping a reserved name would have been the licence violation; changing a name
+without saying whose work it is would have been the other one, and neither
+happens here: every notice names the upstream.
+
+**What is included, and what deliberately is not.** Chakra Petch: Latin and
+Latin Extended (Google also publishes Thai and Vietnamese cuts, which torpeek
+does not take). Share Tech Mono: Latin, which is all upstream offers. IBM Plex:
+Latin, Latin Extended and Cyrillic.
+
+**Neither new family has a Cyrillic cut**, and that is why Plex is still here
+rather than superseded. torpeek renders Cyrillic on an ordinary page - the date
+column prints `8 сент.` before any torrent name is involved - so the font
+stacks in `tokens.css` name the display face first and Plex second, and a
+browser matching a family per glyph lands Cyrillic on Torpeek Sans / Torpeek
+Mono: a designed face already in the binary, at no additional byte cost. The
+second entry in each stack is coverage, not a redundant fallback, and deleting
+it as dead weight would drop Cyrillic onto whatever the host happens to have.
+
+Beyond all of that the stylesheet declares a real fallback stack, so a Japanese
+or Arabic filename is composed per glyph by the machine's own fonts and renders
+correctly - verified in a browser rather than assumed, with `漫画.1080p.mkv`,
+`فيلم.mkv` and `Синтел.2048.mkv` in the run list and no tofu in any of them.
+Chasing full coverage would cost megabytes to prevent nothing.
 
 **Provenance** is `third_party/fonts.lock`: per-file sha256, the Google Fonts
 URL each came from, and the `unicode-range` the CSS declares for it. A
@@ -845,7 +887,7 @@ OpenAL, Vulkan with libplacebo, chromaprint, libvmaf, zimg, and the AMF, QSV
 and NVENC hardware paths - and torpeek asks for none of it beyond five
 decoders and two image encoders.
 
-The embedded typeface adds 140532 bytes (137.2 KB) to the `torpeek`
+The embedded typefaces add 223592 bytes (218.4 KB) to the `torpeek`
 column and nothing to the others. It does not appear as a row because it is
 inside the executable, which is also why its licence has to be in
 `licenses/fonts/` rather than inferable from the folder listing.

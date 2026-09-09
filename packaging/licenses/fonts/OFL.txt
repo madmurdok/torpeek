@@ -1,4 +1,21 @@
+Three typefaces are compiled into the torpeek executable. All three are
+licensed under the SIL Open Font License, Version 1.1, whose single text is
+copied below; their copyright statements, which are what declare each one's
+Reserved Font Name, are these:
+
 Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+
+Copyright (c) 2012, Carrois Type Design, Ralph du Carrois
+(post@carrois.com www.carrois.com), with Reserved Font Name 'Share'
+
+Copyright 2018 The Chakra Petch Project Authors
+(https://github.com/m4rc1e/Chakra-Petch.git)
+
+The files shipped are woff2 subsets, which are Modified Versions under this
+licence, so clause 3 governs what they may be called. IBM Plex is presented in
+the interface as "Torpeek Sans" and "Torpeek Mono", and Share Tech Mono as
+"Torpeek Tech Mono", because "Plex" and 'Share' are reserved. Chakra Petch
+declares no reserved font name and is presented under its own name.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 

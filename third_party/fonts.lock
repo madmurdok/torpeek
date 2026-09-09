@@ -1,49 +1,193 @@
 # Where the embedded typeface comes from.
 #
-# One stanza per woff2 file in internal/web/assets/fonts, which is the project's
-# first binary asset in git (TOR-120). The repository had avoided one until now
-# on purpose - TOR-101 went out of its way to render its CI fixtures on the
-# runner rather than commit an image - so this file is the argument for the
-# exception, and the record that makes it checkable: every file's sha256, the
-# exact URL it was fetched from, and the unicode-range the CSS declares for it.
+# One stanza per woff2 file in internal/web/assets/fonts, which is where the
+# project's only binary assets in git live (TOR-120, extended by TOR-225). The
+# repository had avoided one until TOR-120 on purpose - TOR-101 went out of its
+# way to render its CI fixtures on the runner rather than commit an image - so
+# this file is the argument for the exception, and the record that makes it
+# checkable: every file's sha256, the exact URL it was fetched from, and the
+# unicode-range the CSS declares for it.
 #
 # WHY EMBED AT ALL. torpeek's promise is a folder that needs no network beyond
 # the torrent, and the UI also runs headless on a seedbox behind somebody's
 # reverse proxy. A face linked from fonts.googleapis.com fails there silently
 # and differently on every machine, so the design would be a suggestion rather
-# than a fact. 140532 bytes (137.2 KB) buys it outright, against the
-# ~110 MiB of ffmpeg the archives already carry - four thousandths of the
+# than a fact. 223592 bytes (218.4 KB) buys it outright, against the
+# ~110 MiB of ffmpeg the archives already carry - two thousandths of the
 # download.
 #
-# THE LICENCE IS WHY THE FAMILY IS RENAMED, and this is the part that is easy to
-# get wrong. IBM Plex is SIL OFL 1.1, which permits bundling; but its copyright
-# line reads `with Reserved Font Name "Plex"`, and OFL clause 3 forbids a
-# Modified Version from using a Reserved Font Name as the primary name presented
-# to users. A subset is a Modified Version - it deletes glyphs - and every file
-# here is a subset. So the CSS presents these as "Torpeek Sans" and "Torpeek
-# Mono". IBM's copyright notice and the full licence text travel in
+# THREE FAMILIES, AND THE LICENCE ANSWER IS DIFFERENT FOR EACH. All three are
+# SIL OFL 1.1, which permits bundling; what differs is the Reserved Font Name,
+# which is declared per family in its own copyright line and nowhere else. A
+# subset is a Modified Version - it deletes glyphs - and every file here is a
+# subset, so OFL clause 3 applies to all of them: "No Modified Version of the
+# Font Software may use the Reserved Font Name(s)... This restriction only
+# applies to the primary font name as presented to the users."
+#
+#   IBM Plex          `Copyright 2017 IBM Corp. with Reserved Font Name "Plex"`
+#                     -> reserved. Presented as Torpeek Sans / Torpeek Mono.
+#
+#   Share Tech Mono   `Copyright (c) 2012, Carrois Type Design, Ralph du
+#                     Carrois (post@carrois.com www.carrois.com), with Reserved
+#                     Font Name 'Share'`
+#                     -> reserved, and the reserved token is the single word
+#                     'Share', which the family name uses. Presented as Torpeek
+#                     Tech Mono: dropping that one word is exactly what clause
+#                     3 asks for, and it is why the design patches' literal
+#                     'Share Tech Mono' must not be copied into the served CSS.
+#
+#   Chakra Petch      `Copyright 2018 The Chakra Petch Project Authors
+#                     (https://github.com/m4rc1e/Chakra-Petch.git)`
+#                     -> NOT reserved. No reserved font name appears after the
+#                     copyright statement, in google/fonts' OFL.txt or in
+#                     either upstream repository's. Clause 3 never engages, so
+#                     the subset keeps the family's own name, and the css_family
+#                     column below says so. This is the counter-example that
+#                     proves the two renames above are the licence being obeyed
+#                     rather than a house convention: read a new family's own
+#                     OFL header before renaming it, and read it before
+#                     un-renaming one of these.
+#
+# Every copyright notice and the full licence text travel in
 # packaging/licenses/fonts/OFL.txt and into every archive; see docs/licensing.md.
 #
-# WHY THE TWO FAMILIES ARE FETCHED DIFFERENTLY. Google serves IBM Plex Sans as a
-# variable font covering 400-700 in one file per subset, and IBM Plex Mono only
-# as static instances. So the CSS the UI actually needs - 400 for body, 500 for
-# names, 700 for headings in the sans; 400 and 600 in the mono - costs
-# 89.4 KB for the sans as one axis against 159.0 KB for the same four
+# WHICH SUBSETS, AND THE GAP THAT DECIDES THE FALLBACK STACK. Google publishes
+# Chakra Petch in latin, latin-ext, thai and vietnamese, and Share Tech Mono in
+# latin alone. NEITHER OFFERS CYRILLIC. torpeek renders Cyrillic on an ordinary
+# page - the date column prints "8 сент." before any torrent name is involved -
+# so the Plex faces stay second in both stacks in tokens.css rather than being
+# deleted as superseded: Latin runs in the display pair, Cyrillic falls through
+# per glyph to Plex, and that costs no new bytes because those nine files
+# already ship. thai and vietnamese are not taken; nothing in the UI is Thai or
+# Vietnamese by design, and a torrent name in either still composes from the
+# host's own fonts the way every other uncovered script does.
+#
+# WHY THE PLEX FAMILIES ARE FETCHED DIFFERENTLY FROM EACH OTHER. Google serves
+# IBM Plex Sans as a variable font covering 400-700 in one file per subset, and
+# IBM Plex Mono only as static instances. So the CSS the UI actually needs - 400
+# for body, 500 for names, 700 for headings in the sans; 400 and 600 in the mono
+# - costs 89.4 KB for the sans as one axis against 159.0 KB for the same four
 # weights as statics, while the mono pays per weight either way. That is the one
 # place a variable font is the smaller answer rather than the fashionable one,
 # and it is why the mono was cut from the four weights the CSS asked for to two:
 # the only 700 uses were the submit button and the state badges, both small,
 # uppercase and letter-spaced, where 600 and 700 differ by a hair.
 #
+# THE THREE plex-mono-600-* FILES ARE CURRENTLY UNREACHABLE, and saying so here
+# is the point of this paragraph - nothing fails because of it, so it is exactly
+# the sort of thing that goes unnoticed. Since TOR-225 no rule asks a mono weight
+# above 400, the display mono having only one cut. A browser also matches weight
+# WITHIN a family before moving down the stack, so a Latin glyph at 600 would be
+# synthesised inside Torpeek Tech Mono rather than falling through to Torpeek
+# Mono; the one path that would reach a Plex Mono 600 glyph is Cyrillic text in a
+# rule asking 600, and there is no such rule left. That is 24628 bytes,
+# 11% of the payload above, embedded and never served. They are kept rather than
+# deleted because removing a designed weight is a design decision, not font
+# plumbing, and the seven design patches in docs/templates are still being folded
+# in. Backlogged as TOR-235; delete them there or give the weight a use.
+#
+# WHY CHAKRA PETCH IS EIGHT FILES AND SHARE TECH MONO IS ONE. Chakra Petch has
+# no variable cut on Google Fonts, so it is four static weights (400, 500, 600,
+# 700 - the set every patch in docs/templates asks for) across two subsets.
+# Share Tech Mono is a single-weight family upstream: there is no bold and no
+# latin-ext to fetch. That is not an omission to be corrected later, and it is
+# load-bearing on the CSS - a rule asking 600 of a one-weight family does not
+# fail, it gets a synthesised bold that reads as a slightly wrong typeface, so
+# TOR-225 brought the eight mono rules that asked 600 down to 400. internal/web's
+# weight guard fails on any font-weight no @font-face covers.
+#
 # TO REFETCH: the URLs below are Google Fonts asset URLs and are stable per
 # revision, not forever. If one 404s, request the same family and weight from
-# fonts.googleapis.com/css2 with a modern browser User-Agent (without one it
-# answers with a different, non-woff2 form) and take the URL for the same
-# subset. Verify the sha256 before committing a replacement: a different hash
-# means a different cut of the font, which is a design change, not a refresh.
+# fonts.googleapis.com/css2 with a modern browser User-Agent (WITHOUT ONE IT
+# ANSWERS WITH LEGACY TTF AND NO unicode-range AT ALL - measured: 880 bytes and
+# zero woff2 URLs for the same query that returns 6472 bytes and 16 of them with
+# a Chrome UA) and take the URL for the same subset. Verify the sha256 before
+# committing a replacement: a different hash means a different cut of the font,
+# which is a design change, not a refresh.
 
-total_bytes = 140532
-total_files = 9
+total_bytes = 223592
+total_files = 18
+[chakra-petch-400-latin.woff2]
+family        = Chakra Petch
+css_family    = Chakra Petch
+weight        = 400
+subset        = latin
+bytes         = 9728
+sha256        = e592818029a919d578974df32686d415d6acd8401bc5420695de41a46eeae426
+source        = https://fonts.gstatic.com/s/chakrapetch/v13/cIf6MapbsEk7TDLdtEz1BwkWn6pgar3I1A.woff2
+unicode_range = U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD
+[chakra-petch-400-latin-ext.woff2]
+family        = Chakra Petch
+css_family    = Chakra Petch
+weight        = 400
+subset        = latin-ext
+bytes         = 8904
+sha256        = c2086b274b3c6e1597c9c1638e40be0220f406e7dd04247069d423f292ab8ec7
+source        = https://fonts.gstatic.com/s/chakrapetch/v13/cIf6MapbsEk7TDLdtEz1BwkWkapgar3I1D8t.woff2
+unicode_range = U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF
+[chakra-petch-500-latin.woff2]
+family        = Chakra Petch
+css_family    = Chakra Petch
+weight        = 500
+subset        = latin
+bytes         = 9944
+sha256        = adf007cd277ef6dac0c8cecacfb60cc5e24e7c8bcce4db98aa233bd3a88ef5a3
+source        = https://fonts.gstatic.com/s/chakrapetch/v13/cIflMapbsEk7TDLdtEz1BwkebIl1R5_F_gUk0w.woff2
+unicode_range = U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD
+[chakra-petch-500-latin-ext.woff2]
+family        = Chakra Petch
+css_family    = Chakra Petch
+weight        = 500
+subset        = latin-ext
+bytes         = 9024
+sha256        = b821fcd55102d303590e2b5da0c6097f2e0c384bd5ad8fbf157bb5e91402c250
+source        = https://fonts.gstatic.com/s/chakrapetch/v13/cIflMapbsEk7TDLdtEz1BwkebIl1SZ_F_gUk0wzH.woff2
+unicode_range = U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF
+[chakra-petch-600-latin.woff2]
+family        = Chakra Petch
+css_family    = Chakra Petch
+weight        = 600
+subset        = latin
+bytes         = 10040
+sha256        = 4d6d5f0b31b3a471a843779c4ecada040e5bc291f96bca9805a94293fe8003fa
+source        = https://fonts.gstatic.com/s/chakrapetch/v13/cIflMapbsEk7TDLdtEz1BwkeQI51R5_F_gUk0w.woff2
+unicode_range = U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD
+[chakra-petch-600-latin-ext.woff2]
+family        = Chakra Petch
+css_family    = Chakra Petch
+weight        = 600
+subset        = latin-ext
+bytes         = 9100
+sha256        = 140bd5c457550ed1e06cf2346e5ab432d4a7344c4ba44d5460ee7384f210d098
+source        = https://fonts.gstatic.com/s/chakrapetch/v13/cIflMapbsEk7TDLdtEz1BwkeQI51SZ_F_gUk0wzH.woff2
+unicode_range = U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF
+[chakra-petch-700-latin.woff2]
+family        = Chakra Petch
+css_family    = Chakra Petch
+weight        = 700
+subset        = latin
+bytes         = 9868
+sha256        = 3c2433eb167176cddcdb3eb2ea306d68c2a4ed4c6e78a0dc07b3853d8f6ae8e3
+source        = https://fonts.gstatic.com/s/chakrapetch/v13/cIflMapbsEk7TDLdtEz1BwkeJI91R5_F_gUk0w.woff2
+unicode_range = U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD
+[chakra-petch-700-latin-ext.woff2]
+family        = Chakra Petch
+css_family    = Chakra Petch
+weight        = 700
+subset        = latin-ext
+bytes         = 9044
+sha256        = afe317b164b50683882a9cc969421017f72dcea9ce681bb9d28b59f72302a4b7
+source        = https://fonts.gstatic.com/s/chakrapetch/v13/cIflMapbsEk7TDLdtEz1BwkeJI91SZ_F_gUk0wzH.woff2
+unicode_range = U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF
+[share-tech-mono-400-latin.woff2]
+family        = Share Tech Mono
+css_family    = Torpeek Tech Mono
+weight        = 400
+subset        = latin
+bytes         = 7408
+sha256        = 73b87eb7b02dfec4cb1ddfabad6e625d9c77b3c81015064420de88d8dd04816c
+source        = https://fonts.gstatic.com/s/sharetechmono/v16/J7aHnp1uDWRBEqV98dVQztYldFcLowEFA87Heg.woff2
+unicode_range = U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD
 [plex-sans-var-cyrillic.woff2]
 family        = Plex Sans
 css_family    = Torpeek Sans

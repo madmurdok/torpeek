@@ -77,11 +77,24 @@ copy when folding them in.
    classes are correct. (This bit once: in `rundetail-b2/` block 3 the chevron
    appeared while the rail and the radius stayed, because only the competing
    rules lost.)
-2. **Drop the webfont `@import`.** `tokens.css` states torpeek's reason for
-   having no network font — headless on a seedbox behind somebody's proxy,
-   where `fonts.googleapis.com` is the one part of the UI that fails. Chakra
-   Petch and Share Tech Mono have to arrive as local `woff2`: torpeek's first
-   binary assets, and a decision to take on its own.
+2. **Drop the webfont `@import`, and do not replace it with anything.**
+   `tokens.css` states torpeek's reason for having no network font — headless
+   on a seedbox behind somebody's proxy, where `fonts.googleapis.com` is the
+   one part of the UI that fails. Both families now ship as local `woff2`
+   subsets in the binary (TOR-225), so a patch needs no font machinery at all:
+   `var(--sans)` is Chakra Petch and `var(--mono)` is Share Tech Mono already.
+   Two things that patch CSS gets wrong and must be corrected as you fold it
+   in:
+   - **Never write the literal `'Share Tech Mono'` in the served stylesheet.**
+     That family is released `with Reserved Font Name 'Share'`, and torpeek
+     ships a subset, which is a Modified Version, so OFL clause 3 forbids the
+     name. The served face is called **Torpeek Tech Mono**; reach it through
+     `var(--mono)` and the question does not arise. (`"Chakra Petch"` written
+     out is fine — that family reserves nothing. See `docs/licensing.md`.)
+   - **The mono has one weight.** Share Tech Mono ships only a 400 cut, so a
+     `font-weight` above 400 on anything mono gets a synthesised bold rather
+     than a face. `internal/web`'s weight guard fails on it. No patch here asks
+     for one, so this is only a hazard when adapting a rule by hand.
 3. **Keep one copy of each token.**
 
 ## Not stylesheet edits

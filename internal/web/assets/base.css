@@ -15,33 +15,140 @@
    .picker-item[data-detail] for the two places order still decides which
    value wins at equal specificity). */
 
-/* THE TYPEFACE, EMBEDDED (TOR-120).
-   Subsets of IBM Plex, Copyright 2017 IBM Corp., SIL Open Font License 1.1.
-   Full licence text: packaging/licenses/fonts/OFL.txt, and in every release
-   archive under licenses/fonts/. Provenance and hashes: third_party/fonts.lock.
+/* THE TYPEFACE, EMBEDDED (TOR-120; the display pair added by TOR-225).
+   Three upstream families, eighteen files, every one of them local. All three
+   are SIL Open Font License 1.1; full text in packaging/licenses/fonts/OFL.txt
+   and in every release archive under licenses/fonts/. Per-file provenance,
+   sizes and sha256: third_party/fonts.lock.
 
-   Presented here as "Torpeek Sans" and "Torpeek Mono" because IBM Plex is
-   released `with Reserved Font Name "Plex"`, and OFL clause 3 forbids a
-   Modified Version from using a reserved name as the primary name shown to
-   users. Every file below is a subset, and a subset deletes glyphs, so every
-   file below is a Modified Version. The rename is the licence being obeyed, not
-   a disguise - the typeface is IBM Plex and the notices say so.
+     Chakra Petch     Copyright 2018 The Chakra Petch Project Authors
+     Share Tech Mono  Copyright (c) 2012 Carrois Type Design,
+                      Ralph du Carrois, with Reserved Font Name 'Share'
+     IBM Plex         Copyright 2017 IBM Corp.,
+                      with Reserved Font Name "Plex"
 
    Loaded by relative URL from the binary's own embedded filesystem, never from
    fonts.googleapis.com: the UI runs headless on a seedbox behind somebody's
    proxy, where an external face fails silently and differently per machine.
 
-   Latin, Latin Extended and Cyrillic only. That is a deliberate stopping point,
-   not full coverage: prose and labels are English, but the UI also renders
-   torrent names, which are arbitrary text in arbitrary scripts. A name in a
-   script not covered here falls through the stack in --sans/--mono to the
-   system face, per glyph, and renders - it does not go tofu. Covering every
-   script would cost megabytes to prevent nothing.
+   TWO FAMILIES ARE RENAMED AND ONE IS NOT, and the difference is the licence
+   rather than house style. Read this before adding a fourth family, because
+   "rename it like the others" is the wrong default half the time.
 
-   The sans is one variable file per subset spanning 400-700; the mono is two
-   static weights, because Google publishes no variable cut of Plex Mono. See
-   third_party/fonts.lock for why that asymmetry is the smaller answer. */
+   Subsetting deletes glyphs, so every file below is a Modified Version, and
+   OFL clause 3 says a Modified Version may not use the Reserved Font Name(s)
+   as "the primary font name as presented to the users".
 
+     - IBM Plex reserves "Plex", so its subsets are presented as Torpeek Sans
+       and Torpeek Mono.
+     - Share Tech Mono reserves 'Share' - the reserved token is that one word,
+       not the whole family name, and "Share Tech Mono" uses it. Dropping it is
+       what clause 3 asks for, so its subset is presented as Torpeek Tech Mono.
+     - Chakra Petch reserves NOTHING. Its copyright line names no reserved font
+       name at all, so clause 3 never engages and the subset keeps the family's
+       own name. Renaming it would hide whose typeface this is for no reason.
+
+   None of that is authorship being claimed: the notices name every upstream,
+   and third_party/fonts.lock ties each file to the URL it came from.
+
+   WHAT IS COVERED, AND THE ONE GAP THAT IS DELIBERATE. Chakra Petch and Share
+   Tech Mono are published in Latin and Latin Extended (plus Thai and
+   Vietnamese, which torpeek does not take) and NEITHER OFFERS CYRILLIC - the
+   whole reason the Plex faces stay in the stack in tokens.css rather than being
+   deleted as superseded. Latin runs in the display pair; Cyrillic - which this
+   UI really does render, down to the date column's "8 сент." - runs in Plex,
+   at no extra byte cost because those files already ship. Anything outside all
+   of it still falls through per glyph to the system face and renders; it does
+   not go tofu.
+
+   The Plex sans is one variable file per subset spanning 400-700; the Plex mono
+   is two static weights, because Google publishes no variable cut of Plex Mono.
+   Chakra Petch is four static weights, and Share Tech Mono is a single-weight
+   family - see tokens.css for what that costs the rules that used to ask for a
+   bold mono. */
+
+/* --- Chakra Petch: the display sans, first in the --sans stack. ---------- */
+@font-face {
+  font-family: "Chakra Petch";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/chakra-petch-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Chakra Petch";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/chakra-petch-400-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Chakra Petch";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/chakra-petch-500-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Chakra Petch";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/chakra-petch-500-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Chakra Petch";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/chakra-petch-600-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Chakra Petch";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/chakra-petch-600-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Chakra Petch";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/chakra-petch-700-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Chakra Petch";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/chakra-petch-700-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* --- Share Tech Mono, presented as Torpeek Tech Mono (clause 3, above): the
+       terminal face, first in the --mono stack. ONE file, because the family
+       has one weight and one subset upstream - there is no latin-ext cut and no
+       bold to fetch. --------------------------------------------------------*/
+@font-face {
+  font-family: "Torpeek Tech Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/share-tech-mono-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* --- IBM Plex, presented as Torpeek Sans / Torpeek Mono (clause 3, above).
+       Second in both stacks rather than superseded: these are the only
+       embedded faces with Cyrillic, and the only mono with Latin Extended. ---*/
 @font-face {
   font-family: "Torpeek Sans";
   font-style: normal;
@@ -139,7 +246,8 @@ h3 {
   font-size: .72rem;
   margin: .6rem 0 .2rem;
   font-family: var(--mono);
-  font-weight: 600;
+  /* 400, not 600: the mono family has one weight (tokens.css). */
+  font-weight: 400;
   color: var(--ink-2);
   text-transform: uppercase;
   letter-spacing: var(--track);
