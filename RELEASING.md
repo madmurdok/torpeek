@@ -50,6 +50,20 @@ release that got it wrong.
    has something to be built from.
 
 6. **Build the archives with `make archives`.**
+   THE ARCHIVES THIS PRODUCES ARE NOT THE ONES TO PUBLISH, and 1.4.1 is where
+   that was measured rather than assumed. Step 7's workflow packages its own
+   set on its own Linux host and runs THOSE on the four operating systems, and
+   the two sets are not byte-identical: at 1.4.1 all four differed from the
+   local build in SIZE as well as checksum - linux by 110 KB, darwin-amd64 by
+   33 KB, darwin-arm64 by 54 KB, windows by 102 bytes. The build is not
+   reproducible across hosts.
+   This step is still worth running, and is the only place its checks happen
+   locally: it verifies every checksum in `third_party/ffmpeg.lock`, the
+   configure line each bundled binary carries, and the licence texts, before
+   anything is assembled. But step 8 publishes the workflow's set. Publishing
+   this one would put bytes nobody has executed on Windows or arm64 in front of
+   people, which is the exact gap TOR-101 built the workflow to close - this
+   machine is an Intel Mac and can run neither.
    It runs `make cross` first, so the binaries in them are the CGO-free ones
    step 3 tested, then fetches the bundled ffmpeg named in
    `third_party/ffmpeg.lock` and verifies every checksum in it - the archive's,
@@ -105,9 +119,13 @@ release that got it wrong.
    not have.
 
 8. **Publish, if this release is for anybody else.** A GitHub release from
-   the tag, with the per-platform archives and their checksums, and notes a
-   person who has never read the tracker can act on - not a paste of the
-   generated ones.
+   the tag, with **the archives step 7's workflow built and ran** - fetch them
+   with `gh run download <id> -n archives`, check them against the
+   `SHA256SUMS.txt` inside that same artifact, and confirm one of those sums
+   against what a platform job actually printed, so what goes out is provably
+   what passed. NOT the local `dist/` set - see step 6.
+   Their checksums go up too, and notes a person who has never read the
+   tracker can act on - not a paste of the generated ones.
 
    Two things go up alongside the archives, both because of what they bundle:
    `dist/torpeek-<v>-SHA256SUMS.txt`, and the FFmpeg source tarballs for the
