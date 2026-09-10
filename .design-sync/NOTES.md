@@ -602,7 +602,7 @@ siblings.
     CompareDialog/  compare-dialog.js, state.js
     FramePanel/     frame-panel.js                     (imports nothing)
 
-`accordion.js` is new to this list as of TOR-210: TOR-226 gave
+`accordion.js` is new to this list as of TOR-210: TOR-212 gave
 `run-table.js`, `run-detail.js` and `file-detail.js` an
 `import { Accordion } from "./accordion.js"` for the disclosure each now
 wraps, and this list was never updated for it - the same silent drift as the

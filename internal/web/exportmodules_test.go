@@ -16,7 +16,7 @@ import (
 // prose, hand-written from reading the six element modules once, and nothing
 // checked it against the modules' own import statements since.
 //
-// It had already drifted. TOR-226 gave run-table.js, run-detail.js and
+// It had already drifted. TOR-212 gave run-table.js, run-detail.js and
 // file-detail.js a new import - `import { Accordion } from "./accordion.js"`,
 // for the disclosure each of them now wraps - and NOTES.md's list was never
 // updated: it still named only state.js (and, for RunDetail, file-list.js
@@ -125,7 +125,7 @@ func TestDerivedComponentModulesMatchTheirOwnImports(t *testing.T) {
 					"derivedComponentModules/.design-sync/NOTES.md do not list for "+
 					"%s; a design built from the documented list would be missing "+
 					"these modules under components/.../%s/ - the exact way "+
-					"accordion.js went missing after TOR-226", c.component, c.entry,
+					"accordion.js went missing after TOR-212", c.component, c.entry,
 					missingFromDocs, c.component, c.component)
 			}
 			if len(staleInDocs) > 0 {
