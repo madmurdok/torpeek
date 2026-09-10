@@ -257,6 +257,14 @@ class FramePanel extends HTMLElement {
     this.caption = this.querySelector(".lightbox-caption");
     this.closeButton = this.querySelector(".lightbox-close");
     this.zoomReadout = this.querySelector(".lightbox-zoom");
+    // .lightbox-plate (TOR-227, renamed from .lightbox-marks): under HUD
+    // type A it is the solid panel behind the bar and the key hints, not
+    // decoration a bracket used to sit on - required here, like every part
+    // above, so a rename left out of the markup (or done here but not there)
+    // fails through the SAME mechanism the other six parts already do,
+    // rather than silently drawing a panel with a gap where its ground
+    // should be. No listener: it is still pointer-events: none.
+    this.plate = this.querySelector(".lightbox-plate");
 
     const missing = Object.entries({
       dialog: this.dialog,
@@ -265,6 +273,7 @@ class FramePanel extends HTMLElement {
       caption: this.caption,
       closeButton: this.closeButton,
       zoomReadout: this.zoomReadout,
+      plate: this.plate,
     }).filter(([, node]) => !node).map(([name]) => name);
 
     // NOT YET, not never (TOR-205): the subtree this element is looking
@@ -341,6 +350,7 @@ class FramePanel extends HTMLElement {
       caption: this.querySelector(".lightbox-caption"),
       closeButton: this.querySelector(".lightbox-close"),
       zoomReadout: this.querySelector(".lightbox-zoom"),
+      plate: this.querySelector(".lightbox-plate"),
     }).filter(([, node]) => !node).map(([name]) => name);
     this.stopAwaitingParts();
     const message = "frame-panel: no " + missing.join(", ") + " inside the element, " +
