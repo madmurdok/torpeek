@@ -962,18 +962,21 @@ markup; Accordion.html in particular already uses the exact TOR-221 shape
 row` > `.run-detail-cell`) because TOR-222 wrote it after TOR-221 landed. All
 five render correctly against the scratch stylesheet set.
 
-## Found while checking, NOT fixed here: the two React bridges are stale too
+## The two React bridges were stale too, and were fixed in the same pass
 
 `RunTable.jsx` and `RunDetail.jsx` (the bridges Claude Design compiles into
-components a design can compose) carry the identical stale
-`<table id="run-table" className="run-table">` the two `.html` cards just lost
-- `class` spelled `className`, otherwise byte-for-byte the same defect.
-TOR-218's own defect report, and TOR-234's acceptance criteria, name only the
-two `.html` cards; the bridges are a separate artifact (compiled, not a static
-picture) and were not in scope here. Worth its own ticket before the next
-sync: a design agent composing against `<RunTable>` today gets a `<table>`
-that does not match the grid every other artifact in this export now agrees
-on.
+components a design can compose) carried the identical stale
+`<table id="run-table" className="run-table">` the two `.html` cards had -
+`class` spelled `className`, otherwise byte-for-byte the same defect.
+
+They were first left alone, on the reasoning that TOR-218's defect report and
+TOR-234's acceptance both name only the two `.html` cards. **That reasoning was
+reversed, and the reversal is the point worth keeping**: this sync UPLOADS the
+bridges, so a design mounting `<RunTable>` through the React wrapper reaches
+exactly the same broken render by the other door. Leaving a known-broken file
+in an upload because a ticket boundary said so publishes the defect
+knowingly. A scope line is a reason to file a follow-up, never a reason to
+ship something you have just measured as wrong.
 
 ## The guard: TestTheExportRunTableIsAGridNotATable (internal/web)
 
@@ -988,7 +991,59 @@ surviving anywhere under `components/**/*.html`. Verified capable of catching
 the regression it is meant to catch, not just written to look like it would:
 run against the pre-TOR-234 `RunTable.html`/`RunDetail.html` (checked out from
 `release-1.5.0` into a scratch copy, not this tree), it fails on exactly the
-four markers above, in both files; against the fix, it passes. Scoped to
-`.html` on purpose - see the bridge finding above, which the guard does not
-yet cover, deliberately, so it does not fail on a pre-existing defect it was
-not written to catch.
+four markers above, in both files; against the fix, it passes. It covers `.jsx` as well, added when the
+bridges were fixed (see the section above), and it checks `className` beside
+`class`. It also strips JS comments in a `.jsx`, and that is load-bearing
+rather than tidy: without it a `.html` card may explain that it used to be a
+`<table>` while a bridge may not, so the first person to document the
+migration in a bridge would get a red build for writing a true sentence -
+measured, not supposed, by adding exactly that sentence and watching it fail
+on two words.
+
+
+## THE MANIFEST DID NOT REFRESH, and three of the owner's reopens proved it
+
+This file has said since TOR-206 that `_ds_manifest.json` refreshes when the
+project is OPENED, so a read straight after an upload is a null MEASUREMENT
+rather than a null result. TOR-234 is the first time that rule was leaned on
+with a prediction written down first, and **the rule did not hold.**
+
+What was done, in order: 64 files uploaded (eight stylesheets, `styles.css`,
+eight modules, eighteen font files, seven components, README); owner reopened;
+manifest read - byte-identical. Owner reopened again, into the Design System
+pane specifically - byte-identical. `_ds_needs_recompile` written, which the
+`/design-sync` skill names as the fence that "makes the app refresh its view of
+the project next time it is opened"; owner reopened a third time - still
+byte-identical.
+
+**The upload itself was never in doubt, because it was measured rather than
+inferred.** Three files were read back off the server in full: `tokens.css`
+carries `--sans: "Chakra Petch", ...`, `--mono: "Torpeek Tech Mono", ...` and
+every new token; `framepanel.css` carries `--lb-pad: 1.15rem` and the whole
+type A block; `RunTable.html` carries `<div id="run-table" class="run-grid">`
+with no `<table>` anywhere. The manifest, meanwhile, still reports
+`--sans: "Torpeek Sans"`, `--lb-pad: .65rem`, two font families and none of the
+new tokens - it describes files that are no longer there.
+
+So the two are INDEPENDENT, and that is the finding to carry:
+
+- **The look comes from the files.** A card links `styles.css` and gets its
+  `@import` closure, which is why the owner confirmed by eye that the cards had
+  updated while the manifest still said otherwise. The sync worked.
+- **The manifest is the checker's report and the card index.** Its own
+  `"source"` field reads `design-sync-cli` - it was written by a CLI, not by
+  the app's self-check, which is the likeliest reason opening the project moves
+  nothing.
+
+WHAT TO DO NEXT TIME, so nobody spends three of the owner's reopens the way
+this ticket did: verify an upload by reading FILES back, never by reading the
+manifest. `get_file` on two or three of the things you changed settles it in
+one call each and needs nothing from the owner. Treat a refreshed manifest as a
+bonus, and if it matters for a particular question, say plainly that it is
+stale rather than reopening again on a hypothesis.
+
+AND THE HONEST SHAPE OF THE THREE ATTEMPTS: the first followed the documented
+procedure, the second acted on a guess (that the Design System pane specifically
+had to be opened) which was presented with more confidence than it had earned,
+and only the third was a genuinely missing step on our side. One of those three
+was avoidable by not dressing a hypothesis as a diagnosis.
