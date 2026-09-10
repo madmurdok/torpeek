@@ -732,62 +732,42 @@ func TestTheCostStripIsDrawnFromTokensAndNoPatchScaffoldingSurvives(t *testing.T
 // Today the walk finds exactly two, and both are .html: the two bridges render
 // a bare custom element and let it write its own markup. The floor below is
 // what stops a broken walk from passing as "nothing to check".
+//
+// The walk itself is walkExportMarkup (exportwalk_test.go) - TOR-236 pulled
+// it out after finding this file, exportruntablegrid_test.go and
+// rundetailb2_test.go had each grown their own copy of it independently.
 func TestTheExportCarriesTheCostStrip(t *testing.T) {
 	const root = "../../.design-sync/export"
 
-	var carriers []string
-	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
-		if err != nil {
-			return err
+	type carrier struct{ path, attr, page string }
+	var carriers []carrier
+	walkExportMarkup(t, func(path, attr, page string) {
+		if strings.Contains(page, "picker-head") {
+			carriers = append(carriers, carrier{path, attr, page})
 		}
-		if d.IsDir() {
-			return nil
-		}
-		b, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		if strings.Contains(string(b), "picker-head") {
-			carriers = append(carriers, path)
-		}
-		return nil
 	})
-	if err != nil {
-		t.Fatalf("walking the design export: %v", err)
-	}
 	if len(carriers) < 2 {
 		t.Fatalf("only %d export file(s) carry a .picker-head: %v. Two cards draw this "+
 			"list - FileList's own and RunDetail's abbreviated one - so a shorter answer "+
 			"means the walk broke rather than that the markup moved", len(carriers), carriers)
 	}
 
-	for _, path := range carriers {
-		b, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatalf("reading %s: %v", path, err)
-		}
-		page := string(b)
-
+	for _, c := range carriers {
 		// class for a card, className for a bridge - the same per-file
 		// distinction TestTheExportCarriesTheRenamedPlate makes, decided by
 		// the file rather than by a list somebody keeps in step by hand.
-		attr := "class"
-		if strings.HasSuffix(path, ".jsx") {
-			attr = "className"
-		}
-
-		heads := strings.Count(page, attr+`="picker-head"`)
-		totals := strings.Count(page, attr+`="picker-total"`)
+		heads := strings.Count(c.page, c.attr+`="picker-head"`)
+		totals := strings.Count(c.page, c.attr+`="picker-total"`)
 		if heads == 0 {
 			t.Errorf("%s names a picker-head but not as %s=\"picker-head\" - this check "+
-				"cannot pair its heads with its figures", path, attr)
+				"cannot pair its heads with its figures", c.path, c.attr)
 			continue
 		}
 		if totals != heads {
 			t.Errorf("%s has %d %s=\"picker-head\" and %d %s=\"picker-total\". The "+
 				"element writes one figure into every head it builds, so a card that "+
 				"draws a head without one is showing a strip torpeek does not serve",
-				path, heads, attr, totals, attr)
+				c.path, heads, c.attr, totals, c.attr)
 		}
 	}
 
