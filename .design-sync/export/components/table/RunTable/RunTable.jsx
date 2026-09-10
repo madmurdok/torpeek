@@ -36,8 +36,9 @@
  * carries no data-sort and never drags.
  *
  * So this markup must NOT write the six out: a shell that carried all of them
- * would give the page sixteen columns, and the colSpan the element computes
- * from `querySelectorAll("thead th").length` would be wrong with it.
+ * would give the header band sixteen cells - buildLiveColumnHeaders() inserts
+ * the six live ones unconditionally, it does not check for ones already
+ * there - over rows still built for ten (tokens.css's --run-tracks).
  *
  * The CARD beside this file does carry all ten, and for the opposite reason -
  * a preview card runs no scripts, so nothing builds them there. The two files
@@ -47,13 +48,13 @@
  * CHILDREN ARE THE ROWS, and this element is one of the three that can take
  * them: <run-table>, <compare-dialog> and <frame-panel> keep their markup
  * declarative in index.html and never overwrite their own subtree, so a
- * design may compose static <tr>s in JSX and they survive. The other three
- * elements of this export (<run-detail>, <file-list>, <file-detail>) build
- * their own markup with innerHTML and would destroy anything passed in - see
- * their own bridges.
+ * design may compose static `.run-row-group`s in JSX and they survive. The
+ * other three elements of this export (<run-detail>, <file-list>,
+ * <file-detail>) build their own markup with innerHTML and would destroy
+ * anything passed in - see their own bridges.
  *
  * Do not mix: static children AND live rows from the element's own newRow()
- * in one tbody is React and the element reconciling the same node list.
+ * in one #run-list is React and the element reconciling the same node list.
  */
 // The module is imported from ../../../modules/ rather than from beside this
 // file, and that path is load-bearing (TOR-208). Claude Design's checker takes

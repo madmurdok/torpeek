@@ -54,6 +54,18 @@ var htmlComment = regexp.MustCompile(`(?s)<!--.*?-->`)
 // failed this test on both words before this was added.
 var jsComment = regexp.MustCompile(`(?s)/\*.*?\*/`)
 
+// tableEraTag catches the rest of the table-era markup vocabulary TOR-234's
+// prose sweep found still describing the pre-TOR-215 table: <tr>, <th>,
+// <thead> and <td>, none of which belongs in a page that is a CSS grid.
+// Checked as a regexp with an explicit boundary (a space, `>` or `/` after
+// "tr"/"th"/"td") rather than a bare substring, because a bare "<tr" would
+// also match a hypothetical future "<track" tag and a bare "<th" would
+// swallow "<thead" - neither collision exists in the tree today (checked by
+// hand against every .html/.jsx file, post-strip), but the boundary costs
+// nothing and keeps it that way. "<thead" has no such ambiguity and is
+// checked as a plain substring, the same way "<tbody" already is above.
+var tableEraTag = regexp.MustCompile(`<tr[ >/]|<th[ >]|<td[ >]`)
+
 func TestTheExportRunTableIsAGridNotATable(t *testing.T) {
 	const root = "../../.design-sync/export"
 
@@ -91,12 +103,20 @@ func TestTheExportRunTableIsAGridNotATable(t *testing.T) {
 		// which would also match .run-table-wrap - a wrapper name table.css
 		// keeps on purpose (see that file's own header comment) - and the
 		// <run-table> custom element tag, which is unrelated markup.
-		for _, bad := range []string{"<table", "<tbody", "colspan=", `class="run-table"`, `className="run-table"`} {
+		for _, bad := range []string{
+			"<table", "<tbody", "<thead", "colspan=", "rowspan=", "table-layout",
+			`class="run-table"`, `className="run-table"`,
+		} {
 			if strings.Contains(page, bad) {
 				t.Errorf("%s still contains %q - the served page has been a CSS grid "+
 					"(.run-grid, .run-row-group, .run-row) since TOR-215, and this export "+
 					"card is describing a <table> that index.html no longer ships", path, bad)
 			}
+		}
+		if m := tableEraTag.FindString(page); m != "" {
+			t.Errorf("%s still contains %q - the served page has been a CSS grid "+
+				"(.run-grid, .run-row-group, .run-row) since TOR-215, and this export "+
+				"card is describing a <table> that index.html no longer ships", path, m)
 		}
 		return nil
 	})

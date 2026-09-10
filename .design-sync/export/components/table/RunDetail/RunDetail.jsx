@@ -34,12 +34,17 @@
  * IN REAL USE A PARENT MOUNTS THIS. <run-table>'s newRow() hands out the
  * `.run-detail-row`'s own `.run-detail-cell` and app.js mounts one of these
  * in it; nothing on the page puts a <run-detail> anywhere else. There is no
- * colspan any more - TOR-215 replaced the table with a grid and the detail
- * spans it with `grid-column: 1 / -1`. Rendered on its own it is a
- * detail with no row above it and no grid around it - which also costs it
- * its own ground and accent rail, since those come from
- * `.run-table .run-detail-cell`, a selector that requires the table's class.
- * The card carries that ancestry for exactly this reason.
+ * colspan and, since TOR-221, not even a `grid-column` - TOR-215 first
+ * replaced the table with a grid and had the detail span it with
+ * `grid-column: 1 / -1`, then TOR-221 moved the tracks onto each row, so the
+ * row's own grid ends at the row and the detail is an ordinary block, as wide
+ * as the wrapper it sits in. Rendered on its own it is a detail with no row
+ * above it and no `.run-row-group` around it - which does NOT cost it its own
+ * ground and accent rail: `.run-detail-cell` sets those itself and needs no
+ * ancestor class to win them (TOR-215 dropped the `.run-table td` rule the
+ * old `.run-table .run-detail-cell` selector existed only to outrank; detail.css's
+ * own comment records it). The card carries that ancestry only because it is
+ * the actual box a mounted detail sits in, not because the rule depends on it.
  * ---------------------------------------------------------------------------
  */
 // The module is imported from ../../../modules/ rather than from beside this

@@ -26,9 +26,9 @@ consequences a design has to know:
   `<frame-panel>` keep their markup declarative and can take children.
 
 **A PARENT MOUNTS IT IN REAL USE.** `<run-table>`'s `newRow()` hands out a
-colspanned `detailCell` and app.js mounts one of these there; nothing puts a
-`<run-detail>` anywhere else. That matters for more than tidiness - see the
-next section.
+`detailCell` - a plain block, not a colspanned cell, since TOR-215 - and
+app.js mounts one of these there; nothing puts a `<run-detail>` anywhere else.
+That matters for more than tidiness - see the next section.
 
 **The sample is a SETTLED run**, so the top-up offer is on screen. That is the
 substantial half of this component and it exists only on a row that has
@@ -66,18 +66,24 @@ the run's toggle. A mock that reorders with `order` is not this component.
   detail is told apart by its own ground and that rail.
 - **table.css** draws two things inside it. `.run-badge` and all nine of its
   `[data-state]` colours are the TABLE's file, and this header wears the same
-  badge; and `.run-table` itself is what the detail is mounted in.
-- **detail.css's own `.run-table .run-detail-cell`** is the reverse case: a
-  rule about a cell `<run-table>` builds, living in the detail's file, with the
-  table's class *required* in the selector (`.run-table td` sets the shared
-  padding at (0,1,1), so a bare `.run-detail-cell` would lose to it).
+  badge; and the `<run-table>` element and its `.run-grid` are what the detail
+  is mounted inside.
+- **detail.css's own `.run-detail-cell`** is the reverse case: a rule about a
+  cell `<run-table>` builds, living in the detail's file - see below for why
+  it needs no ancestor class any more.
 
 **So this component cannot be drawn standalone and look right.** Its ground -
 one rung up from the page - and the accent rail continuing from the open row
-above it both come from that cell rule, so a `<run-detail>` with no
-`.run-table` ancestor floats on the page ground with no rail. The card carries
-a one-row `<table class="run-table">` for exactly this reason, and a mock
-should too.
+above it both come from `.run-detail-cell`'s own rule, so a `<run-detail>`
+that is not inside one floats on the page ground with no rail.
+
+That rule needs no ancestor. It used to read `.run-table .run-detail-cell`,
+because `.run-table td` set a shared padding that a bare single class would
+have lost to silently; TOR-215 replaced that with `.run-grid-head, .run-cell`,
+which the detail cell wears neither of. So what a mock has to carry is the
+`.run-detail-row > .run-detail-cell` pair, NOT a `<table class="run-table">` -
+that class has had no rule at all since TOR-215, and wrapping a mock in one
+buys nothing.
 
 - **filelist.css** draws the nested `<file-list>` (see FileList).
 - **intake.css** carries the bare `select, button` and `button:disabled` rules
