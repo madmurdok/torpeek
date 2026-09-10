@@ -84,6 +84,19 @@ which `tokens.css` is already shaped for.
 - The markup that goes with an element lives in `index.html`, wrapped, not in a
   template literal (TOR-192's pattern). An export that needs standalone markup
   has to lift it from there rather than invent it.
+- **Every card under `components/**/*.html` is produced by hand, deliberately,
+  and stays that way.** `config.json`'s `shape: "off-script"` is why: the
+  converter needs a `package.json`/lockfile/compiled `dist/` this repo does not
+  have and will not grow one (see above), so there is no automatic path from
+  `index.html`/`internal/web/assets/*.js` to a card - nobody regenerates these
+  files when the served markup changes, ever. That is a decision, not a gap
+  (TOR-218 asked this to be said explicitly rather than left implicit), and the
+  decision has a cost that already showed up once: TOR-234 found RunTable.html
+  and RunDetail.html still describing a `<table>` two tickets (TOR-215, TOR-221)
+  after the served page became a CSS grid, because nothing forced the cards to
+  keep up. A card changing hands-off is not a bug in the card; it is the
+  standing state a hand-authored export is always in between updates. See the
+  dated section at the end of this file for what TOR-234 checked and fixed.
 
 ---
 
@@ -871,3 +884,111 @@ then renders exactly as a preview would - `styles.css`'s `@import` closure
 resolves, the fonts load, and the panes can be measured. That is how the seven
 panes, the two rails, the six-plus-three marks and the bare pane's tracks in
 this section were read.
+
+---
+
+# RunTable.html and RunDetail.html catch up, and the mechanism that let them
+# fall behind is named rather than patched over (TOR-218, fixed by TOR-234)
+
+The TOR-212 section above already flagged this and left it alone on purpose:
+"`RunTable.html` and `RunDetail.html` were NOT touched. They still show the old
+`<table>` markup and TOR-218 owns that." This is TOR-218 owning it.
+
+## What was actually stale, read off the served page rather than assumed
+
+`internal/web/assets/index.html` and `run-table.js` are the source of truth,
+not the old card and not this file's own memory of TOR-215. Read fresh, the
+served shape has moved TWICE since the cards were written:
+
+    TOR-215  <table>/<thead>/<tbody>/<tr>/<td> replaced by one CSS grid
+             (#run-table.run-grid), the ten header cells its own first items,
+             #run-list at display: contents, a .run-row-group wrapper per
+             entry, the detail spanning grid-column: 1 / -1, no colspan.
+    TOR-221  the header cells moved OFF the outer grid's own items and INTO a
+             band element (.run-grid-head-row); #run-list stopped needing
+             display: contents (a per-row grid needs no outer grid to be an
+             item of); .run-row-group and .run-detail-row became plain blocks
+             with no grid-column at all - the detail is just as wide as its
+             wrapper, nothing counted or spanned.
+
+Both cards still had the TOR-190-era `<table id="run-table" class="run-table">`
+with `<tbody id="run-list">` and `<td class="run-detail-cell" colspan="10">` -
+one ticket further stale than even TOR-215's own shape, let alone TOR-221's,
+the one the page actually serves today. Rewritten to match TOR-221 exactly:
+`<div id="run-table" class="run-grid">` > `.run-grid-head-row` (ten
+`.run-grid-head` items, no inline `width:` - wireColumnResizers() stopped
+setting one when the table became a grid, table.css's own comment names the
+line TOR-215 deleted) > `#run-list` (a plain div) > one `.run-row-group` per
+entry, each holding `.run-row` (ten `.run-cell` items) and `.run-detail-row`
+(a bare `.run-detail-cell`, no colspan, no grid-column).
+
+**RunDetail.html's own stale comment corrected**, not just the markup: it
+claimed `.run-detail-cell`'s ground and rail come from
+`.run-table .run-detail-cell`, "REQUIRES the table's class" because
+`.run-table td` sets shared cell padding. TOR-215 already dropped both halves
+- `detail.css`'s own comment beside the rule says so - and `.run-detail-cell`
+needs no ancestor at all: it carries its own `padding: 0` (the detail owns its
+inset instead), `background` and rail. The shared padding on an ORDINARY cell
+is `.run-grid-head, .run-cell` now (table.css), which `.run-detail-cell` wears
+neither of. Corrected to say that, the same correction the TOR-212 section
+above made to `README.md` and `styles.css` for the identical stale claim.
+
+## How the two were verified rendered, and the trap in doing it the obvious way
+
+`styles.css`'s `@import`s (`tokens.css`, `base.css`, ...) are relative to
+`styles.css`'s OWN directory, which on disk here has no siblings - those files
+live only under `internal/web/assets/`. Opening a card straight from
+`.design-sync/export/` with `file://` therefore loads no styles at all and
+renders unstyled serif text on white, which is not "the table has no CSS for
+its class" (this ticket's own premise) so much as "nothing loaded" - a
+different, and misleading, kind of broken. The repeatable fix this file
+already gave (TOR-212's own "HOW THE CARDS WERE LOOKED AT" section) is the one
+that works: copy `components/`, `styles.css` and the eight area stylesheets
+plus `fonts/` from `internal/web/assets/` into one scratch directory so
+`../../../styles.css` resolves exactly as it will after upload, then open the
+card. Done in the scratchpad, not in this tree. Both cards then render as the
+HUD grid they are meant to be - dark ground, the cyan header plate, the
+running row's accent rail, badges, the segmented progress bar, the file list
+and run ledger in RunDetail - not a default browser `<table>`.
+
+## The other five (six, counting Accordion) cards: checked, found current
+
+FileList.html, FileDetail.html, FramePanel.html, CompareDialog.html and
+Accordion.html were grepped for `<table`, `<tbody`, `<td`, `<th`, `colspan`,
+`run-table` and the grid class names, then rendered through the same scratch
+setup - not assumed clean from the grep alone. None carries any table-era
+markup; Accordion.html in particular already uses the exact TOR-221 shape
+(`.run-row-group` > `.run-row` with `.run-cell run-cell-*` items, `.run-detail-
+row` > `.run-detail-cell`) because TOR-222 wrote it after TOR-221 landed. All
+five render correctly against the scratch stylesheet set.
+
+## Found while checking, NOT fixed here: the two React bridges are stale too
+
+`RunTable.jsx` and `RunDetail.jsx` (the bridges Claude Design compiles into
+components a design can compose) carry the identical stale
+`<table id="run-table" className="run-table">` the two `.html` cards just lost
+- `class` spelled `className`, otherwise byte-for-byte the same defect.
+TOR-218's own defect report, and TOR-234's acceptance criteria, name only the
+two `.html` cards; the bridges are a separate artifact (compiled, not a static
+picture) and were not in scope here. Worth its own ticket before the next
+sync: a design agent composing against `<RunTable>` today gets a `<table>`
+that does not match the grid every other artifact in this export now agrees
+on.
+
+## The guard: TestTheExportRunTableIsAGridNotATable (internal/web)
+
+Follows the walk this file's own TOR-227/TOR-232 guards already use
+(`TestTheExportCarriesTheCostStrip`, `TestTheExportCarriesTheRunsLedger`):
+walk `.design-sync/export` rather than name the two files, strip HTML
+comments first (both cards discuss the old `<table>` at length, in prose, to
+explain why the grid replaced it - checking raw bytes flagged that prose as if
+it were markup, caught by running the guard against itself before trusting
+it), and fail on `<table`, `<tbody`, `colspan=` or the exact `class="run-table"`
+surviving anywhere under `components/**/*.html`. Verified capable of catching
+the regression it is meant to catch, not just written to look like it would:
+run against the pre-TOR-234 `RunTable.html`/`RunDetail.html` (checked out from
+`release-1.5.0` into a scratch copy, not this tree), it fails on exactly the
+four markers above, in both files; against the fix, it passes. Scoped to
+`.html` on purpose - see the bridge finding above, which the guard does not
+yet cover, deliberately, so it does not fail on a pre-existing defect it was
+not written to catch.

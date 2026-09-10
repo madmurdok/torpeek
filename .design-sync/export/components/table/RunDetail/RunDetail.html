@@ -3,10 +3,11 @@
 <meta charset="utf-8">
 <title>RunDetail</title>
 <!-- The design system's own entry sheet, so this card is drawn by the same
-     rules a rendered design gets. detail.css draws this component; table.css
-     draws the badge in its header and the cell it is mounted in; filelist.css
-     draws the abbreviated file list at the bottom; intake.css carries the bare
-     `select, button` rules Cancel, Send and Top up inherit. -->
+     rules a rendered design gets. detail.css draws this component, including
+     the ground and accent rail of the cell it is mounted in; table.css draws
+     the badge in its header and gives that cell its box-sizing, nothing more;
+     filelist.css draws the abbreviated file list at the bottom; intake.css
+     carries the bare `select, button` rules Cancel, Send and Top up inherit. -->
 <link rel="stylesheet" href="../../../styles.css">
 <style>
   body { margin: 0; padding: 1.2rem; background: var(--bg); }
@@ -22,15 +23,21 @@
         what that template writes, with the values syncDetail() and
         renderAgain() would have written into it.
 
-     2. THE TABLE AROUND IT. The detail's own ground and its accent rail come
-        from `.run-table .run-detail-cell` in detail.css, and that selector
-        REQUIRES the table's class: `.run-table td` sets the shared cell
-        padding at (0,1,1), so a bare `.run-detail-cell` at (0,1,0) would lose
-        to it. Rendered without a table this component sits on the page's own
-        ground with no rail - which is not what an open row looks like. In
-        real use <run-table>'s newRow() hands out the colspanned cell and
-        app.js mounts one of these in it; this card reproduces exactly that
-        much of the row and no more.
+     2. THE ROW AROUND IT. The detail's own ground and its accent rail are
+        `.run-detail-cell`'s own rule in detail.css - `padding: 0` (the detail
+        owns its own inset instead), `background: var(--s1)` and the inset
+        accent rail - and it needs no ancestor class to win them: TOR-215's
+        grid dropped the old `.run-table td` rule that used to set the shared
+        cell padding at (0,1,1), which is what `.run-table .run-detail-cell`
+        (0,1,0) had to beat, and detail.css's own comment beside the rule
+        records the change. The shared padding on an ORDINARY cell comes from
+        `.run-grid-head, .run-cell` now (table.css) - the detail cell wears
+        neither class, so there is nothing left to lose to. It is wrapped in
+        `.run-row-group` > `.run-detail-row` below only because that is the
+        actual ancestor chain newRow() builds around a mounted detail, not
+        because anything here depends on it. In real use <run-table>'s
+        newRow() hands out this cell and app.js mounts one of these in it;
+        this card reproduces exactly that much of the row and no more.
 
      3. A SETTLED RUN, so the top-up offer is on screen. The offer only exists
         on a row that has finished (renderAgain gates it on FINAL), and the
@@ -40,9 +47,9 @@
         invisible reserved box here. On a live row it is the other way round:
         Cancel is visible and .run-again is absent entirely. -->
 <div class="card-pane">
-<table class="run-table"><tbody>
-<tr class="run-detail-row">
-<td class="run-detail-cell" colspan="10">
+<div class="run-row-group">
+<div class="run-detail-row">
+<div class="run-detail-cell">
 
 <run-detail>
 <div class="run-detail" id="run-detail-1">
@@ -250,9 +257,9 @@
 </div>
 </run-detail>
 
-</td>
-</tr>
-</tbody></table>
+</div>
+</div>
+</div>
 </div>
 
 <!-- No script. Top up, Retry, Send to my client and the whole file list's
