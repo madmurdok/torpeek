@@ -55,17 +55,105 @@ file-detail[hidden] { display: none; }
    wearing it on a run that is already fetching would be an alarm about
    nothing. data-parked is written by app.js's syncFileList from the run's
    own state; the colours themselves stay here in the tokens, as
-   TestEveryColourComesFromAToken requires. */
+   TestEveryColourComesFromAToken requires.
+
+   HARD CORNERS AND NO PADDING OF ITS OWN SINCE TOR-229 (HUD direction C).
+   The kit has no radius anywhere, and the head below is a full-bleed band
+   rather than a line of text inside a padded box - so the panel gives its
+   padding away and the head and the list each take their own. */
 .picker {
   margin-top: .8rem;
   border: 1px solid var(--rule);
-  border-radius: .4rem;
-  padding: .6rem .7rem;
+  padding: 0;
 }
 .picker[data-parked="true"] { border-color: var(--warn); }
 
-.picker-head { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: 0 0 .5rem; }
-.picker-title { font-weight: 500; margin-right: auto; }
+/* THE HEAD IS THE COST STRIP (TOR-229), and it is the same element it always
+   was: it already held three of the four things a cost strip needs - the
+   title, the armed sentence and Select all - so what changed is that it
+   became a BAND. Full bleed inside the panel, its own ground, a rule under
+   it.
+
+   Tinted --warn-dim while the list is parked and --s2 otherwise, so "this
+   list wants something from you" is legible before any text is read. That is
+   the same distinction .picker's own border draws one rule up, said a second
+   way for somebody who cannot separate the two - the border is a colour and
+   this is a filled area, but the words in the title are what actually carry
+   it (fileListTitle's parked suffix).
+
+   align-items: flex-start rather than center, because the figure, the title
+   and the button are three different heights and the title is the one that
+   wraps; centring them would float a one-line button against the middle of a
+   three-line sentence. The figure asks for center back on its own rule. */
+.picker-head {
+  display: flex;
+  align-items: flex-start;
+  gap: .7rem .9rem;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: .6rem .7rem;
+  background: var(--s2);
+  border-bottom: 1px solid var(--rule);
+}
+.picker[data-parked="true"] .picker-head {
+  background: var(--warn-dim);
+  border-bottom-color: var(--warn);
+}
+
+/* THE FIGURE, and it is what makes this a cost strip rather than a tinted
+   head (TOR-229). One number, said once for the whole list, in the kit's own
+   metric setting: what a press of Select all would spend. file-list.js
+   already computes it - syncSelectAll's `total`, the same arithmetic that
+   fills .picker-armed beside it - so this is a write, not a second sum, and
+   the two can never disagree.
+
+   AMBER, NOT THE ACCENT, for the reason the per-row figure wore --warn
+   before it: this is a caution about somebody's allowance, and the accent
+   means "live, or where you are". Glowed, which is inside the kit's rule
+   rather than an exception to it - one layer, on a neon colour, on a figure -
+   and the glow is --warn-glow, a text-shadow rather than a box-shadow
+   because what it has to follow is the digits and not their box.
+
+   :empty IS THE WHOLE OF ITS LIFECYCLE, and deliberately not the `hidden`
+   attribute: nothing in file-list.js hides this element, it writes "" when
+   there is nothing to spend, so there is no class-beats-[hidden] trap here to
+   pay for a seventh time. A settled list spends nothing and shows nothing. */
+.picker-total {
+  flex: 0 0 auto;
+  align-self: center;
+  font-family: "Chakra Petch", var(--sans);
+  font-weight: 700;
+  font-size: 1.65rem;
+  line-height: 1;
+  color: var(--warn);
+  text-shadow: var(--warn-glow);
+  font-variant-numeric: tabular-nums;
+}
+.picker-total:empty { display: none; }
+
+/* THE TITLE STAYS PROSE, and this is the one place TOR-229's kit is
+   deliberately not followed. The kit's LABEL setting is 11px caps at .28em,
+   and what this line carries is a ninety-character sentence: the stop
+   verdict's single on-screen statement (TOR-184 - a hover title cannot be
+   read on a touch screen), and since TOR-229 the per-tick unit as well.
+
+   THE UNIT IS WHY DIRECTION C IS ALLOWED TO HIDE THE PER-ROW FIGURE. The
+   rule is that a tick's price sits where the box that spends it is; -n is
+   frames PER VIDEO FILE, so every tickable row's figure is the same number,
+   and a column of identical numbers is one sentence printed N times rather
+   than a price at the point of spending. Stating the unit here puts the cost
+   of one gesture on screen for every row at once. Delete it and the per-row
+   figure has to come back - which is one deleted line, further down. */
+.picker-title {
+  flex: 1 1 16rem;
+  margin-right: auto;
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: .76rem;
+  line-height: 1.6;
+  letter-spacing: .01em;
+  color: var(--ink);
+}
 
 /* NO HEIGHT CAP, AND NO SCROLLER OF ITS OWN, and that is a deliberate loss
    rather than an oversight (TOR-182). This list used to be `max-height: 18rem;
@@ -84,20 +172,61 @@ file-detail[hidden] { display: none; }
 
    What replaces it is the level above: a torrent's whole row closes in one
    click (setRunExpanded), which is a bound on the page's height that works at
-   every depth rather than only on this one list. */
-.picker-list { list-style: none; margin: 0; padding: 0; }
+   every depth rather than only on this one list.
 
+   The padding is the list's own since TOR-229: .picker gave its away so the
+   head above could be a full-bleed band. */
+.picker-list { list-style: none; margin: 0; padding: .5rem .7rem .6rem; }
+
+/* Hard corners here too, and a little more room per row than TOR-180 gave it:
+   the tick is an 18px box now rather than the browser's own ~13px one. */
 .picker-file {
   display: flex;
   align-items: center;
   gap: .5rem;
-  padding: .2rem .25rem;
-  border-radius: .3rem;
+  padding: .3rem .25rem;
   cursor: pointer;
 }
 .picker-file:hover { background: var(--hover); }
 .picker-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.picker-size { flex: 0 0 auto; font-family: var(--mono); font-size: .76rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.picker-size { flex: 0 0 auto; font-family: var(--mono); font-size: .72rem; letter-spacing: .04em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* THE TICK, CHAMFERED (TOR-229): 4px mirrored, a quarter of the cut the
+   panel's own controls wear, because this box is a quarter of their size.
+   `appearance: none` is what makes the box ours to cut at all - it takes the
+   native control away and leaves an ordinary element behind.
+
+   THE MARK IS A BACKGROUND IMAGE AND NOT A PSEUDO-ELEMENT, and that is the
+   invented pattern rather than a style: an <input> is a REPLACED element, so
+   ::before on one is not guaranteed to be rendered, and the design's first
+   draft - which used one - drew a blank cyan box in the browsers that skip
+   it. The image is tokens.css's --tick-mark; see its comment for why the ink
+   is written out there rather than reached for with var(). */
+.picker input[type="checkbox"] {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid var(--edge);
+  background: var(--s2);
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  cursor: pointer;
+}
+.picker input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  background-image: var(--tick-mark);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 12px 12px;
+}
+/* The page's ONE disabled ticked box - the verdict nothing can reach, where
+   an earlier pass took this file's frames while the row runs on, so there is
+   nothing to stop and nothing yet to clear. It has to read as "this was
+   taken" rather than as a dead control, so the dimming is light. */
+.picker input[type="checkbox"]:disabled { opacity: .7; cursor: default; }
+.picker input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* A FILE NO FRAME CAN BE TAKEN FROM: the .nfo, the artwork, the subtitles,
    and the sample swarm.SelectVideos drops on purpose. Listed because that is
@@ -125,11 +254,26 @@ file-detail[hidden] { display: none; }
 .picker-item[data-video="false"] .picker-file:hover { background: none; }
 /* Sized and centred to sit exactly where a checkbox sits, so the names below
    a tickable row line up with the names below an untickable one and the
-   column reads as one column. */
+   column reads as one column.
+
+   THE WIDTH IS THE BOX'S OWN, IN THE BOX'S OWN UNITS (TOR-229). It used to be
+   1rem, which was near enough while the tick was the browser's default
+   control; the tick is now a declared 18px, so 1rem is 14px and every
+   untickable row's name would sit 4px left of its neighbours'. Measured in a
+   browser, not reasoned about - the accepted design's own card has the same
+   4px step in it.
+
+   --ink-2 AND NEVER --ink-3, which the accepted patch asks for here and does
+   not get: TOR-158 took the third ink level off text altogether after
+   measuring it at 3.14-4.14 against the surfaces it is painted on, under AA's
+   4.5 on every one of them, and "the em dash every absent cell renders" is
+   named in that ticket as one of the places it was failing. An em dash is
+   text. See :root's own ink table. */
 .picker-mark {
   flex: 0 0 auto;
-  width: 1rem;
+  width: 18px;
   text-align: center;
+  font-family: var(--mono);
   color: var(--ink-2);
 }
 
@@ -195,13 +339,28 @@ file-detail[hidden] { display: none; }
    read as six things happening. Contrast computed, not recalled: --warn
    measures 11.77 against the --s1 this section actually draws on (the
    detail cell's own background, .run-detail-cell) and 10.77 against --s2,
-   so it clears AA on either. */
+   so it clears AA on either.
+
+   AND SINCE TOR-229 IT IS NOT DRAWN - the whole of HUD direction C, and the
+   one line that puts it back. -n is frames PER video file, so every tickable
+   row's figure is the SAME number: a column of identical figures is not a
+   price at the point of spending, it is one sentence printed once per row.
+   What differs between a 4.2 GB 2160p and a 256 MB 480p is traffic, which
+   this figure does not report and never did. The unit now sits in the list's
+   title, where it is true of every row at once (see .picker-title above),
+   and that title line is the whole of what makes hiding this legal.
+
+   `display: none` RATHER THAN DELETING THE ELEMENT, deliberately:
+   updateFileCosts keeps writing this span, the :empty companion below still
+   applies, and putting the figure back on the row is deleting the one
+   declaration below rather than restoring a column. */
 .picker-cost {
   flex: 0 0 auto;
   font-family: var(--mono);
   font-size: .76rem;
   color: var(--warn);
   font-variant-numeric: tabular-nums;
+  display: none;
 }
 /* The one thing a ticked row says in words: that this tick did NOT join the
    pass in flight and starts when it ends (app.js's updateFileCosts). Quiet,
@@ -212,7 +371,8 @@ file-detail[hidden] { display: none; }
    --ink-3 off it. */
 .picker-state {
   flex: 0 0 auto;
-  font-size: .76rem;
+  font-size: .72rem;
+  letter-spacing: .04em;
   color: var(--ink-2);
 }
 /* WHAT THE FILE ALREADY GOT, in the column the price vacates (TOR-182).
@@ -231,7 +391,8 @@ file-detail[hidden] { display: none; }
 .picker-summary {
   flex: 0 0 auto;
   font-family: var(--mono);
-  font-size: .74rem;
+  font-size: .72rem;
+  letter-spacing: .04em;
   color: var(--ink-2);
 }
 /* Neither span costs its own gap when it has nothing to say, and exactly one
@@ -275,9 +436,14 @@ file-detail[hidden] { display: none; }
    means "this is live, or this is where you are" and wears nothing else. */
 .picker-clear {
   flex: 0 0 auto;
-  padding: .05rem .4rem;
-  font-size: .74rem;
-  background: var(--s2);
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 .5rem;
+  font-family: var(--mono);
+  font-size: .66rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  background: transparent;
   color: var(--bad);
   border: 1px solid var(--bad);
   cursor: pointer;
@@ -299,16 +465,29 @@ file-detail[hidden] { display: none; }
    file it is about rather than in the page's own error line at the top -
    which for a torrent of twenty-five rows would not say which file.
 
-   Indented onto .file-detail's own rail below, because it belongs to the row
-   above it exactly as that slot does, and reads as a sentence about it rather
-   than as a new list item.
+   INDENTED PAST THE ROW'S TWO RESERVED COLUMNS since TOR-229, so it starts
+   where the file's NAME starts and reads as a sentence about that name. The
+   margin is the sum of what sits left of the name and nothing else - the
+   row's own padding, the reserved chevron box, the gap, the 18px tick, the
+   gap - written out as that sum rather than as one measured figure, so a
+   change to any of those is a change here.
+
+   THE CHEVRON'S TERM IS THE ONLY AWKWARD ONE, and it is awkward for a real
+   reason. base.css sizes .disclosure-mark at .7em, which on the row means
+   seven tenths of the ROW's font - and an `em` written here would resolve
+   against THIS element's own smaller font instead, giving seven tenths of the
+   wrong number. The row's font is the page's own --text and nothing else, so
+   the term is stated as that multiplication. Measured in a browser: the note
+   and the name it is about start at the same x.
 
    --bad, like the button it reports on, and at prose size rather than the
    row's figure size: this is the only thing on the row somebody has to READ.
    7.31 against the --s1 this section draws on. */
 .picker-note {
-  margin: .1rem 0 .4rem 1.05rem;
-  font-size: .78rem;
+  margin: .1rem 0 .4rem calc(.25rem + .7 * var(--text) + .5rem + 18px + .5rem);
+  font-family: var(--mono);
+  font-size: .72rem;
+  line-height: 1.6;
   color: var(--bad);
   /* A clear can report more than one thing at once - several result sets, or
      one set with more than one artefact stuck - and errors.Join separates
@@ -350,19 +529,95 @@ file-detail[hidden] { display: none; }
 .picker-item[data-detail="true"] > .picker-file { cursor: pointer; }
 .picker-item[data-detail="true"] > .picker-file:hover { background: var(--hover); }
 
+/* AND IT HAS TO LOOK CLICKABLE WITHOUT BEING HOVERED (TOR-229). A cursor is
+   only ever news to somebody already pointing at the row, so the name of a
+   row that opens is underlined at rest - in --rule, which is the quietest
+   line this page draws - and the underline lights to the accent under the
+   pointer, where the accent's own meaning ("live, or where you are") is
+   exactly right.
+
+   THE OPEN STATE ITSELF IS NOT DRESSED HERE, and that is TOR-226's decision
+   rather than an omission: an open file is marked by its CHEVRON, which
+   base.css turns to point down at every depth identically, and by nothing
+   else. This level's rail was removed outright there - see the note further
+   down where it used to be - and the accent belongs to the table row and the
+   detail's own rail. Nothing in this file may key on
+   .picker-file[data-expanded="true"] again: accordion.js stopped writing
+   that attribute at this level, so such a rule would be dead as well as a
+   second source for a fact the chevron already carries. */
+.picker-item[data-detail="true"] > .picker-file .picker-name {
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+}
+.picker-item[data-detail="true"] > .picker-file:hover .picker-name { text-decoration-color: var(--accent); }
+
+/* SELECT ALL, at rest: a square outline control in the strip's own type, sized
+   by a declared height rather than by the shared `select, button` padding, so
+   that a head holding a wrapping sentence still has one button-shaped thing
+   in it. No `display` here or below, deliberately: syncSelectAll takes this
+   button off screen with the `hidden` attribute, and a class declaring
+   display would beat the UA's rule for it - the trap this file has paid for
+   six times. */
+.picker-all {
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 1rem;
+  border: 1px solid var(--edge);
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--mono);
+  font-size: .7rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.picker-all:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+
 /* SELECT ALL, ARMED: it has been pressed once, it is saying what it would
-   cost, and it is waiting for the press that spends it (app.js's
-   armSelectAll). --warn for the reason .picker-cost above wears it - this is
-   the largest sum on the page - and the colour is the THIRD carrier, never
-   the only one: the label changes to name the total, and .picker-armed
-   states the arithmetic and the ask beside it. */
+   cost, and it is waiting for the press that spends it (armSelectAll). --warn
+   for the reason the per-row figure above wears it - this is the largest sum
+   on the page - and the colour is the THIRD carrier, never the only one: the
+   label changes to name the total, and .picker-armed states the arithmetic
+   and the ask beside it.
+
+   IT FILLS SINCE TOR-229 rather than only colouring its border, and the ink
+   on the fill is --plate-ink, the same near-black every filled accent strip
+   on this page uses. That is still one colour carrier out of three, and the
+   most expensive click on the page has earned the weight. The chamfer is the
+   panel's own 8px cut, mirrored - a filled control is the only thing here big
+   enough to wear it.
+
+   THE HOVER RULE HAS TO RESTATE THE BORDER, and the specificity is why:
+   intake.css's `button:hover:not(:disabled)` weighs (0,2,1) and sets
+   border-color to the accent, while the armed rule below it weighs only
+   (0,2,0) - so without a hover rule of its own an armed button would go cyan
+   under the pointer, which is the destructive-control mistake .picker-clear
+   already documents one section up. This one weighs (0,4,0). */
 .picker-all[data-armed="true"] {
   border-color: var(--warn);
-  color: var(--warn);
+  background: var(--warn);
+  color: var(--plate-ink);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.picker-all[data-armed="true"]:hover:not(:disabled) {
+  border-color: var(--highlight);
+  background: var(--highlight);
+  color: var(--plate-ink);
 }
 /* The sentence: what the second press starts, and how to back out. It is the
-   new information, so it is not quiet - plain --ink at the head's own size. */
-.picker-armed { font-size: .8rem; }
+   new information, so it is not quiet - and since TOR-229 it takes a whole
+   line of the strip to itself (flex-basis 100% in a wrapping head), amber
+   like the figure above it, because the two state one arithmetic in two
+   registers: this one in words, that one as a number. */
+.picker-armed {
+  order: 3;
+  flex: 1 1 100%;
+  font-family: var(--mono);
+  font-size: .76rem;
+  line-height: 1.6;
+  color: var(--warn);
+}
 .picker-armed:empty { display: none; }
 
 /* ONE FILE'S DETAIL, ONE LEVEL IN (TOR-182): its metadata disclosure, its

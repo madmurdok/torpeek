@@ -264,6 +264,34 @@
   --caption-ground: rgba(6, 9, 10, .92);
   --caption-fade: linear-gradient(180deg, rgba(6, 9, 10, 0) 0%, var(--caption-ground) 42%);
 
+  /* TWO MORE FOR THE FILE LIST'S COST STRIP (TOR-229), here for the same
+     reason the three above are: filelist.css is outside this block, and
+     TestEveryColourComesFromAToken forbids a colour literal anywhere else.
+
+     --warn-glow is the amber counterpart of --glow, and it is a text-shadow
+     rather than a box-shadow because what wears it is a FIGURE - the strip's
+     total - not a bordered chip. --glow's own comment above draws that
+     distinction for box-shadow vs drop-shadow; this is the third case, and
+     the same rule decides it: follow the painted glyphs, not the box.
+
+     --tick-mark IS THE CHECKBOX'S TICK, and it has to be an IMAGE rather
+     than a pseudo-element: an <input> is a replaced element, so ::before on
+     one is not guaranteed to be rendered at all (the accepted design's own
+     first draft drew a blank cyan box on the browsers that skip it). A
+     background-image is drawn by every engine, so that is what the mark is.
+
+     ITS INK IS --plate-ink's VALUE, WRITTEN OUT, and that is the one thing
+     here worth reading twice: var() cannot be substituted inside a data URI,
+     because the URI is one string token to the CSS parser and an independent
+     SVG document to the renderer. currentColor is no help either - it
+     resolves against the SVG's own root, not the checkbox's. So the near-
+     black of every filled accent strip on the page appears here a second
+     time, URL-escaped as %23 06090A, and the escaping is exactly why it
+     cannot be caught by the guard that catches a bare literal. TOR-229's own
+     test compares the two by value so they cannot drift apart in silence. */
+  --warn-glow: 0 0 16px rgba(255, 194, 77, .45);
+  --tick-mark: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><path d='M2 6.4 L4.6 9 L10 3.2' fill='none' stroke='%2306090A' stroke-width='2.2' stroke-linecap='square'/></svg>");
+
   /* No webfont, and that is a decision rather than an omission: torpeek is
      one folder that needs no network beyond the torrent, and it also runs
      headless on a seedbox behind somebody's proxy. A typeface fetched from

@@ -70,7 +70,18 @@ six times the intake's number. This is the only screen in the whole program
 that states a cost *before* it is spent, and it follows both inputs live: the
 ticks, and the count on the intake line.
 
-- Each tickable row carries its own price where the box that spends it is.
+- **The head is the cost strip, and the price of one tick is in its title.**
+  `2 file(s), 2 video — tick a file to start it · each tick takes 8 frames`.
+  The per-row figure is still written by the element and still hidden by
+  `filelist.css`, because `-n` is per video file: every tickable row's figure
+  is the *same* number, so a column of them was one sentence printed once per
+  row rather than a price at the point of spending. **That title clause is
+  what makes hiding the column legal** - take it out and the per-row figure
+  has to come back, which is one deleted declaration.
+- **`.picker-total` is the strip's own figure** - what a press of Select all
+  would spend, written from the same arithmetic that fills `.picker-armed`.
+  It is empty, and `:empty` takes it away, on any list where that press is
+  not on offer.
 - **Select all is the most expensive click on the page.** It arms on the first
   press and states the multiplication - `2 file(s) × 8 = 16 frames` - and only
   the second press spends. Three carriers say it is armed and only one is a
@@ -95,7 +106,9 @@ larger video) because the page cannot tell them apart and must not guess.
 ## What the stylesheets give it
 
 - **filelist.css** draws this component: `.picker` and its `--warn` parked
-  frame, the rows, the disclosure triangle, the price/state/summary columns,
+  frame, the head as a cost strip, the rows, the disclosure triangle, the
+  chamfered tick, the state/summary columns (the price column is written and
+  not drawn),
   Clear frames and the note beside it.
 - **intake.css** carries the bare `select, button`, `button:hover:not(:disabled)`
   and `button:disabled` rules that Select all and Clear frames inherit.
