@@ -199,6 +199,13 @@
   </p>
   <p id="compare-note" class="compare-note"></p>
   <p class="compare-keys">← → position · space, ↑ ↓ or click flips · 1 2 pick a set · esc closes</p>
+  <!-- THE PLATE (TOR-228), the compare dialog's own type A inner panel: two
+       nested layers and .compare has no spare inset element, the way
+       .lightbox-plate's job used to exist under a different name (TOR-227).
+       A direct child of the dialog, LAST so the hairline stays 2px wide all
+       the way round rather than pinching on the chamfer. compare-dialog.js
+       finds it by this class in wire(), same as every other part above. -->
+  <span class="compare-plate" aria-hidden="true"></span>
 </dialog>
 </compare-dialog>
 

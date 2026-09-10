@@ -709,6 +709,14 @@ func TestTheNewTypeATokensAppearOnceAndThePatchScaffoldingIsGone(t *testing.T) {
 			"only so the patch wins in the preview host's own <head>, and inside framepanel.css " +
 			"a single class is correct")
 	}
+	// TOR-228's own doubled selector, same scaffolding and same reason: the
+	// preview host injects compare-hud-a.css after compare.css, so every
+	// selector in that patch is doubled (.compare.compare) to win there.
+	if strings.Contains(css, ".compare.compare") {
+		t.Error("the served stylesheet still contains a doubled .compare.compare selector - " +
+			"that exists only so the patch wins in the preview host's own <head>, and inside " +
+			"compare.css a single class is correct")
+	}
 
 	// THE WEBFONT @IMPORT. Both families ship as local woff2 subsets
 	// (TOR-225), so the patch needs no font machinery, and tokens.css's own
@@ -1476,18 +1484,18 @@ var positionDecidedPairs = []struct {
 		breakage: "the arrows would take Cancel's weight, and a control that reads as " +
 			"equally weighty as the destructive one beside it is one people hesitate over",
 	},
-	{
-		what:     "the comparison dialog's step font",
-		grouped:  ".compare-step, .compare-flip {",
-		override: ".compare-step { font-family: var(--mono); }",
-		breakage: "the step label would lose its mono figures",
-	},
-	{
-		what:     "the comparison dialog's key hints",
-		grouped:  ".compare-note, .compare-keys {",
-		override: ".compare-keys { font-family: var(--mono); font-size: .72rem; }",
-		breakage: "the key hints would render in the note's font and size",
-	},
+	// The comparison dialog's step font and key hints pairs (originally here)
+	// are GONE, not merely renamed, as of TOR-228: pre-type-A, .compare-step
+	// alone carried var(--mono) (Flip kept the body font) and .compare-keys
+	// alone carried a smaller size than .compare-note, so each needed a
+	// later standalone override at equal specificity - exactly the
+	// position-decided shape this test guards. Type A unifies both pairs
+	// instead: .compare-step and .compare-flip now share one font treatment
+	// (mono, uppercase) in a single rule, and .compare-note/.compare-keys
+	// share one font treatment in another - see compare.css's own rules.
+	// There is no longer a same-specificity override for either pair to
+	// un-decide by moving to another file, so there is nothing left here to
+	// assert.
 }
 
 // TestEveryPositionDecidedPairStaysInOneFile asserts what the split's safety
@@ -1755,7 +1763,7 @@ func TestTheFlipbookMarkupIsInsideItsElement(t *testing.T) {
 		`id="compare-shot-a"`, `id="compare-shot-b"`, `class="compare-gap-code"`,
 		`id="compare-prev"`, `id="compare-next"`, `class="compare-flip"`,
 		`id="compare-close"`, `class="compare-place"`, `class="compare-times"`,
-		`class="compare-note"`,
+		`class="compare-note"`, `class="compare-plate"`,
 	} {
 		at := strings.Index(page, sel)
 		if at < 0 {
@@ -1765,6 +1773,326 @@ func TestTheFlipbookMarkupIsInsideItsElement(t *testing.T) {
 		if at < wrap || at > wrapEnd {
 			t.Errorf("%s is at %d, outside <compare-dialog> (%d..%d) - the element only "+
 				"searches inside itself", sel, at, wrap, wrapEnd)
+		}
+	}
+
+	// THE PLATE MUST BE THE LAST CHILD (TOR-228, both the patch's own header
+	// and compare-hud-a/readme.md say so): its clip-path is 2px tighter than
+	// the dialog's own, so anything painted after it inside the dialog would
+	// sit outside the hairline the plate exists to keep even. Checked as
+	// "nothing but whitespace/comments between the plate's own closing tag
+	// and </dialog>", not merely "the span exists somewhere inside it".
+	plate := strings.Index(page, `class="compare-plate"`)
+	if plate < 0 {
+		t.Fatal("index.html has no class=\"compare-plate\" to check the position of")
+	}
+	plateEnd := strings.Index(page[plate:], "</span>")
+	if plateEnd < 0 {
+		t.Fatal("the compare-plate span is never closed")
+	}
+	dialogEnd := strings.Index(page[plate:], "</dialog>")
+	if dialogEnd < 0 {
+		t.Fatal("no </dialog> found after the compare-plate span")
+	}
+	between := page[plate+plateEnd+len("</span>") : plate+dialogEnd]
+	live := regexp.MustCompile(`(?s)<!--.*?-->`).ReplaceAllString(between, "")
+	if strings.TrimSpace(live) != "" {
+		t.Errorf("something other than whitespace/comments sits between the compare-plate "+
+			"span and </dialog>: %q - it must be the LAST child of the dialog, or the "+
+			"hairline the plate exists to keep even loses width on the chamfer", strings.TrimSpace(live))
+	}
+}
+
+// TestCompareChromeIsHudTypeAWithTheGradientEdgeAndThePlate is TOR-228's
+// analogue of TestLightboxChromeIsHudTypeAWithTheGradientEdgeAndThePlate:
+// the dialog itself becomes the gradient hairline, clipped to a two-corner
+// chamfer, with .compare-plate as the solid panel 2px inside it. Unlike the
+// frame panel this dialog had no existing bracket chrome to remove - it goes
+// straight from TOR-190's rounded, flat --s1 panel to type A - so this test
+// has no "the old chrome is gone" half, only "the new chrome is right".
+func TestCompareChromeIsHudTypeAWithTheGradientEdgeAndThePlate(t *testing.T) {
+	css := stylesheet(t)
+
+	panel := block(t, css, ".compare {")
+	if v, ok := panel["border-radius"]; !ok || v != "0" {
+		t.Errorf(".compare border-radius is %q (present: %v), want 0 - type A has no radii "+
+			"anywhere", v, ok)
+	}
+	if v, ok := panel["clip-path"]; !ok || !strings.Contains(v, "polygon(") || !strings.Contains(v, "var(--cut)") {
+		t.Errorf(".compare clip-path is %q (present: %v) - the two-corner chamfer, cut from "+
+			"var(--cut)", v, ok)
+	}
+	if v, ok := panel["background"]; !ok || !strings.Contains(v, "var(--edge-gradient)") {
+		t.Errorf(".compare background is %q (present: %v), want var(--edge-gradient) - the "+
+			"dialog IS the gradient layer, since <dialog> has no spare wrapper for one", v, ok)
+	}
+	if v, ok := panel["filter"]; !ok || !strings.Contains(v, "var(--frame-glow)") {
+		t.Errorf(".compare filter is %q (present: %v), want var(--frame-glow) - a drop-shadow, "+
+			"not box-shadow, because clip-path clips a box-shadow away", v, ok)
+	}
+	if v, ok := panel["isolation"]; !ok || v != "isolate" {
+		t.Errorf(".compare isolation is %q (present: %v), want isolate - .compare-plate's own "+
+			"z-index: 0 has to stay contained to this panel", v, ok)
+	}
+
+	// THE PLATE: the solid panel, 2px inside the hairline, behind everything
+	// else (see .compare's own isolation above).
+	plate := block(t, css, ".compare-plate {")
+	if v := plate["inset"]; v != "2px" {
+		t.Errorf(".compare-plate inset is %q, want 2px - the hairline's own width", v)
+	}
+	if v := plate["background-color"]; !strings.Contains(v, "var(--plate-ground)") {
+		t.Errorf(".compare-plate background-color is %q, want var(--plate-ground) - reused from "+
+			"TOR-227, not redeclared", v)
+	}
+	if v := plate["background-image"]; !strings.Contains(v, "var(--scanlines)") {
+		t.Errorf(".compare-plate background-image is %q, want var(--scanlines)", v)
+	}
+	if v, ok := plate["clip-path"]; !ok || !strings.Contains(v, "var(--cut-in)") {
+		t.Errorf(".compare-plate clip-path is %q (present: %v), want the tighter var(--cut-in) "+
+			"polygon, so the hairline keeps an even width around the corner", v, ok)
+	}
+	if v := plate["pointer-events"]; v != "none" {
+		t.Errorf(".compare-plate pointer-events is %q, want none", v)
+	}
+
+	// EVERY DIRECT CHILD THAT IS CONTENT sits above the plate (z-index: 0) and
+	// inside the panel's own stacking context (isolation: isolate above).
+	for _, sel := range []string{".compare-head {", ".compare-stage {", ".compare-bar {"} {
+		b := block(t, css, sel)
+		if v, ok := b["position"]; !ok || v != "relative" {
+			t.Errorf("%s position is %q (present: %v), want relative - needed for the z-index "+
+				"below to do anything", sel, v, ok)
+		}
+		if v, ok := b["z-index"]; !ok || v != "1" {
+			t.Errorf("%s z-index is %q (present: %v), want 1 - above .compare-plate's 0, or "+
+				"this content paints under the plate's own ground", sel, v, ok)
+		}
+	}
+	noteKeys := block(t, css, ".compare-note, .compare-keys {")
+	if v, ok := noteKeys["z-index"]; !ok || v != "1" {
+		t.Errorf(".compare-note, .compare-keys z-index is %q (present: %v), want 1", v, ok)
+	}
+
+	// THE CLOSE CROSS: TOR-228's whole dependency on TOR-227 landing first is
+	// that this dialog declares no .lightbox-close of its own, only reuses
+	// framepanel.css's, plus a z-index override for the stacking context
+	// .compare-plate introduces (the defect the patch's own readme records:
+	// an earlier draft let .compare-head paint over the cross).
+	// framepanel.css's own .lightbox-close must still exist in the
+	// concatenated sheet, or the override below styles nothing.
+	if !regexp.MustCompile(`(?m)^\.lightbox-close\s*\{`).MatchString(css) {
+		t.Fatal("the served stylesheet has no bare .lightbox-close rule (framepanel.css's own) " +
+			"for .compare .lightbox-close to override")
+	}
+	// A short, single-line override (this file's own idiom for a one-property
+	// rule, e.g. .compare-times .compare-live), so read directly rather than
+	// through block() - block() expects a declaration on its own line, which
+	// a deliberately terse override does not have.
+	if !regexp.MustCompile(`(?m)^\.compare \.lightbox-close\s*\{\s*z-index:\s*2;\s*\}`).MatchString(css) {
+		t.Error(".compare .lightbox-close does not set z-index: 2 - above .compare-head's own " +
+			"z-index: 1, or the head paints over the cross")
+	}
+	head := block(t, css, ".compare-head {")
+	if _, ok := head["padding-right"]; !ok {
+		t.Error(".compare-head declares no padding-right - without room for the close cross, " +
+			"the second picker runs under it")
+	}
+
+	// FLIP CARRIES THE CHAMFER, NOT THE ACCENT FILL - the patch's own rule
+	// that overrides the kit: the accent marks which arm is live, in exactly
+	// two places, and a filled Flip button would be a third.
+	// The leading "\n" matters: ".compare-flip {" alone is also a substring
+	// of the combined ".compare-step, .compare-flip {" rule a few lines
+	// above (the shared height/padding/border block), so an unanchored
+	// search would read THAT rule's declarations instead of this one's own.
+	flip := block(t, css, "\n.compare-flip {")
+	if v, ok := flip["clip-path"]; !ok || !strings.Contains(v, "polygon(") {
+		t.Errorf(".compare-flip clip-path is %q (present: %v), want the chamfer polygon", v, ok)
+	}
+	if v, ok := flip["background"]; ok && strings.Contains(v, "var(--accent)") {
+		t.Errorf(".compare-flip background is %q - Flip must not be a filled accent button, "+
+			"the one thing the patch's kit override forbids here", v)
+	}
+
+	// NOTHING MAY BE LAID OVER THE STAGE - the patch's other override: no
+	// scanline wash, no glow, no tint, so a person flipping between two
+	// encodes never mistakes a texture for a compression artefact.
+	stage := block(t, css, ".compare-stage {")
+	if v, ok := stage["background"]; !ok || strings.Contains(v, "gradient") || strings.Contains(v, "var(--scanlines)") {
+		t.Errorf(".compare-stage background is %q (present: %v) - the stage must be an OPAQUE, "+
+			"flat ground (var(--plate-ink)), load-bearing against the plate's own scanline wash "+
+			"sitting directly behind it", v, ok)
+	}
+	if _, ok := stage["filter"]; ok {
+		t.Error(".compare-stage declares a filter - nothing may be laid over the stage, " +
+			"including a glow on its own edge")
+	}
+
+	// THE SET PICKER: the kit's first select, hard corners with --edge at
+	// rest and appearance: none so the native arrow can be replaced by the
+	// kit's own chevron.
+	pick := block(t, css, ".compare-pick {")
+	if v, ok := pick["appearance"]; !ok || v != "none" {
+		t.Errorf(".compare-pick appearance is %q (present: %v), want none", v, ok)
+	}
+	if v, ok := pick["border"]; !ok || !strings.Contains(v, "var(--edge)") {
+		t.Errorf(".compare-pick border is %q (present: %v), want var(--edge) at rest", v, ok)
+	}
+	if v, ok := pick["background-image"]; !ok || strings.Count(v, "linear-gradient(") != 2 {
+		t.Errorf(".compare-pick background-image is %q (present: %v), want two linear-gradient() "+
+			"layers - the chevron, drawn without an image", v, ok)
+	}
+
+	// EVERY CONTROL IN THE BAR IS 36PX, the kit's small size, not its 44px
+	// minimum hit target - the row is the tighter constraint (a taller bar is
+	// a taller dialog, and a dialog that changes height re-centres).
+	for _, sel := range []string{".compare-step, .compare-flip {"} {
+		b := block(t, css, sel)
+		if v, ok := b["height"]; !ok || v != "36px" {
+			t.Errorf("%s height is %q (present: %v), want 36px", sel, v, ok)
+		}
+	}
+	bar := block(t, css, ".compare-bar {")
+	barHeight, ok := bar["height"]
+	if !ok {
+		t.Fatal(".compare-bar declares no height")
+	}
+	if !strings.HasSuffix(barHeight, "px") && !strings.HasSuffix(barHeight, "rem") {
+		t.Fatalf(".compare-bar height %q is not a length this test knows how to compare to 36px", barHeight)
+	}
+	// The row also clips with overflow: hidden (unchanged from TOR-190), so a
+	// bar shorter than its own 36px controls would crop them top and bottom -
+	// checked in pixels regardless of which unit the two rules used.
+	toPx := func(v string) float64 {
+		v = strings.TrimSuffix(v, "px")
+		if f, err := strconv.ParseFloat(strings.TrimSuffix(v, "rem"), 64); err == nil {
+			if strings.HasSuffix(bar["height"], "rem") {
+				return f * 16
+			}
+			return f
+		}
+		t.Fatalf("cannot parse length %q", v)
+		return 0
+	}
+	if bh := toPx(barHeight); bh < 36 {
+		t.Errorf(".compare-bar height is %q (%.1fpx), less than its own controls' 36px - "+
+			"overflow: hidden on this row would crop them", barHeight, bh)
+	}
+	if v, ok := bar["overflow"]; !ok || v != "hidden" {
+		t.Errorf(".compare-bar overflow is %q (present: %v), want hidden - unchanged from "+
+			"TOR-190, still guarding the one-line constraint", v, ok)
+	}
+}
+
+// TestCompareDialogPartLookupMatchesMarkup is TOR-228's analogue of
+// TestFramePanelPartLookupMatchesMarkup: ties compare-dialog.js's own
+// this.querySelector calls in wire() to the classes and ids index.html
+// actually carries inside <compare-dialog>, so a rename or a new part added
+// on one side and missed on the other is caught here rather than failing
+// quietly into awaitParts() and only loudly ten seconds later (TOR-205).
+func TestCompareDialogPartLookupMatchesMarkup(t *testing.T) {
+	js := compareDialogJS(t)
+	live := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(js, "")
+	live = regexp.MustCompile(`(?m)//[^\n]*`).ReplaceAllString(live, "")
+	wiring := jsMethod(t, live, "wire")
+
+	selRe := regexp.MustCompile(`this\.querySelector\("([^"]+)"\)`)
+	selectors := selRe.FindAllStringSubmatch(wiring, -1)
+	if len(selectors) == 0 {
+		t.Fatal("wire() calls this.querySelector nowhere this regex can find - the scan is " +
+			"broken, not the JS")
+	}
+
+	html, err := embedded.ReadFile("assets/index.html")
+	if err != nil {
+		t.Fatalf("reading the embedded index.html: %v", err)
+	}
+	page := string(html)
+	wrap := strings.Index(page, "<compare-dialog>")
+	wrapEnd := strings.Index(page, "</compare-dialog>")
+	if wrap < 0 || wrapEnd < 0 {
+		t.Fatal("index.html has no <compare-dialog> element to look for wire()'s parts inside")
+	}
+	inside := page[wrap:wrapEnd]
+
+	for _, m := range selectors {
+		sel := m[1]
+		var needle string
+		switch {
+		case strings.HasPrefix(sel, "#"):
+			needle = `id="` + sel[1:] + `"`
+		case strings.HasPrefix(sel, "."):
+			needle = `class="` + sel[1:] + `"`
+		default:
+			t.Fatalf("wire() queries %q, which this test does not know how to look for in "+
+				"markup - extend the switch above rather than skip a selector it cannot check", sel)
+		}
+		if !strings.Contains(inside, needle) {
+			t.Errorf("wire() calls this.querySelector(%q), but <compare-dialog> in index.html "+
+				"has no %s - a rename done on one side and missed on the other wires nothing: "+
+				"wire() bails quietly (TOR-205) and only fails loudly ten seconds later", sel, needle)
+		}
+	}
+
+	// The reverse direction: the plate specifically, TOR-228's own required
+	// part, the same way TOR-227 made .lightbox-plate one.
+	if !strings.Contains(wiring, `this.plate = this.querySelector(".compare-plate")`) {
+		t.Error(`wire() no longer reads this.plate from this.querySelector(".compare-plate") - ` +
+			"TOR-228 makes the plate a required part, tied to the markup the same way the other " +
+			"parts already are, so a rename or an omission on either side fails through this " +
+			"same mechanism")
+	}
+}
+
+// TestTheExportCarriesTheComparePlate covers the two files under
+// .design-sync/export/ that carry the compare dialog's markup without
+// running compare-dialog.js, so no part lookup can tie them to the served
+// page - the same gap TestTheExportCarriesTheRenamedPlate closes for the
+// frame panel, and the same lesson behind it: the previous ticket's handoff
+// named three call sites for a rename and was wrong about two, one of them
+// being exactly this component's own .jsx bridge's sibling (FramePanel.jsx).
+// So this is keyed off the FILES that carry the markup, enumerated by
+// reading the export tree rather than trusted from any list, and it checks
+// the span is not merely present but the LAST child - the one property the
+// patch's whole design depends on (an earlier position loses the hairline on
+// exactly the two corners the chamfer is named after).
+func TestTheExportCarriesTheComparePlate(t *testing.T) {
+	const dir = "../../.design-sync/export/components/panels/CompareDialog/"
+	for _, f := range []struct{ name, attr string }{
+		{"CompareDialog.html", "class"},    // the static card humans pick from
+		{"CompareDialog.jsx", "className"}, // the bridge a design actually mounts
+	} {
+		b, err := os.ReadFile(dir + f.name)
+		if err != nil {
+			t.Fatalf("reading %s%s: %v - one of the two export files that carry the "+
+				"dialog's markup", dir, f.name, err)
+		}
+		page := string(b)
+		want := f.attr + `="compare-plate"`
+		plate := strings.Index(page, want)
+		if plate < 0 {
+			t.Errorf("%s has no %s - the export carries no compare-plate for the dialog's own "+
+				"type A hairline to sit on", f.name, want)
+			continue
+		}
+
+		dialogEnd := strings.Index(page[plate:], "</dialog>")
+		if dialogEnd < 0 {
+			t.Errorf("%s: no </dialog> found after %s", f.name, want)
+			continue
+		}
+		tagEnd := strings.Index(page[plate:], "</span>")
+		if tagEnd < 0 {
+			t.Errorf("%s: the compare-plate span is never closed", f.name)
+			continue
+		}
+		between := page[plate+tagEnd+len("</span>") : plate+dialogEnd]
+		live := regexp.MustCompile(`(?s)<!--.*?-->|\{/\*.*?\*/\}`).ReplaceAllString(between, "")
+		if strings.TrimSpace(live) != "" {
+			t.Errorf("%s: something other than whitespace/comments sits between the "+
+				"compare-plate span and </dialog>: %q - it must be the LAST child",
+				f.name, strings.TrimSpace(live))
 		}
 	}
 }

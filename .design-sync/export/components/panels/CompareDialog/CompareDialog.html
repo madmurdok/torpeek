@@ -113,6 +113,12 @@
        than the encode. -->
   <p id="compare-note" class="compare-note" title="2 of set 1's 8 and 2 of set 2's 8 capture points have no partner in the other set, so they are not positions here">2 of set 1's 8 and 2 of set 2's 8 capture points have no partner in the other set, so they are not positions here</p>
   <p class="compare-keys">← → position · space, ↑ ↓ or click flips · 1 2 pick a set · esc closes</p>
+  <!-- THE PLATE (TOR-228): type A is two nested layers and .compare has no
+       spare inset element, the way .lightbox-plate's job used to exist
+       under a different name (TOR-227). A direct child of the dialog, LAST
+       so the hairline stays 2px wide all the way round rather than
+       pinching on the chamfer. -->
+  <span class="compare-plate" aria-hidden="true"></span>
 </dialog>
 
 <!-- No script. The flip, the walk along the film, the pickers and the keys
