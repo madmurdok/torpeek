@@ -287,11 +287,14 @@ h3 {
    reserved on every row from the first paint, and that level's accordion does
    not exist until the file has something to say.
 
-   NO :focus-visible HERE. Two of the three toggles have one in their own area
-   file and they differ (offset 1px on a file's row, -2px inside the metadata
-   header, because one sits in a list row and the other is a full-width
-   header), and the third has none - see docs/front-end.md's TOR-212 section,
-   which records that as a measured gap rather than fixing it on spec. */
+   NO :focus-visible HERE. All three toggles have one in their own area file
+   and all three differ (offset 1px on a file's row, -2px inside the metadata
+   header, -2px on the torrent row - a list row, a full-width header, and a
+   full-width grid item whose open state paints a 3px rail the ring has to
+   clear). That the offsets differ by where the control sits is exactly why
+   the mark itself declares none. The row's was the one missing until TOR-220
+   added it; docs/front-end.md's TOR-212 section records the gap as it was
+   measured, and its TOR-220 section records the geometry that closed it. */
 .disclosure-mark {
   width: .7em;
   flex: 0 0 auto;
