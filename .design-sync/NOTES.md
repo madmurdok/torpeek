@@ -180,6 +180,34 @@ Keeping the bridge beside the element it bridges is the point. A change to
 `frame-panel.js`'s API that the `.jsx` or the `.d.ts` does not follow shows up
 as a diff in one commit rather than as a broken design weeks later.
 
+**That is only the API half of the rule (TOR-236). A MARKUP change has the
+same call site**, and it is every exported component's own `.jsx` AND `.html`
+under `.design-sync/export`, never only the served assets that
+`internal/web/assets/` compiles from. `wire()` in `frame-panel.js` finds its
+parts by `querySelector` on the class each one is named, not by any API the
+module exposes - so a bridge that still spells a part the old way is
+invisible to a diff on the module's exports and visible only in the markup
+itself. `.lightbox-plate` is the concrete case: it is a REQUIRED part
+(`wire()`'s own `missing` list carries no optional entry), so a `.jsx` or
+`.html` that still names it `.lightbox-marks` - the class TOR-227 renamed away
+from - is not a panel that renders wrong, it is a panel `wire()` never
+finishes wiring.
+And TOR-205 made that failure quiet and late rather than loud and immediate:
+a missing part no longer throws out of `connectedCallback`; `wire()` bails
+into `awaitParts()`, which opens a `MutationObserver` on the element's own
+subtree and only throws once `SETTLE_TIMEOUT_MS` (10000ms, `frame-panel.js`)
+has passed with the part still missing. `accordion.js` earns its own mention
+here for the mechanism it is - `apply()`'s three attribute writes are the
+disclosure's only wire, and none of them is observed - but it has no such
+deadline of its own to name. So a stale bridge fails nothing at upload or at
+build; it fails a console, ten seconds into whoever opens the design next, if
+anyone is watching it at all. This is why the guard belongs on `.jsx` as much
+as `.html`: an export's markup was the file nobody listed FOUR TIMES RUNNING -
+TOR-227's own rename missed it, TOR-229's ticket omitted `RunDetail.html`,
+TOR-230's walk found seven disclosures drawing no chevron, and TOR-234 found
+both bridges still describing a `<table>` and a `.d.ts` advertising a
+property the class does not have.
+
 One thing to know before editing the card: it embeds its sample frame as a
 `data:` URI, which is why that one file is ~23 KB. A card must render without
 scripts and without a network, so an embedded image is the only kind it can be

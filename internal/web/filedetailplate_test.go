@@ -1,8 +1,6 @@
 package web
 
 import (
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -442,8 +440,6 @@ func TestAClippedControlKeepsItsFocusRingInsideTheClip(t *testing.T) {
 // (`shape.mark + " disclosure-mark"`), so no literal attribute of theirs
 // matches and the walk simply does not see them. Nothing had to know that.
 func TestTheExportDrawsAChevronOnEveryDisclosureItNames(t *testing.T) {
-	const root = "../../.design-sync/export"
-
 	// The four parts, which is the whole set: one per disclosure the page has -
 	// the three nesting levels named in base.css's own .disclosure-mark comment,
 	// plus the run's own ledger inside the detail (TOR-232), which sits at the
@@ -452,28 +448,23 @@ func TestTheExportDrawsAChevronOnEveryDisclosureItNames(t *testing.T) {
 		"run-toggle-icon": true, "picker-open": true, "meta-toggle-icon": true,
 		"run-again-mark": true,
 	}
-	attr := regexp.MustCompile(`\b(?:class|className)="([^"]*)"`)
+	attrRe := regexp.MustCompile(`\b(?:class|className)="([^"]*)"`)
 
 	type miss struct{ path, value string }
 	var misses []miss
 	carriers := map[string]bool{}
 	total := 0
 
-	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() {
-			return nil
-		}
-		if ext := filepath.Ext(path); ext != ".html" && ext != ".jsx" {
-			return nil
-		}
-		b, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		for _, m := range attr.FindAllStringSubmatch(string(b), -1) {
+	// The walk itself is walkExportMarkup (exportwalk_test.go) - TOR-236
+	// pulled it out after finding this test, coststrip_test.go's
+	// TestTheExportCarriesTheCostStrip, exportruntablegrid_test.go's
+	// TestTheExportRunTableIsAGridNotATable and rundetailb2_test.go's
+	// TestTheExportCarriesTheRunsLedger had each grown a near-identical copy
+	// of it on their own. The attribute the helper computes per file is not
+	// needed here - the regexp below already matches class and className
+	// both - so only path and page are used.
+	walkExportMarkup(t, func(path, _, page string) {
+		for _, m := range attrRe.FindAllStringSubmatch(page, -1) {
 			names, marked := false, false
 			for _, c := range strings.Fields(m[1]) {
 				if parts[c] {
@@ -492,11 +483,7 @@ func TestTheExportDrawsAChevronOnEveryDisclosureItNames(t *testing.T) {
 				misses = append(misses, miss{path, m[1]})
 			}
 		}
-		return nil
 	})
-	if err != nil {
-		t.Fatalf("walking the design export: %v", err)
-	}
 
 	// THE FLOOR, so a broken walk cannot pass as nothing-to-check. Five cards
 	// draw a disclosure today - Accordion, FileDetail, FileList, RunDetail and

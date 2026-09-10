@@ -880,52 +880,27 @@ func TestRunDetailB2TokensAppearOnceAndPatchScaffoldingIsGone(t *testing.T) {
 // Today the walk finds exactly one, and it is .html: the bridge renders a bare
 // <run-detail> and lets the element write its own markup. The floor below is
 // what stops a broken walk from passing as "nothing to check".
+//
+// The walk itself is walkExportMarkup (exportwalk_test.go) - TOR-236 pulled
+// it out after finding this file, coststrip_test.go and
+// exportruntablegrid_test.go had each grown a near-identical copy of it
+// independently.
 func TestTheExportCarriesTheRunsLedger(t *testing.T) {
-	const root = "../../.design-sync/export"
-
-	var carriers []string
-	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
-		if err != nil {
-			return err
+	type carrier struct{ path, attr, page string }
+	var carriers []carrier
+	walkExportMarkup(t, func(path, attr, page string) {
+		if strings.Contains(page, "run-again") {
+			carriers = append(carriers, carrier{path, attr, page})
 		}
-		if d.IsDir() {
-			return nil
-		}
-		if ext := filepath.Ext(path); ext != ".html" && ext != ".jsx" {
-			return nil
-		}
-		b, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		if strings.Contains(string(b), "run-again") {
-			carriers = append(carriers, path)
-		}
-		return nil
 	})
-	if err != nil {
-		t.Fatalf("walking the design export: %v", err)
-	}
 	if len(carriers) < 1 {
 		t.Fatalf("no export file draws a .run-again: %v. RunDetail's card is the one that "+
 			"shows a settled run's offer, so a shorter answer means the walk broke rather "+
 			"than that the markup moved", carriers)
 	}
 
-	for _, path := range carriers {
-		b, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatalf("reading %s: %v", path, err)
-		}
-		page := string(b)
-
-		// class for a card, className for a bridge - the same per-file
-		// distinction TestTheExportCarriesTheRenamedPlate makes, decided by
-		// the file rather than by a list somebody keeps in step by hand.
-		attr := "class"
-		if strings.HasSuffix(path, ".jsx") {
-			attr = "className"
-		}
+	for _, c := range carriers {
+		path, attr, page := c.path, c.attr, c.page
 
 		sections := strings.Count(page, attr+`="run-again"`)
 		if sections == 0 {
