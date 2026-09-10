@@ -697,6 +697,17 @@ func (e *Engine) processFile(ctx context.Context, cfg Config, deps fileDeps, fil
 		// Asked before anything is read into the container's character: a
 		// read that never finished makes ffprobe describe a file it only
 		// partly saw, and every verdict below would be about that.
+		//
+		// TOR-219: this Inspect call is the read that pins a run's floor to
+		// bridge.Config.RequestTimeout (60s, unconfigurable). It fails this
+		// file the same way whether the swarm has zero peers or a live,
+		// fully-available one throttled too slow to answer this one request
+		// in time - peer count never enters the decision here. The run then
+		// still finishes as RunDone with Complete 0 (this file's own error
+		// travels as a per-file Failed, not a run-scoped one, so nothing
+		// marks the run itself failed). See docs/results/tor-219-wider-than-
+		// a-no-peer-run.md for the measurement and what a fix has to check
+		// against: a no-peer run AND a throttled-but-transferring one.
 		if stall := stallSince(deps.bridge, url, stalls); stall != nil {
 			return 0, false, fmt.Errorf("inspect: %w; ffprobe then reported: %v", stall, err)
 		}

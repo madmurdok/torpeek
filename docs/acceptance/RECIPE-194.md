@@ -475,3 +475,16 @@ port and take the shot after the indicator reads `live`.
   is a long absolute filesystem path. It is truncated with an ellipsis and it
   is harmless, but a script matching rows by name will not find that row by
   the name you gave the payload directory until its metadata arrives.
+
+## Corrections from TOR-243
+
+TOR-219, filed from the "Corrections from TOR-216" section above, described
+only the no-peer case. TOR-233's own `tor233-live2` reproduction two sections
+up already showed a throttled but genuinely transferring row hitting the same
+`done`/`complete: 0`/`partial: true` shape - TOR-243 went looking for why and
+found it: a fixed, unconfigurable 60-second per-request timeout
+(`bridge.Config.RequestTimeout`), unrelated to peer count. Two repro runs at
+`-rate-bps 8000` both ended within a second of 60s + startup overhead, peers
+and seeds reading 1/1 throughout. See
+`docs/results/tor-219-wider-than-a-no-peer-run.md` for the measurement and
+what a fix has to be checked against.
