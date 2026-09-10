@@ -292,6 +292,43 @@
   --warn-glow: 0 0 16px rgba(255, 194, 77, .45);
   --tick-mark: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><path d='M2 6.4 L4.6 9 L10 3.2' fill='none' stroke='%2306090A' stroke-width='2.2' stroke-linecap='square'/></svg>");
 
+  /* THREE MORE FOR THE FILE DETAIL (TOR-230), and they are GROUNDS rather
+     than colours - each one a whole background layer, which is why they are
+     tokens and not three declarations written where they are used. The rule
+     that puts them here is the same one that put the six above here:
+     filelist.css and framepanel.css are outside this block, and
+     TestEveryColourComesFromAToken forbids a colour literal anywhere else.
+
+     --data-grid IS HUD'S "THESE ARE PARAMETERS" GROUND, under the metadata
+     body and nothing else. Two 1px gradients crossed at 28px, in --ok's own
+     rgb at .07 - a wash, not a colour anybody reads: at that alpha over --s1
+     the grid measures under a tenth of a step on the surface ladder, so it
+     is texture rather than a fifth surface. It is spelled as an rgba() and
+     not as a var(--ok) with an alpha because a colour token cannot be given
+     one without color-mix(), and one browser-support question is not worth
+     buying for a wash.
+
+     --data-grid-size travels with it. Split from the image on purpose:
+     background-image and background-size are two properties, so a rule that
+     took the pair as one token would have to write the size as a magic
+     number beside it - and the 28px pitch is the half of this that decides
+     whether the ground reads as a grid or as noise.
+
+     --hatch IS THE GROUND A FRAME CELL SHOWS BEFORE ITS PICTURE ARRIVES, so
+     an empty cell reads as a slot rather than as a hole. It sits BEHIND the
+     <img>, which paints over it the moment the frame decodes, so its two
+     values are deliberately near --s2 (#101C24) rather than a fourth
+     surface: the diagonal has to be visible on an empty cell and invisible
+     as a seam anywhere the picture is transparent. NOT the same object as
+     .reach-strip[data-known="false"]'s hatch, which is a 135deg repeat of
+     --s2/--s1 at a 6px pitch and means something else entirely - "nobody
+     measured this span" rather than "the picture has not arrived". Two
+     hatches saying two things is correct here; one token doing both would
+     be the merge TOR-153 spent a ticket undoing on the strip above. */
+  --data-grid: linear-gradient(rgba(59, 227, 143, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 227, 143, .07) 1px, transparent 1px);
+  --data-grid-size: 28px 28px;
+  --hatch: repeating-linear-gradient(135deg, #0D1A18 0 10px, #0A1413 10px 20px);
+
   /* No webfont, and that is a decision rather than an omission: torpeek is
      one folder that needs no network beyond the torrent, and it also runs
      headless on a seedbox behind somebody's proxy. A typeface fetched from
