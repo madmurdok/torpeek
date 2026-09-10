@@ -1,8 +1,8 @@
 /* THE COMPARE DIALOG (TOR-190).
    Split out of app.css: comparing two runs by flipping between them
-   (TOR-109) - one dialog, one fixed-size stage, two shots swapped by
-   visibility so nothing about the picture's size or position changes when
-   the arm does. */
+   (TOR-109, redrawn as HUD type A by TOR-228) - one dialog, one fixed-size
+   stage, two shots swapped by visibility so nothing about the picture's
+   size or position changes when the arm does. */
 
 /* COMPARING TWO RUNS BY FLIPPING (TOR-109).
    The design survey's finding is the whole of this block: the same frame, in
@@ -20,26 +20,80 @@
    whatever it says. */
 .compare {
   border: none;
-  border-radius: .5rem;
-  padding: 1.6rem 1rem 1rem;
+  /* Hard corners: type A has no radii anywhere, same as .lightbox
+     (TOR-227). The two-corner chamfer below replaces the notch this dialog
+     never had. */
+  border-radius: 0;
+  /* Room for the chamfer to cut into panel ground rather than content -
+     1.6rem 1rem 1rem left the top-left cut eating into the head's own row. */
+  padding: 1.15rem;
   /* Pinned rather than shrink-to-fit: a dialog that sizes to its content is
      a dialog whose content can move the picture. */
   width: min(92vw, 68rem);
   max-width: 92vw;
   max-height: 92vh;
   box-sizing: border-box;
-  background: var(--s1);
+  /* THE DIALOG IS THE GRADIENT LAYER (TOR-228), the same trick .lightbox
+     uses (TOR-227) for the same reason: neither dialog has a spare wrapper
+     for the hairline to sit on, and the no-markup gradient-border trick (two
+     background layers, one clipped to border-box and one to padding-box)
+     loses the hairline on exactly the two corners a chamfer is named after -
+     clip-path clips every background layer alike, so the inner solid would
+     run up to the diagonal. .compare-plate (the one added span, last child
+     below) is the solid layer 2px inside this one instead. */
+  background: var(--edge-gradient);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  /* filter, not box-shadow: box-shadow follows the dialog's BOX, and
+     clip-path has already cut two corners off it. */
+  filter: var(--frame-glow);
+  /* .compare-plate sits at z-index: 0 behind the content below; isolation
+     keeps that stacking contained to this panel. */
+  isolation: isolate;
   color: var(--ink);
 }
 .compare::backdrop { background: var(--scrim-strong); }
 
+/* THE PLATE (TOR-228) - the one added span, <span class="compare-plate">,
+   the LAST child of the dialog. Type A is two nested layers and .compare has
+   no spare inset element the way .lightbox-marks existed to become
+   .lightbox-plate under (TOR-227); inset: 2px is the hairline's own width,
+   and the clip-path is the dialog's own polygon 2px tighter so the hairline
+   keeps an even width around the corner instead of pinching. */
+.compare-plate {
+  position: absolute;
+  inset: 2px;
+  z-index: 0;
+  background-color: var(--plate-ground);
+  background-image: var(--scanlines);
+  clip-path: polygon(var(--cut-in) 0, 100% 0, 100% calc(100% - var(--cut-in)), calc(100% - var(--cut-in)) 100%, 0 100%, 0 var(--cut-in));
+  pointer-events: none;
+}
+
 .compare-head {
+  position: relative;
+  z-index: 1;
   display: flex;
-  gap: .75rem;
+  gap: .7rem;
   align-items: center;
   flex-wrap: wrap;
   margin-bottom: .6rem;
+  /* Clears the top-left chamfer - the cut minus the panel's own padding,
+     the same arithmetic .lightbox-bar's own left margin uses. */
+  margin-left: calc(var(--cut) - 1.15rem + .3rem);
+  /* Room for the close cross, absolutely positioned over this corner - see
+     .lightbox-close's own z-index override below. An earlier draft left
+     this out and the head painted over the cross, burying it under the
+     second set's picker. */
+  padding-right: 2.4rem;
 }
+
+/* THE CLOSE CROSS reuses .lightbox-close from framepanel.css rather than
+   declaring its own (TOR-228 depends on TOR-227 landing first for exactly
+   this reason - alone, this dialog would keep a round-cornered x on a
+   chamfered panel). It needs a z-index of its own here: .compare-plate's
+   stacking context (z-index: 0) plus .compare-head's own z-index: 1 above
+   would otherwise let the head paint over it, the defect noted above. */
+.compare .lightbox-close { z-index: 2; }
 
 /* One arm's chip and its picker. The chip carries the number key that selects
    this arm, and it is what says which arm is on screen. */
@@ -62,28 +116,52 @@
    at the very moment the eye is trying to hold an afterimage. */
 .compare-key {
   flex: 0 0 auto;
-  width: 1.4rem;
-  height: 1.4rem;
+  width: 1.6rem;
+  height: 1.6rem;
   display: grid;
   place-content: center;
-  border-radius: .3rem;
-  background: var(--s3);
+  border-radius: 0;
+  border: 1px solid var(--rule);
+  background: var(--s2);
   color: var(--ink-2);
   font-family: var(--mono);
-  font-size: .74rem;
+  font-size: .7rem;
+  letter-spacing: .06em;
 }
 .compare-arm[data-live="true"] .compare-key {
+  border-color: var(--accent);
   background: var(--accent-dim);
   color: var(--accent);
-  box-shadow: var(--glow);
 }
 
+/* THE SET PICKER, TORPEEK'S FIRST <select> (TOR-228) - HUD had no pattern for
+   one, so this is invented rather than borrowed, and it is the one to copy
+   if a second select ever appears: hard corners, --edge at rest (an
+   interactive control needs a visible edge, and --rule alone measures 1.36
+   against --s1 - well under the 3.0 floor a UI part needs to be
+   distinguishable at all), and the chevron drawn as the kit's own icon - a
+   2px corner rotated 45deg, inlined as two background gradients so
+   appearance: none can take the native arrow away without losing it. */
 .compare-pick {
   flex: 1 1 auto;
   min-width: 0;
-  font: inherit;
-  font-size: .8rem;
+  appearance: none;
+  height: 36px;
+  padding: 0 2rem 0 .6rem;
+  border: 1px solid var(--edge);
+  border-radius: 0;
+  background-color: var(--s2);
+  background-image: linear-gradient(45deg, transparent 45%, var(--accent) 45%, var(--accent) 60%, transparent 60%), linear-gradient(-45deg, transparent 45%, var(--accent) 45%, var(--accent) 60%, transparent 60%);
+  background-size: 6px 6px, 6px 6px;
+  background-position: right 1.05rem center, right .65rem center;
+  background-repeat: no-repeat;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: .74rem;
+  letter-spacing: .04em;
 }
+.compare-pick:hover { border-color: var(--accent); }
+.compare-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* THE STAGE. One rectangle, decided before anything loads, holding both arms
    at once. --compare-aspect is set by app.js from the first arm's own
@@ -91,6 +169,7 @@
    was cropped differently letterboxes inside it rather than resizing it. */
 .compare-stage {
   position: relative;
+  z-index: 1;
   width: 100%;
   aspect-ratio: var(--compare-aspect);
   /* The height ceiling is spent as WIDTH, not as a squashed box: capping
@@ -100,8 +179,17 @@
      above is a number. */
   max-width: calc(68vh * var(--compare-aspect));
   margin: 0 auto;
-  background: var(--s3);
-  border-radius: .25rem;
+  /* AN OPAQUE GROUND (TOR-228), and this rule is load-bearing rather than
+     cosmetic: .compare-plate's scanline wash sits directly behind the
+     stage, and any transparency here would print those lines across the
+     very pixels this component exists to compare. NOTHING may be laid over
+     the stage for the same reason - no wash, no glow on its edge, no tint -
+     a texture here becomes a false compression artefact, and a glow on the
+     stage's own edge changes under the eye at the moment the eye is holding
+     an afterimage from the flip that just happened. */
+  background: var(--plate-ink);
+  border-radius: 0;
+  box-shadow: inset 0 0 0 1px var(--rule);
   overflow: hidden;
   cursor: pointer;
 }
@@ -116,6 +204,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  border-radius: 0;
   object-fit: contain;
   display: block;
   visibility: hidden;
@@ -129,7 +218,8 @@
    there and here, and this is one of the two states the semantic bad colour
    is spent on in this UI. It fills the same rectangle the picture would have,
    so flipping onto a hole holds position exactly as flipping onto a frame
-   does. */
+   does. Only its corners change under type A - the colours are the grid's
+   own idiom and stay exactly what they were. */
 .compare-gap {
   position: absolute;
   inset: 0;
@@ -138,7 +228,7 @@
   box-sizing: border-box;
   background: var(--bad-dim);
   border: 1px dashed var(--bad);
-  border-radius: .25rem;
+  border-radius: 0;
 }
 .compare-stage[data-gap="true"] .compare-gap { display: grid; }
 .compare-gap-code {
@@ -147,7 +237,8 @@
      a fifth of the width: the reason is the entire content of the picture
      when there is no picture, and at stage size .68rem is lost in it. */
   font-size: 1rem;
-  letter-spacing: .02em;
+  letter-spacing: .16em;
+  text-transform: uppercase;
   color: var(--bad);
   text-align: center;
   padding: 0 .8rem;
@@ -157,38 +248,68 @@
 /* Everything below the picture is one line, always: a wrap here would change
    the dialog's height, and a dialog that changes height re-centres. */
 .compare-bar {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: .5rem;
-  margin: .6rem 0 0;
-  height: 1.9rem;
+  gap: .6rem;
+  margin: .8rem 0 0;
+  /* 36px, this row's own controls' height (TOR-228) - the previous 1.9rem
+     predates type A's taller controls and would clip them under this rule's
+     own overflow: hidden below. */
+  height: 2.25rem;
   white-space: nowrap;
   overflow: hidden;
 }
 
+/* Every control here is 36px, the kit's SMALL size: 44 is its minimum HIT
+   TARGET, and these four sit in a row that must not grow taller, since a
+   taller bar is a taller dialog and a dialog that changes height re-centres.
+   The row is the tighter constraint and it wins. */
 .compare-step, .compare-flip {
   flex: 0 0 auto;
-  padding: .15rem .6rem;
-  border: 1px solid var(--rule);
-  border-radius: .35rem;
+  height: 36px;
+  padding: 0 .8rem;
+  border: 1px solid var(--edge);
+  border-radius: 0;
   background: var(--s2);
   color: var(--ink);
-  font: inherit;
-  font-size: .8rem;
-  line-height: 1.4;
+  font-family: var(--mono);
+  font-size: .7rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
   cursor: pointer;
 }
-.compare-step { font-family: var(--mono); }
-.compare-step:hover, .compare-flip:hover { background: var(--hover); }
+.compare-step:hover, .compare-flip:hover {
+  background: var(--s3);
+  border-color: var(--highlight);
+  color: var(--highlight);
+}
 .compare-step:focus-visible, .compare-flip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.compare-step:disabled, .compare-flip:disabled { opacity: .4; cursor: default; }
+.compare-step:disabled, .compare-flip:disabled {
+  opacity: .4;
+  cursor: default;
+  border-color: var(--rule);
+  color: var(--ink-3);
+}
+/* Flip carries the chamfer, not the accent fill however much the kit's
+   primary wants to be one: the accent marks which arm is live, in exactly
+   two places (the key chip above and the live timecode below), and a third
+   accent object here would dilute the one signal that has to stay
+   unambiguous. It is the control that does the thing the panel is for, so it
+   gets the panel's own type A cut instead. */
+.compare-flip {
+  padding: 0 1.2rem;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
 
 .compare-place {
   flex: 0 0 auto;
   min-width: 4.5rem;
   text-align: center;
   font-family: var(--mono);
-  font-size: .78rem;
+  font-size: .72rem;
+  letter-spacing: .14em;
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
 }
@@ -202,19 +323,30 @@
   overflow: hidden;
   text-overflow: ellipsis;
   font-family: var(--mono);
-  font-size: .76rem;
+  font-size: .72rem;
+  letter-spacing: .1em;
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
 }
+/* Unchanged on purpose: the live arm's timecode is the accent's second and
+   last home in this component. */
 .compare-times .compare-live { color: var(--accent); }
 
+/* THE FIXED HEIGHT STAYS (TOR-228). A sentence that grows cannot change the
+   dialog's height, since a dialog that changes height re-centres and slides
+   the picture out from under the eye on a flip - the patch restyles the type
+   inside these two lines and touches neither the height nor the nowrap. */
 .compare-note, .compare-keys {
+  position: relative;
+  z-index: 1;
   margin: .35rem 0 0;
   height: 1.2rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: .76rem;
+  font-family: var(--mono);
+  font-size: .68rem;
+  letter-spacing: .1em;
   color: var(--ink-2);
 }
 /* No opacity here on top of the .compare-note/.compare-keys rule's own
@@ -224,4 +356,3 @@
    shape that ticket warned about: the token alone read fine, the two
    together read dimmer than either. --ink-2's own margin does not need
    the help. */
-.compare-keys { font-family: var(--mono); font-size: .72rem; }

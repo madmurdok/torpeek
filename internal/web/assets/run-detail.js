@@ -10,10 +10,12 @@
 // falls, which is the line this element sits on the far side of.
 //
 // WHAT IT IS: everything a torrent's expanded row says about THE RUN. The
-// header (badge, name, Save .torrent, Cancel), the error line, the confirmed
-// name under it, sending the .torrent to a watch directory (TOR-73, TOR-169),
-// and the top-up/retry offer with the price the server computed (TOR-152).
-// One instance per torrent, mounted in the cell the table hands out.
+// header (badge, name, Save .torrent, Send to my client, Cancel), the error
+// line, the note a send leaves, the confirmed name under it as the file list's
+// caption (TOR-73, TOR-169, TOR-232), and - last in the pane, behind a
+// disclosure of its own - the top-up/retry offer with the price the server
+// computed, as a ledger (TOR-152, TOR-232). One instance per torrent, mounted
+// in the cell the table hands out.
 //
 // ---------------------------------------------------------------------------
 // THE MARKUP IS A TEMPLATE HERE, NOT DECLARATIVE IN index.html, and that is
@@ -84,6 +86,13 @@ import {
 // createElement("file-list") below, since a module's imports evaluate before
 // its own body does.
 import "./file-list.js";
+// The page's disclosure, and this element's fourth use of it (TOR-232). The
+// run's own ledger sits behind one, and it is the SAME class the torrent's
+// line, a video file's block and its Metadata header apply through - which is
+// what TOR-222 rebuilt it as a wrapper for. It writes aria-expanded, the
+// region's `hidden` and the chevron in one place; the open state stays out
+// here, on the record, exactly as it does at the other three.
+import { Accordion } from "./accordion.js";
 
 // THE SIX SERVICES THE PAGE INJECTS, in the shape events.js's setView,
 // compare-dialog.js's and run-table.js's setServices already use, and for the
@@ -138,7 +147,10 @@ const DETAIL =
   '<header class="run-detail-header">' +
     '<span class="run-badge"></span>' +
     '<h2 class="run-detail-title"></h2>' +
-    // The run's own .torrent, offered once the run has announced one
+    // THE PINNED GROUP: Save .torrent, Send to my client, Cancel, in that
+    // order and no other.
+    //
+    // The run's own .torrent is offered once the run has announced one
     // (TOR-73), pinned level with the name together with Cancel (TOR-169).
     // It used to sit two blocks down, under the summary, on the strength
     // of being a property of the torrent rather than of any one video
@@ -146,18 +158,51 @@ const DETAIL =
     // plainly on the torrent's own header than under its summary, so that
     // reasoning is what moved it here rather than what it argued against.
     // Cancel already lived in this header; .run-detail-header-actions
-    // (detail.css) is where the two now sit in a fixed order so neither
-    // moves when the other appears or disappears - see that rule's own
-    // comment for why a top-up can put both on screen at once.
+    // (detail.css) is where they sit in a fixed order so none moves when
+    // another appears or disappears - see that rule's own comment for why
+    // a top-up can put Save and Cancel on screen at once.
+    //
+    // SEND JOINED THEM IN TOR-232, moved up out of .torrent-actions below:
+    // it and Save are the two things you can do WITH the .torrent, and they
+    // are adjacent here. It is HIDDEN WITH display: none rather than
+    // reserved with visibility - and the difference from Cancel right
+    // beside it is exactly what makes that safe. Cancel toggles at RUNTIME
+    // (a run stops being cancellable while you are looking at it), so its
+    // box is kept and nothing slides sideways under the cursor; a missing
+    // watch directory is fixed for the life of the page, so this group
+    // reflows once, before anybody has looked at it, and never again.
+    // Reserving a permanent gap for a button that can never appear would be
+    // the worse of the two.
+    //
+    // CANCEL STAYS LAST, which is not a detail: it is flush against the
+    // header's own right edge, and the group is `position: sticky` there,
+    // so putting anything after it would move the one control whose
+    // position TOR-169 fixed. (The accepted patch's own card drew the group
+    // the other way round, Cancel first - that contradicts its own
+    // sentence, "Cancel keeps the position it had", and TOR-169's landed
+    // reasoning with it, so the order below is the one the readme argues
+    // for rather than the one its mock happened to show.)
     '<span class="run-detail-header-actions">' +
       '<a class="torrent-save" download ' +
         'title="The info dictionary is the one the swarm sent, so this file\'s infohash is the torrent\'s. ' +
         'The wrapper around it is generated: the creation date is when the file was written, and the comment ' +
         'and created-by name the BitTorrent library, not whoever published the torrent.">Save .torrent</a>' +
+      '<button type="button" class="torrent-send" hidden>Send to my client</button>' +
       '<button class="run-detail-cancel" type="button" data-idle>Cancel</button>' +
     '</span>' +
   "</header>" +
   '<p class="run-detail-error" hidden></p>' +
+  // What is left of .torrent-actions once Send moved up into the header
+  // (TOR-232): the note reporting what a send did, alone. It is a status
+  // sentence rather than a control, and it is the only confirmation there
+  // can be - nothing here can watch a torrent client pick a file up. It is
+  // written by sendTorrent() and by nothing else, so it is empty on every
+  // row nobody has pressed Send on, and detail.css takes it off screen
+  // while it is (`:empty`) rather than the element being deleted: an empty
+  // line costs its margins, a deleted one costs Send its whole feedback.
+  '<p class="torrent-actions" hidden>' +
+    '<span class="torrent-note"></span>' +
+  '</p>' +
   // The torrent's own confirmed name, filled in and unhidden by
   // metadata_ready/needs_action (events.js). TOR-178: it used to also state
   // how many of the torrent's video files this run had picked ("N of M ...
@@ -165,20 +210,16 @@ const DETAIL =
   // alone now. The torrent's own file count (M) did not go with it; see
   // the "Torrent files" spec renderFileMeta adds to each file's own
   // Metadata disclosure (file-detail.js).
+  //
+  // AND SINCE TOR-232 IT IS THE FILE LIST'S CAPTION. What it says - the
+  // release title, and for a parked row what the torrent holds - is a
+  // heading for the list of those files and nothing else, so it sits
+  // immediately above them and detail.css sets it as one. build() inserts
+  // the <file-list> directly after this paragraph; the two are one block.
   '<p class="torrent-summary" hidden></p>' +
-  // What Save .torrent (now in the header above) left behind: sending the
-  // same file to a watch directory on this host, and the note reporting
-  // what a send did (TOR-73). This half stays here rather than following
-  // Save up into the header (TOR-169) for two reasons - it is a
-  // secondary, less-used action (most deployments have no watch
-  // directory, state.watch, to send to at all), and torrent-note carries
-  // a sentence ("sent to /path/to/watch", or an error), which reads fine
-  // as a line of prose under the summary and would only compete with the
-  // name for room in the header.
-  '<p class="torrent-actions" hidden>' +
-    '<button type="button" class="torrent-send" hidden>Send to my client</button>' +
-    '<span class="torrent-note"></span>' +
-  '</p>' +
+  // <file-list> goes HERE, inserted by build() below - see its own comment
+  // for why the element is created rather than written into this string.
+  //
   // RUNNING THIS ROW AGAIN (TOR-152), in the detail rather than in the
   // row's own actions cell. Two reasons, and the first is the honest one:
   // .run-cell-actions is 3.8rem wide and nowrap, sized for ✕ and the two
@@ -189,20 +230,49 @@ const DETAIL =
   // below), and where there is room for the sentence that must be read
   // before the button is pressed.
   //
-  // It sits above the picker and the files for the same reason
-  // .torrent-actions does: it is about the RUN, not about any one video
-  // file in it. Since TOR-195 that is structural rather than a matter of
-  // order: the files are in a nested <file-list>, and this offer is
-  // outside it - which is what the acceptance criterion asks to be
-  // checkable rather than eyeballed.
+  // IT IS THE LAST BLOCK IN THE PANE SINCE TOR-232, under the files rather
+  // than above them. It is still about the RUN rather than about any one
+  // video file - which since TOR-195 is structural rather than a matter of
+  // order, because the files are in a nested <file-list> and this offer is
+  // outside it - but the files are what the row is mostly read for, and an
+  // offer about the whole run reads better after them than before.
+  //
+  // THE REORDER IS IN THIS MARKUP, not in `order` in detail.css. The
+  // accepted patch offers the CSS route and it works for the eye alone: DOM
+  // order would still put Top up before the files it is about, so a
+  // keyboard would reach the offer first and the two orders would disagree.
+  //
+  // AND THE BLOCK IS A DISCLOSURE. A settled run's ledger is four figures,
+  // a caveat and a note, which is a lot of standing text on a row that is
+  // finished - so it collapses, and .run-again-teaser is what makes that
+  // honest: the toggle itself carries what pressing the button would spend.
+  // Without it a settled run's only action would be hidden behind a row
+  // that does not say it is there. The disclosure itself is the shared
+  // Accordion, built in build() below.
   '<section class="run-again" hidden>' +
-    '<p class="run-again-line"></p>' +
-    '<p class="run-again-foot">' +
-      '<button type="button" class="run-again-go" hidden>Top up</button>' +
-      '<button type="button" class="run-again-retry" hidden>Retry</button>' +
-      '<span class="run-again-cost"></span>' +
-    '</p>' +
-    '<p class="run-again-note"></p>' +
+    '<h3 class="run-again-title">' +
+      '<button type="button" class="run-again-toggle" aria-expanded="false">' +
+        // The chevron's own box. The class that DRAWS it (.disclosure-mark,
+        // base.css - the one rule all four of the page's disclosures share)
+        // is put on by the Accordion at construction, so it is not written
+        // here; this span exists because the mark must be a child of the
+        // toggle rather than the toggle itself, or base.css's .7em box
+        // would fight this button's own full-width flex row.
+        '<span class="run-again-mark" aria-hidden="true"></span>' +
+        '<span class="run-again-label">The run</span>' +
+        '<span class="run-again-teaser"></span>' +
+      '</button>' +
+    '</h3>' +
+    '<div class="run-again-body" hidden>' +
+      '<p class="run-again-line"></p>' +
+      '<p class="run-again-cost"></p>' +
+      '<dl class="run-ledger"></dl>' +
+      '<p class="run-again-note"></p>' +
+      '<p class="run-again-foot">' +
+        '<button type="button" class="run-again-go" hidden>Top up</button>' +
+        '<button type="button" class="run-again-retry" hidden>Retry</button>' +
+      '</p>' +
+    '</div>' +
   '</section>';
 
 // ---------------------------------------------------------------------------
@@ -287,6 +357,12 @@ class RunDetail extends HTMLElement {
     this.torrentSend = this.querySelector(".torrent-send");
     this.torrentNote = this.querySelector(".torrent-note");
     this.againEl = this.querySelector(".run-again");
+    this.againTitle = this.querySelector(".run-again-title");
+    this.againToggle = this.querySelector(".run-again-toggle");
+    this.againMark = this.querySelector(".run-again-mark");
+    this.againTeaser = this.querySelector(".run-again-teaser");
+    this.againBody = this.querySelector(".run-again-body");
+    this.againLedger = this.querySelector(".run-ledger");
     this.againLine = this.querySelector(".run-again-line");
     this.againGo = this.querySelector(".run-again-go");
     this.againRetry = this.querySelector(".run-again-retry");
@@ -311,6 +387,12 @@ class RunDetail extends HTMLElement {
       torrentSend: this.torrentSend,
       torrentNote: this.torrentNote,
       againEl: this.againEl,
+      againTitle: this.againTitle,
+      againToggle: this.againToggle,
+      againMark: this.againMark,
+      againTeaser: this.againTeaser,
+      againBody: this.againBody,
+      againLedger: this.againLedger,
       againLine: this.againLine,
       againGo: this.againGo,
       againRetry: this.againRetry,
@@ -325,25 +407,59 @@ class RunDetail extends HTMLElement {
     // list is on screen in every state that knows a file list, not only for
     // a torrent parked waiting to be picked from.
     //
-    // AND SINCE TOR-182 IT IS THE LAST BLOCK IN THIS PANE, because each
-    // file's own detail - its metadata, its progress, its frames and its
-    // buttons - hangs off that file's own row inside this list rather than in
-    // a `<section class="files">` below it. There is nothing left to put after
-    // the list, so the detail's structure is: what the run is (header,
-    // summary, top-up), then what the torrent holds, and inside that, one file
-    // at a time. Since TOR-195 those are three elements rather than three
-    // stretches of one file, and this append is the second of the three
-    // boundaries: everything above is about the run, everything inside the
-    // list is about the files, and this element never learns what went in.
+    // SINCE TOR-182 EACH FILE'S OWN DETAIL - its metadata, its progress, its
+    // frames and its buttons - hangs off that file's own row inside this list
+    // rather than in a `<section class="files">` below it, so there is nothing
+    // to put between the list and the next block. Since TOR-195 the three are
+    // elements rather than three stretches of one file, and this insertion is
+    // the second of the three boundaries: everything outside is about the run,
+    // everything inside the list is about the files, and this element never
+    // learns what went in.
     //
-    // Built before it is appended rather than left to its own
+    // INSERTED BEFORE .run-again RATHER THAN APPENDED (TOR-232). It used to be
+    // the last block in the pane; the run's own offer is now, under the files
+    // instead of above them. Doing it here rather than with `order` in
+    // detail.css is the whole point: `order` moves what the eye sees and
+    // leaves DOM order alone, so a keyboard would still reach Top up before
+    // the files it is about. .run-again is the one block that follows, so the
+    // insertion point is named rather than counted.
+    //
+    // Built before it is inserted rather than left to its own
     // connectedCallback: createElement constructs it synchronously, but
     // connectedCallback is a reaction, and its own build has to have happened
     // before anything reaches its methods. build() is idempotent, so calling
     // it here and again on connect costs one field test.
     this.files = document.createElement("file-list");
     this.files.build();
-    this.detailEl.append(this.files);
+    this.detailEl.insertBefore(this.files, this.againEl);
+
+    // THE RUN'S LEDGER, BEHIND THE PAGE'S OWN DISCLOSURE (TOR-232), and this
+    // is the shared Accordion's first use outside the three it was built from
+    // - which is the claim TOR-222 made when it turned the component into a
+    // wrapper over a box the caller provides. Nothing here had to be arranged
+    // for it: <section class="run-again"> is the box, the <h3> is the header
+    // the control lives in, and the body is the header's sibling inside it,
+    // which is the shape the constructor CHECKS rather than trusts.
+    //
+    // LEVEL 2, which is the depth this sits at - one in from the run, the same
+    // as a video file's block - and levels are depths rather than component
+    // names: what a level decides is how loudly the open state is dressed, and
+    // at this depth the answer is "not at all". Level 2's own name in that
+    // table is still "file", after the first thing that sat at this depth; it
+    // is not a claim that nothing else may.
+    //
+    // The mark is the span rather than the button, unlike level 2's other
+    // caller: .picker-open IS a triangle-sized button, while this toggle is a
+    // full-width row with a label and a figure in it, so the .7em box belongs
+    // to a child of it.
+    this.againAccordion = new Accordion({
+      level: 2,
+      container: this.againEl,
+      summary: this.againTitle,
+      toggle: this.againToggle,
+      region: this.againBody,
+      mark: this.againMark,
+    });
 
     // Every listener is an arrow function, deliberately: a `function`
     // declaration used as a listener is given the LISTENING ELEMENT as its
@@ -356,6 +472,13 @@ class RunDetail extends HTMLElement {
     // the entry that names it can, and a handler that reads the field at click
     // time does not care which came first.
     this.detailCancel.addEventListener("click", () => cancelRun(this.entry.id));
+    // The disclosure's own listener sits on the toggle, the way the Metadata
+    // block's does one level in: this control opens a region that is its
+    // SIBLING, so there is no click inside the region that could reach it, and
+    // none of the exceptions the run and file levels need applies here.
+    this.againToggle.addEventListener("click", () => {
+      this.setAgainExpanded(!this.entry.againExpanded);
+    });
     this.torrentSend.addEventListener("click", () => this.sendTorrent());
     this.againGo.addEventListener("click", () => this.topUpRun());
     this.againRetry.addEventListener("click", () => this.retryRun());
@@ -557,11 +680,30 @@ class RunDetail extends HTMLElement {
       const short = t.files.filter((f) => f.captured < f.planned).length;
       const asked = t.count * t.files.length;
       const stopped = LIMIT_LEVER[t.limit];
-      this.againLine.textContent =
-        t.captured + " of " + asked + " frames (" + t.count + " × " + t.files.length +
-        " file(s)) — " + t.remaining + " point(s) still missing across " + short + " file(s)" +
-        (stopped ? ", " + stopped +
-          (t.limit === "traffic" && t.ceiling_bytes ? " of " + bytesLabel(t.ceiling_bytes) : "") : "");
+      // THE ARITHMETIC IS THE LEDGER'S SINCE TOR-232, and the prose line goes
+      // quiet for a top-up. These four figures used to be one sentence, and
+      // the accepted design's own card kept both - the sentence AND the rows
+      // saying the same four things - which is this page's most-corrected
+      // defect (TOR-178 removed a line for exactly this reason). The ledger is
+      // the better of the two: labels left, figures right, tabular, so they
+      // can be read against each other rather than parsed out of a paragraph.
+      this.againLine.textContent = "";
+      // TOR-50's trap is stated by the second row rather than left implied: -n
+      // is frames PER VIDEO FILE, so the ceiling a person meets is the
+      // per-file figure times the files selected.
+      this.renderLedger([
+        ["Frames taken", String(t.captured)],
+        ["Ceiling asked", t.count + " × " + t.files.length + " file(s) = " + asked],
+        ["Still missing", t.remaining + " point(s) across " + short + " file(s)"],
+        // ABSENT IS NOT ZERO, at the one row where it bites: a set nothing
+        // stopped has NO answer here, and renderLedger drops the row rather
+        // than drawing a label beside a blank. The three rows above always
+        // have one, including a real reading of 0.
+        ["Stopped by", stopped
+          ? stopped + (t.limit === "traffic" && t.ceiling_bytes
+              ? " · " + bytesLabel(t.ceiling_bytes) : "")
+          : ""],
+      ]);
       // The figure, in the accent each file row's own cost line wears, because
       // it is the same promise: this is what pressing the button spends.
       this.againCost.textContent = t.raise_helps
@@ -572,6 +714,18 @@ class RunDetail extends HTMLElement {
       this.againCost.title = t.files
         .map((f) => f.path + ": " + f.captured + "/" + f.planned)
         .join("\n");
+      // THE TEASER, and it is what earns this block the right to be collapsed
+      // at all: everything above is behind a toggle now, so the toggle has to
+      // say what pressing the button would spend.
+      //
+      // ZERO IS READ AS THE TOKEN'S OWN DOC DEFINES IT (runs.go's OfferBytes):
+      // "ZERO MEANS THE ORDINARY CEILING rather than nothing". So the figure
+      // is shown only when there IS one, and a zero says what a zero means
+      // instead of rendering as "top up 0 B" - a promise of nothing, on the
+      // one control that spends somebody's allowance.
+      this.againTeaser.textContent = t.raise_helps && t.offer_bytes
+        ? "top up " + bytesLabel(t.offer_bytes)
+        : "top up at the ordinary ceiling";
       // Said rather than left to be discovered. Pieces are discarded after
       // every run (REQUIREMENTS.md 2.9), so this is not a download resuming
       // where it stopped: the frames come back for free off disk, and the
@@ -587,11 +741,25 @@ class RunDetail extends HTMLElement {
       return;
     }
 
+    // NOTHING TO TOP UP, in every one of the ways there are - and this is the
+    // half the teaser has to get right, because a toggle promising a figure
+    // over an empty body is a worse interface than the block it replaced.
+    // There is no arithmetic and no ceiling to state on any of these paths, so
+    // both the ledger and the cost line are emptied rather than left holding
+    // the last row's answer.
+    this.renderLedger([]);
+    this.againCost.textContent = "";
+    this.againCost.title = "";
+
     if (showRefusal) {
       this.againLine.textContent = t.refused;
-      this.againCost.textContent = "";
-      this.againCost.title = "";
       this.againNote.textContent = "";
+      // Retry can be on offer alongside a refusal (a cancelled run whose
+      // record is stale), so the teaser names it when it is there rather than
+      // saying only what is NOT.
+      this.againTeaser.textContent = canRetry
+        ? "retry · nothing to top up"
+        : "nothing to top up";
       return;
     }
 
@@ -601,10 +769,61 @@ class RunDetail extends HTMLElement {
             "same thing again: the same source, the same files, the same ceiling."
         : "This run was cancelled — retry asks for the same thing again: the same source, " +
             "the same files, the same ceiling.";
-      this.againCost.textContent = "";
-      this.againCost.title = "";
       this.againNote.textContent = "";
+      this.againTeaser.textContent = "retry · nothing to top up";
+      return;
     }
+
+    // And the row that offers neither. The section itself is hidden above; the
+    // teaser is cleared with the rest so a row that later opens onto one of
+    // the branches above cannot inherit a figure from this one.
+    this.againLine.textContent = "";
+    this.againNote.textContent = "";
+    this.againTeaser.textContent = "";
+  }
+
+  // renderLedger draws the <dl> of figures, one <dt>/<dd> pair per row that
+  // HAS a reading.
+  //
+  // A pair whose value is the empty string is not drawn at all, rather than
+  // drawn empty, and that is this project's absent-is-not-zero rule rather
+  // than tidiness: a label beside a blank reads as a reading that came back
+  // with nothing in it, which is a different fact from there being no such
+  // reading to take. A genuine 0 arrives here as the string "0" and is drawn.
+  //
+  // Rebuilt rather than patched, because the set of rows is not fixed - which
+  // rows a row HAS is what changes between two answers - and because a <dl>
+  // of four pairs is cheaper to write than to diff.
+  renderLedger(rows) {
+    const out = [];
+    for (const [label, value] of rows) {
+      if (!value) continue;
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      dd.textContent = value;
+      out.push(dt, dd);
+    }
+    this.againLedger.replaceChildren(...out);
+  }
+
+  // setAgainExpanded is the ONE function that may change whether the run's
+  // ledger is on screen - the same discipline setRunExpanded, setFileExpanded
+  // and setMetaExpanded keep at the other three depths, and for the same
+  // reason: no event arriving for this run may open or close it, so a person's
+  // click cannot be undone from under them by a frame landing.
+  //
+  // THE STATE GOES ON THE RECORD, not into the Accordion, and here that is not
+  // a style preference either. This element's DOM is MOVED on every redraw -
+  // run-table.js's syncRow ends in a re-sort, and reorderRuns relocates both of
+  // a run's rows with append(), which for a node already in the table is a
+  // remove followed by an insert. Anything the component remembered would
+  // still be there afterwards, so the move alone does not prove it; what does
+  // is that entry.againExpanded is where the answer comes from, and the
+  // component is told it.
+  setAgainExpanded(expanded) {
+    this.entry.againExpanded = expanded;
+    this.againAccordion.apply(expanded);
   }
 
   // topUpRun asks for the gaps in this row's own result set to be filled.

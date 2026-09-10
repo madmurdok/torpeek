@@ -3,6 +3,7 @@ package web
 import (
 	"fmt"
 	"math"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -135,7 +136,6 @@ func TestTheStylesheetIsWellFormed(t *testing.T) {
 //     absence would silently remove a
 //     control rather than a decoration
 //   - .thumb-pending, .thumb-failed        the thumbnail cell states (TOR-110)
-//   - .run-detail::before                  the detail panel's corner brackets
 //   - .lightbox-view                        the full-size panel's clipped
 //     window (TOR-172), added here because
 //     it is the one selector in that block
@@ -145,11 +145,20 @@ func TestTheStylesheetIsWellFormed(t *testing.T) {
 //     decide the fit, so losing it loses
 //     both halves at once
 //
-// This is a presence check, not a rule-by-rule one: .thumb-pending,
-// .thumb-failed and .run-detail::before each appear in more than one
-// selector list in app.css, so this only notices if every one of a class's
-// occurrences is gone, not a single swallowed rule that leaves the name
-// intact elsewhere. .intake, .run-progress, .run-progress-seg and
+// .run-detail::before WAS ON THIS LIST AND CAME OFF WITH THE RULE (TOR-232).
+// The detail's two corner brackets are gone - HUD direction B2 takes them off
+// because the top-left one sat a few pixels from the detail cell's accent rail
+// and at any weight that got it off the accent the two read as one bent shape
+// rather than as a corner and an edge (detail.css carries the full reasoning).
+// A name left on this list after its rule is deliberately deleted fails on the
+// decision rather than on a mistake, which is the worst way to find out about
+// one; TestTheDetailHasNoCornerBracketsLeft (rundetailb2_test.go) is what
+// guards the removal from the other side, so re-adding the rule is caught too.
+//
+// This is a presence check, not a rule-by-rule one: .thumb-pending and
+// .thumb-failed each appear in more than one selector list in app.css, so for
+// those this only notices if every one of a class's occurrences is gone, not a
+// single swallowed rule that leaves the name intact elsewhere. .intake, .run-progress, .run-progress-seg and
 // .reach-block each occur exactly once, so for those the check is exact -
 // which is why .intake, extending the comment already sitting right above it
 // over the whole rule, is the shape used below to verify this test can fail
@@ -168,7 +177,6 @@ func TestTheLoadBearingSelectorsSurvive(t *testing.T) {
 		".run-again",
 		".thumb-pending",
 		".thumb-failed",
-		".run-detail::before",
 		".lightbox-view",
 	} {
 		if !hasSelector(live, sel) {
@@ -494,103 +502,110 @@ func rgbaOverWhite(t *testing.T, root map[string]string, name string) string {
 	return out
 }
 
-// TestLightboxChromeIsHudWithAccentBracketsChipAndHint is TOR-176's palette
-// decision, made checkable, replacing TOR-172's original (TestLightbox
-// ChromeIsHudAndKeepsTheAccentForTheZoomState, before this ticket): the owner
-// looked at the shipped panel next to the HUD reference they gave and said it
-// was "вообще не похож на референс" - not restrained, wrong. Three
-// treatments were built side by side on a real frame with the live tokens;
-// VARIANT B, WITH VARIANT A'S HINT COLOUR, is what this test guards.
+// TestLightboxChromeIsHudTypeAWithTheGradientEdgeAndThePlate is TOR-227's
+// replacement for TOR-176's own guard (TestLightboxChromeIsHudWith
+// AccentBracketsChipAndHint, before this ticket): the three loud corner
+// brackets and the chamfer stroke that test held to var(--accent) are gone
+// outright, not recoloured - type A's edge IS the frame, so a bracket drawn
+// over the gradient hairline would read as a second frame around the first.
 //
-// The accent moves from one place (the zoom state alone) to three: the three
-// corner brackets, now permanently loud (34px at 2px, glowing) rather than
-// gated on the zoom state; the state pill, unchanged from TOR-172; and the
-// key-hint line, which is variant A's own contribution and the owner's
-// specific request. The chamfer stroke, the FRAME label tab and the tick run
-// are deliberately left off that list - the panel does not become
-// accent-coloured throughout.
-func TestLightboxChromeIsHudWithAccentBracketsChipAndHint(t *testing.T) {
+// What replaces them: the dialog itself carrying the gradient hairline as
+// its own background, clipped to a two-corner chamfer; .lightbox-plate (the
+// renamed .lightbox-marks) as the solid panel 2px inside it; the label tab
+// and the key-hint line both moved onto --accent/--ink-2 against the plate's
+// own dark ground rather than --s1; and the zoom-state chip's fill swapping
+// from --ink-2 text to --plate-ink, the reference's filled-label-with-
+// dark-text motif, still the only chrome keyed on data-zoom.
+func TestLightboxChromeIsHudTypeAWithTheGradientEdgeAndThePlate(t *testing.T) {
 	css := stylesheet(t)
+	live := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(css, "")
 
 	panel := block(t, css, ".lightbox {")
 	if v, ok := panel["border-radius"]; !ok || v != "0" {
 		t.Errorf(".lightbox border-radius is %q (present: %v) - the reference sheet has no radii "+
-			"anywhere, and this panel used to be border-radius: .5rem", v, ok)
+			"anywhere", v, ok)
 	}
-	if v, ok := panel["clip-path"]; !ok || !strings.Contains(v, "polygon(") {
-		t.Errorf(".lightbox clip-path is %q (present: %v) - the notched corner is one of the "+
-			"motifs the acceptance criteria names, and a polygon() is what cuts it", v, ok)
+	if v, ok := panel["clip-path"]; !ok || !strings.Contains(v, "polygon(") || !strings.Contains(v, "var(--cut)") {
+		t.Errorf(".lightbox clip-path is %q (present: %v) - type A's own two-corner chamfer, "+
+			"cut from var(--cut)", v, ok)
+	}
+	if v, ok := panel["background"]; !ok || !strings.Contains(v, "var(--edge-gradient)") {
+		t.Errorf(".lightbox background is %q (present: %v), want var(--edge-gradient) - the "+
+			"dialog IS the gradient layer now, since <dialog> has no spare wrapper for one", v, ok)
+	}
+	if v, ok := panel["filter"]; !ok || !strings.Contains(v, "var(--frame-glow)") {
+		t.Errorf(".lightbox filter is %q (present: %v), want var(--frame-glow) - a drop-shadow, "+
+			"not box-shadow, because clip-path clips a box-shadow away", v, ok)
+	}
+	if v, ok := panel["isolation"]; !ok || v != "isolate" {
+		t.Errorf(".lightbox isolation is %q (present: %v), want isolate - .lightbox-plate's own "+
+			"z-index: 0 has to stay contained to this panel", v, ok)
 	}
 
-	// The three brackets: loud now, not restrained. 34px at 2px, in --accent,
-	// with a permanent stroke glow - unconditional, no longer keyed on the
-	// zoom state the way TOR-172 had it.
-	dims := block(t, css, ".lightbox::before, .lightbox::after, .lightbox-marks::before {")
+	// The brackets are GONE, not merely recoloured - a leftover ::before or
+	// ::after here would draw a second frame over the gradient hairline.
+	for _, sel := range []string{"\n.lightbox::before {", "\n.lightbox::after {"} {
+		if strings.Contains(live, strings.TrimSpace(sel)) {
+			t.Errorf("app.css still declares %s - type A's edge is the frame, and TOR-227 "+
+				"removes the bracket pseudo-elements rather than recolouring them", strings.TrimSpace(sel))
+		}
+	}
+
+	// THE PLATE: the solid panel, 2px inside the hairline, behind everything
+	// else (see .lightbox's own isolation above).
+	plate := block(t, css, ".lightbox-plate {")
+	if v := plate["inset"]; v != "2px" {
+		t.Errorf(".lightbox-plate inset is %q, want 2px - the hairline's own width", v)
+	}
+	if v := plate["background-color"]; !strings.Contains(v, "var(--plate-ground)") {
+		t.Errorf(".lightbox-plate background-color is %q, want var(--plate-ground)", v)
+	}
+	if v := plate["background-image"]; !strings.Contains(v, "var(--scanlines)") {
+		t.Errorf(".lightbox-plate background-image is %q, want var(--scanlines)", v)
+	}
+	if v, ok := plate["clip-path"]; !ok || !strings.Contains(v, "var(--cut-in)") {
+		t.Errorf(".lightbox-plate clip-path is %q (present: %v), want the tighter var(--cut-in) "+
+			"polygon, so the hairline keeps an even width around the corner", v, ok)
+	}
+	if v := plate["pointer-events"]; v != "none" {
+		t.Errorf(".lightbox-plate pointer-events is %q, want none - it sits over nothing that "+
+			"should ever receive a click", v)
+	}
+
+	// THE LABEL TAB: bare now, no border or background of its own (that read
+	// as a second frame inside the gradient hairline), and on --accent
+	// instead of --ink-2.
+	tab := block(t, css, ".lightbox-tab {")
+	if v := tab["color"]; v != "var(--accent)" {
+		t.Errorf(".lightbox-tab color is %q, want var(--accent)", v)
+	}
+	if v := tab["background"]; v != "none" {
+		t.Errorf(".lightbox-tab background is %q, want none - TOR-172's own bordered strip is "+
+			"gone, same reasoning as the brackets", v)
+	}
+	if v := tab["border"]; v != "0" {
+		t.Errorf(".lightbox-tab border is %q, want 0", v)
+	}
+
+	// THE CHEVRON becomes a DOT: HUD's own "this panel is current" signal,
+	// not TOR-172's marker glyph.
+	chev := block(t, css, ".lightbox-chev {")
 	for _, dim := range []string{"width", "height"} {
-		if v := dims[dim]; v != "34px" {
-			t.Errorf(".lightbox::before/::after/.lightbox-marks::before %s is %q, want 34px - "+
-				"variant B's brackets are a quarter of the panel's own edge, not TOR-172's "+
-				"restrained 12px", dim, v)
+		if v := chev[dim]; v != "6px" {
+			t.Errorf(".lightbox-chev %s is %q, want 6px", dim, v)
 		}
 	}
-	for _, rawSel := range []string{
-		"\n.lightbox::before {",
-		"\n.lightbox::after {",
-		"\n.lightbox-marks::before {",
-	} {
-		sel := strings.TrimSpace(rawSel)
-		b := block(t, css, rawSel)
-		sawAccent := false
-		for prop, val := range b {
-			if !strings.Contains(prop, "border") {
-				continue
-			}
-			if strings.Contains(val, "var(--edge)") {
-				t.Errorf("%s %s is %q - TOR-176 moves the brackets off --edge onto --accent; "+
-					"the resting chrome is loud now, not the restrained TOR-172 original", sel, prop, val)
-			}
-			if strings.Contains(val, "var(--accent)") {
-				sawAccent = true
-			}
-			if !strings.HasPrefix(val, "2px") {
-				t.Errorf("%s %s is %q, want a 2px border - variant B doubles TOR-172's 1px "+
-					"stroke, part of what makes the chrome loud rather than a hairline", sel, prop, val)
-			}
-		}
-		if !sawAccent {
-			t.Errorf("%s draws no border in var(--accent) - variant B's brackets are accent, "+
-				"not --edge, and not gated on the zoom state any more", sel)
-		}
-		if v, ok := b["box-shadow"]; ok {
-			t.Errorf("%s declares box-shadow: %q - box-shadow follows an element's BOX and "+
-				"paints a glowing rectangle over a shape drawn from strokes; filter: "+
-				"var(--stroke-glow) is the one that follows the painted pixels "+
-				"(.run-detail::before's own comment)", sel, v)
-		}
-		if v, ok := b["filter"]; !ok || !strings.Contains(v, "var(--stroke-glow)") {
-			t.Errorf("%s filter is %q (present: %v), want var(--stroke-glow) - the brackets glow "+
-				"permanently under variant B, not only at 100%%", sel, v, ok)
-		}
+	if v := chev["background"]; v != "var(--accent)" {
+		t.Errorf(".lightbox-chev background is %q, want var(--accent) - the dot's own fill", v)
+	}
+	if v := chev["color"]; v != "transparent" {
+		t.Errorf(".lightbox-chev color is %q, want transparent - the markup's own glyph text "+
+			"must not show through the dot", v)
 	}
 
-	// The chamfer stroke stays off the accent list on purpose - TOR-176
-	// spends --accent on exactly three things (the brackets, the chip, the
-	// hint line) and the chamfer is not one of them, same as the label and
-	// the ticks.
-	chamfer := block(t, css, "\n.lightbox-marks::after {")
-	if v, ok := chamfer["background"]; !ok || !strings.Contains(v, "var(--edge)") {
-		t.Errorf(".lightbox-marks::after background is %q (present: %v), want var(--edge) - "+
-			"the chamfer was left off variant B's accent list on purpose", v, ok)
-	}
-	if v, ok := chamfer["background"]; ok && strings.Contains(v, "var(--accent") {
-		t.Errorf(".lightbox-marks::after background is %q - the panel does not become "+
-			"accent-coloured throughout; only the brackets, the chip and the hint line do", v)
-	}
-
-	// The zoom-state chip: unchanged from TOR-172, and now the only chrome
-	// still keyed on data-zoom - the brackets used to share this rule and no
-	// longer do.
-	live := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(css, "")
+	// THE ZOOM-STATE CHIP: still the only chrome keyed on data-zoom, now
+	// filled with --plate-ink text rather than --bg, and with no glow of its
+	// own (the panel's own filter already carries one).
 	lit := regexp.MustCompile(`\.lightbox\[data-zoom="full"\][^{]*\{[^}]*\}`)
 	states := lit.FindAllString(live, -1)
 	if len(states) == 0 {
@@ -598,40 +613,43 @@ func TestLightboxChromeIsHudWithAccentBracketsChipAndHint(t *testing.T) {
 			"to spend its accent, and the panel cannot look different at 100% than at fit")
 	}
 	all := strings.Join(states, "\n")
-	for _, want := range []string{"var(--accent)", "var(--glow)"} {
+	for _, want := range []string{"var(--accent)", "var(--plate-ink)"} {
 		if !strings.Contains(all, want) {
-			t.Errorf(`no .lightbox[data-zoom="full"] rule reaches for %s - the state pill is a `+
-				"filled box, so --glow is the one it wants", want)
+			t.Errorf(`no .lightbox[data-zoom="full"] rule reaches for %s`, want)
 		}
 	}
 	if strings.Contains(all, "::before") || strings.Contains(all, "::after") {
 		t.Error(`a .lightbox[data-zoom="full"] rule still targets a bracket pseudo-element - ` +
-			"variant B makes the brackets unconditionally accent, so nothing should key their " +
+			"TOR-227 removed the brackets outright, so nothing should key a pseudo-element's " +
 			"colour off the zoom state any more")
 	}
 
-	// The key-hint line: variant A's own contribution, at full strength.
-	// --accent on --s1 measures 11.60:1, so nothing needs weakening, and
-	// opacity multiplying against a token is exactly what TOR-158 removed
-	// from this file (TestLightboxControlsOverThePictureCarryTheirOwnGround
-	// guards the same trap on .lightbox-close/.lightbox-caption).
+	// THE KEY-HINT LINE moves off TOR-176's full-strength --accent (three
+	// accent surfaces - the tab, the pill, the hint line - read as one loud
+	// surface too many next to the HUD reference) onto --ink-2, still full
+	// strength: no opacity multiplying against the token, same trap
+	// TestLightboxControlsOverThePictureCarryTheirOwnGround guards on the
+	// close control and the caption.
 	keys := block(t, css, ".lightbox-keys {")
-	if v := keys["color"]; v != "var(--accent)" {
-		t.Errorf(".lightbox-keys color is %q, want var(--accent) - the owner's specific "+
-			"request was variant A's hint colour, carried into variant B", v)
+	if v := keys["color"]; v != "var(--ink-2)" {
+		t.Errorf(".lightbox-keys color is %q, want var(--ink-2)", v)
 	}
 	if v, ok := keys["opacity"]; ok {
-		t.Errorf(".lightbox-keys declares opacity: %q - full-strength accent needs no "+
+		t.Errorf(".lightbox-keys declares opacity: %q - full-strength ink-2 needs no "+
 			"weakening, and this is the exact opacity-over-a-token shape TOR-158 removed "+
 			"from this file", v)
 	}
 	root := block(t, css, ":root {")
+	ink2 := hexToken(t, root, "--ink-2")
+	plateGround := hexToken(t, root, "--plate-ground")
+	if ratio := contrastRatio(ink2, plateGround); ratio < 4.5 {
+		t.Errorf("--ink-2 (%s) over --plate-ground (%s), .lightbox-keys' own ground now that "+
+			"it sits on the plate rather than --s1, is %.2f:1, want >= 4.5", ink2, plateGround, ratio)
+	}
 	accent := hexToken(t, root, "--accent")
-	s1 := hexToken(t, root, "--s1")
-	if ratio := contrastRatio(accent, s1); ratio < 4.5 {
-		t.Errorf("--accent (%s) over --s1 (%s), .lightbox-keys' own ground, is %.2f:1, "+
-			"want >= 4.5 - the hint line is text, so it answers to the 4.5 floor, not the "+
-			"3.0 one a UI part like a border gets", accent, s1, ratio)
+	if ratio := contrastRatio(accent, plateGround); ratio < 4.5 {
+		t.Errorf("--accent (%s) over --plate-ground (%s), .lightbox-tab's own ground, is "+
+			"%.2f:1, want >= 4.5 - the label is real text, not decoration", accent, plateGround, ratio)
 	}
 
 	// The cursor is the zoom state's other half, and all three states need
@@ -647,44 +665,137 @@ func TestLightboxChromeIsHudWithAccentBracketsChipAndHint(t *testing.T) {
 	}
 }
 
+// TestTheNewTypeATokensAppearOnceAndThePatchScaffoldingIsGone is criterion
+// 4's guard: the new tokens declared once, the doubled selectors folded
+// away, and the webfont @import that made the standalone patch judgeable on
+// its own gone rather than kept "just as a fallback" (both flagged in the
+// patch's own header, docs/templates/readme.md's "Three edits" section).
+func TestTheNewTypeATokensAppearOnceAndThePatchScaffoldingIsGone(t *testing.T) {
+	css := stylesheet(t)
+
+	// The six tokens framepanel-hud-a.css's own :root declares, plus the
+	// three this fold-in adds beyond them (see tokens.css's own comment):
+	// raw literals the patch judged itself standalone with, promoted to
+	// tokens because TestEveryColourComesFromAToken forbids a colour literal
+	// anywhere outside :root, and framepanel.css is outside it. Each must
+	// appear exactly once - the master handoff's own words, since patch 3
+	// shares several of the first six and must reuse rather than redeclare.
+	for _, tok := range []string{
+		"--highlight", "--edge-gradient", "--cut", "--cut-in", "--frame-glow", "--scanlines",
+		"--plate-ink", "--plate-ground", "--caption-ground", "--caption-fade",
+	} {
+		re := regexp.MustCompile(`(?m)^\s*` + regexp.QuoteMeta(tok) + `:`)
+		if n := len(re.FindAllString(css, -1)); n != 1 {
+			t.Errorf("%s is declared %d times in the served stylesheet, want exactly 1", tok, n)
+		}
+	}
+
+	// --lb-pad is NOT one of the new tokens: it is a local layout variable
+	// scoped to .lightbox, the same kind of thing TOR-206 already found a
+	// false positive for --lb-view-w/--lb-view-h. tokens.css's :root must
+	// not have picked it up, and .lightbox must still declare it, now at
+	// 1.15rem rather than .65rem.
+	root := block(t, css, ":root {")
+	if _, ok := root["--lb-pad"]; ok {
+		t.Error(":root declares --lb-pad - it is a local layout variable, not a design-system " +
+			"token, and promoting it would undo TOR-206's own false-positive finding")
+	}
+	panel := block(t, css, ".lightbox {")
+	if v, ok := panel["--lb-pad"]; !ok || v != "1.15rem" {
+		t.Errorf(".lightbox --lb-pad is %q (present: %v), want 1.15rem - the chamfers eat into "+
+			"the label strips, so the ring around the picture has to widen with them", v, ok)
+	}
+
+	// THE DOUBLED SELECTORS. The design system's preview host injects the
+	// patch after framepanel.css, so every selector in the patch file is
+	// doubled (.lightbox.lightbox) to win at equal specificity there - that
+	// is scaffolding for the preview, not part of the design, and folding it
+	// in without dropping it would ship dead, confusing specificity.
+	if strings.Contains(css, ".lightbox.lightbox") {
+		t.Error("app.css still contains a doubled .lightbox.lightbox selector - that exists " +
+			"only so the patch wins in the preview host's own <head>, and inside framepanel.css " +
+			"a single class is correct")
+	}
+	// TOR-228's own doubled selector, same scaffolding and same reason: the
+	// preview host injects compare-hud-a.css after compare.css, so every
+	// selector in that patch is doubled (.compare.compare) to win there.
+	if strings.Contains(css, ".compare.compare") {
+		t.Error("the served stylesheet still contains a doubled .compare.compare selector - " +
+			"that exists only so the patch wins in the preview host's own <head>, and inside " +
+			"compare.css a single class is correct")
+	}
+
+	// THE WEBFONT @IMPORT. Both families ship as local woff2 subsets
+	// (TOR-225), so the patch needs no font machinery, and tokens.css's own
+	// comment records why torpeek fetches no font over the network at all -
+	// headless on a seedbox behind somebody's proxy. Checked live (comments
+	// stripped): tokens.css and base.css both name fonts.googleapis.com in
+	// prose, on purpose, to say it is NOT used - TestNoFontIsFetchedFromThe
+	// Network (font_test.go) already holds every served asset to that same
+	// live/comment distinction, across the page rather than one file, so
+	// this narrows to what TOR-227 specifically could have reintroduced: an
+	// actual @import statement anywhere in the stylesheet.
+	live := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(css, "")
+	if strings.Contains(live, "@import") {
+		t.Error("the served stylesheet contains an @import outside a comment - TOR-225 already " +
+			"embeds both faces as local woff2 subsets, so the patch's own @import is scaffolding, " +
+			"not part of the design, and must be dropped rather than kept as a fallback")
+	}
+}
+
 // TestLightboxControlsOverThePictureCarryTheirOwnGround computes TOR-122's
 // finding rather than restating it. That ticket measured that no single
 // colour is legible against every frame - the close button sat near-invisible
-// on the bright top edge of a snow shot - and the answer was a scrim under
-// the control. TOR-172 keeps both controls over the picture (the close at its
-// corner, the caption naming what you are looking at) and makes it harder,
-// because the picture can now pan beneath them. So the scrim has to hold
-// against the worst ground a frame can be: pure white.
+// on the bright top edge of a snow shot - and the answer was a ground under
+// the control. TOR-227 splits the two controls apart rather than treating
+// them alike: the close control moves onto an OPAQUE fill (--accent, the same
+// filled-label-with-dark-text motif the zoom pill wears at 100%), which
+// blocks whatever picture is under it outright rather than compositing with
+// it, so there is no "worst case picture" left to test against - the pair is
+// checked directly. The caption stays translucent, still over arbitrary
+// footage, so it still needs the worst-case check: composited on the
+// brightest ground a frame can be, pure white.
 func TestLightboxControlsOverThePictureCarryTheirOwnGround(t *testing.T) {
 	css := stylesheet(t)
 	root := block(t, css, ":root {")
-	ink := hexToken(t, root, "--ink")
 
-	for _, c := range []struct {
-		sel, scrim string
-	}{
-		{".lightbox-close {", "--scrim"},
-		{".lightbox-caption {", "--scrim-strong"},
-	} {
-		b := block(t, css, c.sel)
-		got := b["background"]
-		if !strings.Contains(got, "var("+c.scrim+")") {
-			t.Errorf("%s background is %q, want var(%s) - it is laid over arbitrary picture "+
-				"content, and TOR-122 measured that no flat colour is legible on every frame",
-				strings.TrimSuffix(c.sel, " {"), got, c.scrim)
-		}
-		if v, ok := b["opacity"]; ok {
-			t.Errorf("%s declares opacity: %q on top of its own colour - opacity multiplies "+
-				"against whatever the token already measures, and the pair reads dimmer than "+
-				"either (.compare-keys' own comment, TOR-158). This rule used to carry "+
-				"opacity: .8", strings.TrimSuffix(c.sel, " {"), v)
-		}
-		ground := rgbaOverWhite(t, root, c.scrim)
-		if ratio := contrastRatio(ink, ground); ratio < 4.5 {
-			t.Errorf("--ink (%s) over %s composited on a blown-out white frame (%s) is %.2f:1, "+
-				"want >= 4.5 - which is the whole reason the control carries a ground at all",
-				ink, c.scrim, ground, ratio)
-		}
+	closeBtn := block(t, css, ".lightbox-close {")
+	if got := closeBtn["background"]; !strings.Contains(got, "var(--accent)") {
+		t.Errorf(".lightbox-close background is %q, want var(--accent) - the opaque filled "+
+			"control TOR-227 gives it, over the picture but no longer through it", got)
+	}
+	if got := closeBtn["color"]; !strings.Contains(got, "var(--plate-ink)") {
+		t.Errorf(".lightbox-close color is %q, want var(--plate-ink) - dark ink on a filled "+
+			"accent control, the zoom pill's own motif at 100%%", got)
+	}
+	if v, ok := closeBtn["opacity"]; ok {
+		t.Errorf(".lightbox-close declares opacity: %q on top of its own fill - opacity "+
+			"multiplies against whatever the token already measures (TOR-158)", v)
+	}
+	accent := hexToken(t, root, "--accent")
+	plateInk := hexToken(t, root, "--plate-ink")
+	if ratio := contrastRatio(plateInk, accent); ratio < 3.0 {
+		t.Errorf("--plate-ink (%s) over --accent (%s), .lightbox-close's own opaque fill, is "+
+			"%.2f:1, want >= 3.0 - a filled UI control's floor", plateInk, accent, ratio)
+	}
+
+	caption := block(t, css, ".lightbox-caption {")
+	if got := caption["background"]; !strings.Contains(got, "var(--caption-fade)") {
+		t.Errorf(".lightbox-caption background is %q, want var(--caption-fade) - the gradient "+
+			"wash that lets the picture show through above the text and holds a ground under "+
+			"it, TOR-122's own finding still applying here", got)
+	}
+	if v, ok := caption["opacity"]; ok {
+		t.Errorf(".lightbox-caption declares opacity: %q on top of its own gradient - opacity "+
+			"multiplies against whatever the token already measures, and the pair reads dimmer "+
+			"than either (.compare-keys' own comment, TOR-158)", v)
+	}
+	ink := hexToken(t, root, "--ink")
+	ground := rgbaOverWhite(t, root, "--caption-ground")
+	if ratio := contrastRatio(ink, ground); ratio < 4.5 {
+		t.Errorf("--ink (%s) over --caption-ground composited on a blown-out white frame (%s) "+
+			"is %.2f:1, want >= 4.5 - the opaque part of the caption's own fade, which is what "+
+			"the text actually sits on", ink, ground, ratio)
 	}
 }
 
@@ -756,9 +867,11 @@ func TestLightboxViewIsTheClippedWindowBoundedByThePanelsOwnTokens(t *testing.T)
 // defaults to overflow: auto, TOR-172 only ever put overflow: hidden on
 // .lightbox-view (the picture's window, one level in), and nobody had put
 // anything on the PANEL itself - so the dialog quietly fell back to its own
-// default, and a 1px/13px non-real overflow (see .lightbox-marks::after's own
-// comment for where the 1px came from) was enough to summon scrollbars that
-// then never went away, because each one ate space and made the same content
+// default, and a 1px/13px non-real overflow (from a chamfer-stroke
+// pseudo-element TOR-227 later removed along with the rest of TOR-172's
+// brackets; framepanel.css's own history has the arithmetic) was enough to
+// summon scrollbars that then never went away, because each one ate space
+// and made the same content
 // overflow more. A browser check alone would not catch this coming back -
 // only a real render shows a scrollbar - so this reads the declaration that
 // makes it structurally impossible instead.
@@ -998,7 +1111,7 @@ func TestLightboxMarkupHoldsTheWindowAndItsChrome(t *testing.T) {
 		`class="lightbox-view"`,
 		`id="lightbox-zoom"`,
 		`class="lightbox-tab"`,
-		`class="lightbox-marks"`,
+		`class="lightbox-plate"`,
 		`class="lightbox-keys"`,
 	} {
 		if !strings.Contains(page, needle) {
@@ -1054,6 +1167,116 @@ func TestLightboxMarkupHoldsTheWindowAndItsChrome(t *testing.T) {
 	}
 }
 
+// TestFramePanelPartLookupMatchesMarkup is TOR-227 criterion 2's guard for
+// the .lightbox-marks -> .lightbox-plate rename: not a grep for the old name
+// in the served assets (which is satisfied the moment the CSS selector is
+// gone, whether or not the JS side was ever touched to match), but one that
+// ties frame-panel.js's own this.querySelector calls in wire() to the
+// classes and ids index.html actually carries inside <frame-panel>. A rename
+// done on one side and missed on the other leaves wire() looking for a
+// selector the markup does not have - since TOR-205 that does not throw on
+// the spot, it bails quietly into awaitParts() and only fails loudly
+// SETTLE_TIMEOUT_MS later, which is exactly the failure mode this ticket's
+// own description warns does not announce itself the ordinary way.
+func TestFramePanelPartLookupMatchesMarkup(t *testing.T) {
+	js := framePanelJS(t)
+	live := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(js, "")
+	live = regexp.MustCompile(`(?m)//[^\n]*`).ReplaceAllString(live, "")
+	wiring := jsMethod(t, live, "wire")
+
+	selRe := regexp.MustCompile(`this\.querySelector\("([^"]+)"\)`)
+	selectors := selRe.FindAllStringSubmatch(wiring, -1)
+	if len(selectors) == 0 {
+		t.Fatal("wire() calls this.querySelector nowhere this regex can find - the scan is " +
+			"broken, not the JS")
+	}
+
+	html, err := embedded.ReadFile("assets/index.html")
+	if err != nil {
+		t.Fatalf("reading the embedded index.html: %v", err)
+	}
+	page := string(html)
+	wrap := strings.Index(page, "<frame-panel>")
+	wrapEnd := strings.Index(page, "</frame-panel>")
+	if wrap < 0 || wrapEnd < 0 {
+		t.Fatal("index.html has no <frame-panel> element to look for wire()'s parts inside")
+	}
+	inside := page[wrap:wrapEnd]
+
+	for _, m := range selectors {
+		sel := m[1]
+		var needle string
+		switch {
+		case strings.HasPrefix(sel, "#"):
+			needle = `id="` + sel[1:] + `"`
+		case strings.HasPrefix(sel, "."):
+			needle = `class="` + sel[1:] + `"`
+		default:
+			t.Fatalf("wire() queries %q, which this test does not know how to look for in "+
+				"markup - extend the switch above rather than skip a selector it cannot check", sel)
+		}
+		if !strings.Contains(inside, needle) {
+			t.Errorf("wire() calls this.querySelector(%q), but <frame-panel> in index.html has "+
+				"no %s - a rename done on one side and missed on the other wires nothing: "+
+				"wire() bails quietly (TOR-205) and only fails loudly ten seconds later", sel, needle)
+		}
+	}
+
+	// The reverse direction, so a part renamed only in the markup (JS left
+	// pointing at the old name) is caught here too, not just the other way
+	// round: every part wire() actually wires must be one of the selectors
+	// just checked - nothing else in the switch above would have a chance to
+	// run against a class this loop never saw.
+	if !strings.Contains(wiring, `this.plate = this.querySelector(".lightbox-plate")`) {
+		t.Error(`wire() no longer reads this.plate from this.querySelector(".lightbox-plate") - ` +
+			"TOR-227 makes the plate a required part, tied to the markup the same way the other " +
+			"six already are, so a rename missed in either place fails through this same mechanism")
+	}
+}
+
+// TestTheExportCarriesTheRenamedPlate covers the two files under
+// .design-sync/export/ that carry the panel's markup without running
+// frame-panel.js, so no part lookup can tie them to the served page.
+//
+// The handoff named three call sites - index.html, the part lookup in
+// frame-panel.js, FramePanel.html - and that list was wrong twice. The part
+// lookup did not exist (TOR-227 created it, which is what makes the plate a
+// required part), and FramePanel.jsx, the React bridge the export mounts, was
+// missing from it entirely and shipped the old name. Criterion 2 asks for a
+// guard that fails "if any one of them is left behind", so this one is keyed
+// off the FILES that carry the markup rather than off that list: a third
+// export file with a .lightbox-* element joins the table and is covered.
+//
+// Why it matters beyond tidiness: the plate is a required part now, so a
+// bridge still naming .lightbox-marks renders a panel wire() cannot complete.
+// TOR-205 made that failure quiet and late - awaitParts() bails, observes, and
+// throws only at SETTLE_TIMEOUT_MS - which is exactly the kind of breakage a
+// cheap file check should catch instead.
+func TestTheExportCarriesTheRenamedPlate(t *testing.T) {
+	const dir = "../../.design-sync/export/components/panels/FramePanel/"
+	for _, f := range []struct{ name, attr string }{
+		{"FramePanel.html", "class"},    // the static card humans pick from
+		{"FramePanel.jsx", "className"}, // the bridge a design actually mounts
+	} {
+		b, err := os.ReadFile(dir + f.name)
+		if err != nil {
+			t.Fatalf("reading %s%s: %v - one of the two export files that carry the "+
+				"panel's markup", dir, f.name, err)
+		}
+		page := string(b)
+		if want := f.attr + `="lightbox-plate"`; !strings.Contains(page, want) {
+			t.Errorf("%s has no %s - the export still names the part something "+
+				"framepanel.css no longer styles and wire() cannot find", f.name, want)
+		}
+		// Only on the element itself: a comment explaining the rename is the
+		// point of keeping the old name in the file at all.
+		if got := f.attr + `="lightbox-marks"`; strings.Contains(page, got) {
+			t.Errorf("%s still carries %s on an element - the rename was missed here, "+
+				"not merely mentioned in a comment", f.name, got)
+		}
+	}
+}
+
 // ---- TOR-169: Save .torrent moves up to sit level with the name. ----
 
 // TestSaveTorrentSitsInTheHeaderBesideCancel guards the move itself. Save
@@ -1089,20 +1312,29 @@ func TestSaveTorrentSitsInTheHeaderBesideCancel(t *testing.T) {
 
 	actionsIdx := strings.Index(headerBlock, `class="run-detail-header-actions"`)
 	saveIdx := strings.Index(headerBlock, `class="torrent-save"`)
+	sendIdx := strings.Index(headerBlock, `class="torrent-send"`)
 	cancelIdx := strings.Index(headerBlock, `class="run-detail-cancel"`)
 	if actionsIdx < 0 {
-		t.Fatal("the header template has no .run-detail-header-actions group - Save .torrent and " +
-			"Cancel each need a fixed slot in it, not their own separate pinning")
+		t.Fatal("the header template has no .run-detail-header-actions group - Save .torrent, " +
+			"Send to my client and Cancel each need a fixed slot in it, not their own " +
+			"separate pinning")
 	}
-	if saveIdx < 0 || cancelIdx < 0 {
-		t.Fatalf("the header template is missing torrent-save (index %d) or run-detail-cancel "+
-			"(index %d)", saveIdx, cancelIdx)
+	if saveIdx < 0 || sendIdx < 0 || cancelIdx < 0 {
+		t.Fatalf("the header template is missing torrent-save (index %d), torrent-send (index "+
+			"%d) or run-detail-cancel (index %d)", saveIdx, sendIdx, cancelIdx)
 	}
-	if !(actionsIdx < saveIdx && saveIdx < cancelIdx) {
+	// SEND JOINED THE GROUP IN TOR-232 and sits between the two, which is
+	// where the two things you can do WITH the .torrent end up adjacent.
+	// Cancel is still last, and that half is unchanged rather than merely
+	// still true: it is flush against the header's own right edge, and the
+	// group is `position: sticky` there, so anything after it would move the
+	// one control whose position TOR-169 fixed.
+	if !(actionsIdx < saveIdx && saveIdx < sendIdx && sendIdx < cancelIdx) {
 		t.Errorf("the header's controls are not in the order .run-detail-header-actions, "+
-			"torrent-save, run-detail-cancel (actions=%d save=%d cancel=%d) - Cancel has to come "+
-			"last so it stays flush against the header's own right edge regardless of Save",
-			actionsIdx, saveIdx, cancelIdx)
+			"torrent-save, torrent-send, run-detail-cancel (actions=%d save=%d send=%d "+
+			"cancel=%d) - Cancel has to come last so it stays flush against the header's "+
+			"own right edge regardless of the two beside it",
+			actionsIdx, saveIdx, sendIdx, cancelIdx)
 	}
 	if !strings.Contains(headerBlock, `class="run-detail-cancel" type="button" data-idle>`) {
 		t.Error(`Cancel's template markup does not start with data-idle - it must not start ` +
@@ -1119,13 +1351,21 @@ func TestSaveTorrentSitsInTheHeaderBesideCancel(t *testing.T) {
 		t.Fatal("the .torrent-actions template is never closed")
 	}
 	actionsBlock := live[actionsBlockStart : actionsBlockStart+actionsBlockEnd]
-	if strings.Contains(actionsBlock, "torrent-save") {
-		t.Error(".torrent-actions still contains torrent-save - Save .torrent moved into the " +
-			"header (TOR-169) and must not also render here, or the same control shows twice")
+	// BOTH CONTROLS ARE IN THE HEADER NOW, and neither may also render here:
+	// Save moved up in TOR-169 and Send followed in TOR-232, so a copy left
+	// behind is the same control on screen twice. What is left in this
+	// paragraph is the note and only the note.
+	for _, moved := range []string{"torrent-save", "torrent-send"} {
+		if strings.Contains(actionsBlock, moved) {
+			t.Errorf(".torrent-actions still contains %s - it moved into the pinned header "+
+				"group and must not also render here, or the same control shows twice", moved)
+		}
 	}
-	if !strings.Contains(actionsBlock, "torrent-send") {
-		t.Error(".torrent-actions lost torrent-send along with torrent-save - only the save " +
-			"link was meant to move, not the whole group")
+	if !strings.Contains(actionsBlock, "torrent-note") {
+		t.Error(".torrent-actions has lost torrent-note. The note is the whole of what is " +
+			"left below the header - the one confirmation a send can have, since nothing " +
+			"here can watch a torrent client pick a file up - so an empty paragraph is " +
+			"not what this move was supposed to leave behind")
 	}
 }
 
@@ -1268,18 +1508,18 @@ var positionDecidedPairs = []struct {
 		breakage: "the arrows would take Cancel's weight, and a control that reads as " +
 			"equally weighty as the destructive one beside it is one people hesitate over",
 	},
-	{
-		what:     "the comparison dialog's step font",
-		grouped:  ".compare-step, .compare-flip {",
-		override: ".compare-step { font-family: var(--mono); }",
-		breakage: "the step label would lose its mono figures",
-	},
-	{
-		what:     "the comparison dialog's key hints",
-		grouped:  ".compare-note, .compare-keys {",
-		override: ".compare-keys { font-family: var(--mono); font-size: .72rem; }",
-		breakage: "the key hints would render in the note's font and size",
-	},
+	// The comparison dialog's step font and key hints pairs (originally here)
+	// are GONE, not merely renamed, as of TOR-228: pre-type-A, .compare-step
+	// alone carried var(--mono) (Flip kept the body font) and .compare-keys
+	// alone carried a smaller size than .compare-note, so each needed a
+	// later standalone override at equal specificity - exactly the
+	// position-decided shape this test guards. Type A unifies both pairs
+	// instead: .compare-step and .compare-flip now share one font treatment
+	// (mono, uppercase) in a single rule, and .compare-note/.compare-keys
+	// share one font treatment in another - see compare.css's own rules.
+	// There is no longer a same-specificity override for either pair to
+	// un-decide by moving to another file, so there is nothing left here to
+	// assert.
 }
 
 // TestEveryPositionDecidedPairStaysInOneFile asserts what the split's safety
@@ -1547,7 +1787,7 @@ func TestTheFlipbookMarkupIsInsideItsElement(t *testing.T) {
 		`id="compare-shot-a"`, `id="compare-shot-b"`, `class="compare-gap-code"`,
 		`id="compare-prev"`, `id="compare-next"`, `class="compare-flip"`,
 		`id="compare-close"`, `class="compare-place"`, `class="compare-times"`,
-		`class="compare-note"`,
+		`class="compare-note"`, `class="compare-plate"`,
 	} {
 		at := strings.Index(page, sel)
 		if at < 0 {
@@ -1557,6 +1797,326 @@ func TestTheFlipbookMarkupIsInsideItsElement(t *testing.T) {
 		if at < wrap || at > wrapEnd {
 			t.Errorf("%s is at %d, outside <compare-dialog> (%d..%d) - the element only "+
 				"searches inside itself", sel, at, wrap, wrapEnd)
+		}
+	}
+
+	// THE PLATE MUST BE THE LAST CHILD (TOR-228, both the patch's own header
+	// and compare-hud-a/readme.md say so): its clip-path is 2px tighter than
+	// the dialog's own, so anything painted after it inside the dialog would
+	// sit outside the hairline the plate exists to keep even. Checked as
+	// "nothing but whitespace/comments between the plate's own closing tag
+	// and </dialog>", not merely "the span exists somewhere inside it".
+	plate := strings.Index(page, `class="compare-plate"`)
+	if plate < 0 {
+		t.Fatal("index.html has no class=\"compare-plate\" to check the position of")
+	}
+	plateEnd := strings.Index(page[plate:], "</span>")
+	if plateEnd < 0 {
+		t.Fatal("the compare-plate span is never closed")
+	}
+	dialogEnd := strings.Index(page[plate:], "</dialog>")
+	if dialogEnd < 0 {
+		t.Fatal("no </dialog> found after the compare-plate span")
+	}
+	between := page[plate+plateEnd+len("</span>") : plate+dialogEnd]
+	live := regexp.MustCompile(`(?s)<!--.*?-->`).ReplaceAllString(between, "")
+	if strings.TrimSpace(live) != "" {
+		t.Errorf("something other than whitespace/comments sits between the compare-plate "+
+			"span and </dialog>: %q - it must be the LAST child of the dialog, or the "+
+			"hairline the plate exists to keep even loses width on the chamfer", strings.TrimSpace(live))
+	}
+}
+
+// TestCompareChromeIsHudTypeAWithTheGradientEdgeAndThePlate is TOR-228's
+// analogue of TestLightboxChromeIsHudTypeAWithTheGradientEdgeAndThePlate:
+// the dialog itself becomes the gradient hairline, clipped to a two-corner
+// chamfer, with .compare-plate as the solid panel 2px inside it. Unlike the
+// frame panel this dialog had no existing bracket chrome to remove - it goes
+// straight from TOR-190's rounded, flat --s1 panel to type A - so this test
+// has no "the old chrome is gone" half, only "the new chrome is right".
+func TestCompareChromeIsHudTypeAWithTheGradientEdgeAndThePlate(t *testing.T) {
+	css := stylesheet(t)
+
+	panel := block(t, css, ".compare {")
+	if v, ok := panel["border-radius"]; !ok || v != "0" {
+		t.Errorf(".compare border-radius is %q (present: %v), want 0 - type A has no radii "+
+			"anywhere", v, ok)
+	}
+	if v, ok := panel["clip-path"]; !ok || !strings.Contains(v, "polygon(") || !strings.Contains(v, "var(--cut)") {
+		t.Errorf(".compare clip-path is %q (present: %v) - the two-corner chamfer, cut from "+
+			"var(--cut)", v, ok)
+	}
+	if v, ok := panel["background"]; !ok || !strings.Contains(v, "var(--edge-gradient)") {
+		t.Errorf(".compare background is %q (present: %v), want var(--edge-gradient) - the "+
+			"dialog IS the gradient layer, since <dialog> has no spare wrapper for one", v, ok)
+	}
+	if v, ok := panel["filter"]; !ok || !strings.Contains(v, "var(--frame-glow)") {
+		t.Errorf(".compare filter is %q (present: %v), want var(--frame-glow) - a drop-shadow, "+
+			"not box-shadow, because clip-path clips a box-shadow away", v, ok)
+	}
+	if v, ok := panel["isolation"]; !ok || v != "isolate" {
+		t.Errorf(".compare isolation is %q (present: %v), want isolate - .compare-plate's own "+
+			"z-index: 0 has to stay contained to this panel", v, ok)
+	}
+
+	// THE PLATE: the solid panel, 2px inside the hairline, behind everything
+	// else (see .compare's own isolation above).
+	plate := block(t, css, ".compare-plate {")
+	if v := plate["inset"]; v != "2px" {
+		t.Errorf(".compare-plate inset is %q, want 2px - the hairline's own width", v)
+	}
+	if v := plate["background-color"]; !strings.Contains(v, "var(--plate-ground)") {
+		t.Errorf(".compare-plate background-color is %q, want var(--plate-ground) - reused from "+
+			"TOR-227, not redeclared", v)
+	}
+	if v := plate["background-image"]; !strings.Contains(v, "var(--scanlines)") {
+		t.Errorf(".compare-plate background-image is %q, want var(--scanlines)", v)
+	}
+	if v, ok := plate["clip-path"]; !ok || !strings.Contains(v, "var(--cut-in)") {
+		t.Errorf(".compare-plate clip-path is %q (present: %v), want the tighter var(--cut-in) "+
+			"polygon, so the hairline keeps an even width around the corner", v, ok)
+	}
+	if v := plate["pointer-events"]; v != "none" {
+		t.Errorf(".compare-plate pointer-events is %q, want none", v)
+	}
+
+	// EVERY DIRECT CHILD THAT IS CONTENT sits above the plate (z-index: 0) and
+	// inside the panel's own stacking context (isolation: isolate above).
+	for _, sel := range []string{".compare-head {", ".compare-stage {", ".compare-bar {"} {
+		b := block(t, css, sel)
+		if v, ok := b["position"]; !ok || v != "relative" {
+			t.Errorf("%s position is %q (present: %v), want relative - needed for the z-index "+
+				"below to do anything", sel, v, ok)
+		}
+		if v, ok := b["z-index"]; !ok || v != "1" {
+			t.Errorf("%s z-index is %q (present: %v), want 1 - above .compare-plate's 0, or "+
+				"this content paints under the plate's own ground", sel, v, ok)
+		}
+	}
+	noteKeys := block(t, css, ".compare-note, .compare-keys {")
+	if v, ok := noteKeys["z-index"]; !ok || v != "1" {
+		t.Errorf(".compare-note, .compare-keys z-index is %q (present: %v), want 1", v, ok)
+	}
+
+	// THE CLOSE CROSS: TOR-228's whole dependency on TOR-227 landing first is
+	// that this dialog declares no .lightbox-close of its own, only reuses
+	// framepanel.css's, plus a z-index override for the stacking context
+	// .compare-plate introduces (the defect the patch's own readme records:
+	// an earlier draft let .compare-head paint over the cross).
+	// framepanel.css's own .lightbox-close must still exist in the
+	// concatenated sheet, or the override below styles nothing.
+	if !regexp.MustCompile(`(?m)^\.lightbox-close\s*\{`).MatchString(css) {
+		t.Fatal("the served stylesheet has no bare .lightbox-close rule (framepanel.css's own) " +
+			"for .compare .lightbox-close to override")
+	}
+	// A short, single-line override (this file's own idiom for a one-property
+	// rule, e.g. .compare-times .compare-live), so read directly rather than
+	// through block() - block() expects a declaration on its own line, which
+	// a deliberately terse override does not have.
+	if !regexp.MustCompile(`(?m)^\.compare \.lightbox-close\s*\{\s*z-index:\s*2;\s*\}`).MatchString(css) {
+		t.Error(".compare .lightbox-close does not set z-index: 2 - above .compare-head's own " +
+			"z-index: 1, or the head paints over the cross")
+	}
+	head := block(t, css, ".compare-head {")
+	if _, ok := head["padding-right"]; !ok {
+		t.Error(".compare-head declares no padding-right - without room for the close cross, " +
+			"the second picker runs under it")
+	}
+
+	// FLIP CARRIES THE CHAMFER, NOT THE ACCENT FILL - the patch's own rule
+	// that overrides the kit: the accent marks which arm is live, in exactly
+	// two places, and a filled Flip button would be a third.
+	// The leading "\n" matters: ".compare-flip {" alone is also a substring
+	// of the combined ".compare-step, .compare-flip {" rule a few lines
+	// above (the shared height/padding/border block), so an unanchored
+	// search would read THAT rule's declarations instead of this one's own.
+	flip := block(t, css, "\n.compare-flip {")
+	if v, ok := flip["clip-path"]; !ok || !strings.Contains(v, "polygon(") {
+		t.Errorf(".compare-flip clip-path is %q (present: %v), want the chamfer polygon", v, ok)
+	}
+	if v, ok := flip["background"]; ok && strings.Contains(v, "var(--accent)") {
+		t.Errorf(".compare-flip background is %q - Flip must not be a filled accent button, "+
+			"the one thing the patch's kit override forbids here", v)
+	}
+
+	// NOTHING MAY BE LAID OVER THE STAGE - the patch's other override: no
+	// scanline wash, no glow, no tint, so a person flipping between two
+	// encodes never mistakes a texture for a compression artefact.
+	stage := block(t, css, ".compare-stage {")
+	if v, ok := stage["background"]; !ok || strings.Contains(v, "gradient") || strings.Contains(v, "var(--scanlines)") {
+		t.Errorf(".compare-stage background is %q (present: %v) - the stage must be an OPAQUE, "+
+			"flat ground (var(--plate-ink)), load-bearing against the plate's own scanline wash "+
+			"sitting directly behind it", v, ok)
+	}
+	if _, ok := stage["filter"]; ok {
+		t.Error(".compare-stage declares a filter - nothing may be laid over the stage, " +
+			"including a glow on its own edge")
+	}
+
+	// THE SET PICKER: the kit's first select, hard corners with --edge at
+	// rest and appearance: none so the native arrow can be replaced by the
+	// kit's own chevron.
+	pick := block(t, css, ".compare-pick {")
+	if v, ok := pick["appearance"]; !ok || v != "none" {
+		t.Errorf(".compare-pick appearance is %q (present: %v), want none", v, ok)
+	}
+	if v, ok := pick["border"]; !ok || !strings.Contains(v, "var(--edge)") {
+		t.Errorf(".compare-pick border is %q (present: %v), want var(--edge) at rest", v, ok)
+	}
+	if v, ok := pick["background-image"]; !ok || strings.Count(v, "linear-gradient(") != 2 {
+		t.Errorf(".compare-pick background-image is %q (present: %v), want two linear-gradient() "+
+			"layers - the chevron, drawn without an image", v, ok)
+	}
+
+	// EVERY CONTROL IN THE BAR IS 36PX, the kit's small size, not its 44px
+	// minimum hit target - the row is the tighter constraint (a taller bar is
+	// a taller dialog, and a dialog that changes height re-centres).
+	for _, sel := range []string{".compare-step, .compare-flip {"} {
+		b := block(t, css, sel)
+		if v, ok := b["height"]; !ok || v != "36px" {
+			t.Errorf("%s height is %q (present: %v), want 36px", sel, v, ok)
+		}
+	}
+	bar := block(t, css, ".compare-bar {")
+	barHeight, ok := bar["height"]
+	if !ok {
+		t.Fatal(".compare-bar declares no height")
+	}
+	if !strings.HasSuffix(barHeight, "px") && !strings.HasSuffix(barHeight, "rem") {
+		t.Fatalf(".compare-bar height %q is not a length this test knows how to compare to 36px", barHeight)
+	}
+	// The row also clips with overflow: hidden (unchanged from TOR-190), so a
+	// bar shorter than its own 36px controls would crop them top and bottom -
+	// checked in pixels regardless of which unit the two rules used.
+	toPx := func(v string) float64 {
+		v = strings.TrimSuffix(v, "px")
+		if f, err := strconv.ParseFloat(strings.TrimSuffix(v, "rem"), 64); err == nil {
+			if strings.HasSuffix(bar["height"], "rem") {
+				return f * 16
+			}
+			return f
+		}
+		t.Fatalf("cannot parse length %q", v)
+		return 0
+	}
+	if bh := toPx(barHeight); bh < 36 {
+		t.Errorf(".compare-bar height is %q (%.1fpx), less than its own controls' 36px - "+
+			"overflow: hidden on this row would crop them", barHeight, bh)
+	}
+	if v, ok := bar["overflow"]; !ok || v != "hidden" {
+		t.Errorf(".compare-bar overflow is %q (present: %v), want hidden - unchanged from "+
+			"TOR-190, still guarding the one-line constraint", v, ok)
+	}
+}
+
+// TestCompareDialogPartLookupMatchesMarkup is TOR-228's analogue of
+// TestFramePanelPartLookupMatchesMarkup: ties compare-dialog.js's own
+// this.querySelector calls in wire() to the classes and ids index.html
+// actually carries inside <compare-dialog>, so a rename or a new part added
+// on one side and missed on the other is caught here rather than failing
+// quietly into awaitParts() and only loudly ten seconds later (TOR-205).
+func TestCompareDialogPartLookupMatchesMarkup(t *testing.T) {
+	js := compareDialogJS(t)
+	live := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(js, "")
+	live = regexp.MustCompile(`(?m)//[^\n]*`).ReplaceAllString(live, "")
+	wiring := jsMethod(t, live, "wire")
+
+	selRe := regexp.MustCompile(`this\.querySelector\("([^"]+)"\)`)
+	selectors := selRe.FindAllStringSubmatch(wiring, -1)
+	if len(selectors) == 0 {
+		t.Fatal("wire() calls this.querySelector nowhere this regex can find - the scan is " +
+			"broken, not the JS")
+	}
+
+	html, err := embedded.ReadFile("assets/index.html")
+	if err != nil {
+		t.Fatalf("reading the embedded index.html: %v", err)
+	}
+	page := string(html)
+	wrap := strings.Index(page, "<compare-dialog>")
+	wrapEnd := strings.Index(page, "</compare-dialog>")
+	if wrap < 0 || wrapEnd < 0 {
+		t.Fatal("index.html has no <compare-dialog> element to look for wire()'s parts inside")
+	}
+	inside := page[wrap:wrapEnd]
+
+	for _, m := range selectors {
+		sel := m[1]
+		var needle string
+		switch {
+		case strings.HasPrefix(sel, "#"):
+			needle = `id="` + sel[1:] + `"`
+		case strings.HasPrefix(sel, "."):
+			needle = `class="` + sel[1:] + `"`
+		default:
+			t.Fatalf("wire() queries %q, which this test does not know how to look for in "+
+				"markup - extend the switch above rather than skip a selector it cannot check", sel)
+		}
+		if !strings.Contains(inside, needle) {
+			t.Errorf("wire() calls this.querySelector(%q), but <compare-dialog> in index.html "+
+				"has no %s - a rename done on one side and missed on the other wires nothing: "+
+				"wire() bails quietly (TOR-205) and only fails loudly ten seconds later", sel, needle)
+		}
+	}
+
+	// The reverse direction: the plate specifically, TOR-228's own required
+	// part, the same way TOR-227 made .lightbox-plate one.
+	if !strings.Contains(wiring, `this.plate = this.querySelector(".compare-plate")`) {
+		t.Error(`wire() no longer reads this.plate from this.querySelector(".compare-plate") - ` +
+			"TOR-228 makes the plate a required part, tied to the markup the same way the other " +
+			"parts already are, so a rename or an omission on either side fails through this " +
+			"same mechanism")
+	}
+}
+
+// TestTheExportCarriesTheComparePlate covers the two files under
+// .design-sync/export/ that carry the compare dialog's markup without
+// running compare-dialog.js, so no part lookup can tie them to the served
+// page - the same gap TestTheExportCarriesTheRenamedPlate closes for the
+// frame panel, and the same lesson behind it: the previous ticket's handoff
+// named three call sites for a rename and was wrong about two, one of them
+// being exactly this component's own .jsx bridge's sibling (FramePanel.jsx).
+// So this is keyed off the FILES that carry the markup, enumerated by
+// reading the export tree rather than trusted from any list, and it checks
+// the span is not merely present but the LAST child - the one property the
+// patch's whole design depends on (an earlier position loses the hairline on
+// exactly the two corners the chamfer is named after).
+func TestTheExportCarriesTheComparePlate(t *testing.T) {
+	const dir = "../../.design-sync/export/components/panels/CompareDialog/"
+	for _, f := range []struct{ name, attr string }{
+		{"CompareDialog.html", "class"},    // the static card humans pick from
+		{"CompareDialog.jsx", "className"}, // the bridge a design actually mounts
+	} {
+		b, err := os.ReadFile(dir + f.name)
+		if err != nil {
+			t.Fatalf("reading %s%s: %v - one of the two export files that carry the "+
+				"dialog's markup", dir, f.name, err)
+		}
+		page := string(b)
+		want := f.attr + `="compare-plate"`
+		plate := strings.Index(page, want)
+		if plate < 0 {
+			t.Errorf("%s has no %s - the export carries no compare-plate for the dialog's own "+
+				"type A hairline to sit on", f.name, want)
+			continue
+		}
+
+		dialogEnd := strings.Index(page[plate:], "</dialog>")
+		if dialogEnd < 0 {
+			t.Errorf("%s: no </dialog> found after %s", f.name, want)
+			continue
+		}
+		tagEnd := strings.Index(page[plate:], "</span>")
+		if tagEnd < 0 {
+			t.Errorf("%s: the compare-plate span is never closed", f.name)
+			continue
+		}
+		between := page[plate+tagEnd+len("</span>") : plate+dialogEnd]
+		live := regexp.MustCompile(`(?s)<!--.*?-->|\{/\*.*?\*/\}`).ReplaceAllString(between, "")
+		if strings.TrimSpace(live) != "" {
+			t.Errorf("%s: something other than whitespace/comments sits between the "+
+				"compare-plate span and </dialog>: %q - it must be the LAST child",
+				f.name, strings.TrimSpace(live))
 		}
 	}
 }

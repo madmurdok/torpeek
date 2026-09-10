@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<!-- @template name="CompareDialog · HUD type A" description="torpeek's compare dialog redrawn as HUD popup type A, on real markup — plus the one added .compare-plate span the type needs." -->
+<helmet><script src="./ds-base.js"></script><link rel="stylesheet" href="../framepanel-hud-a/framepanel-hud-a.css"><link rel="stylesheet" href="./compare-hud-a.css"><style>body{margin:0;background:#03070B}</style></helmet>
+<div style="background:#03070B;min-height:100vh;box-sizing:border-box;padding:40px;font-family:'Share Tech Mono',ui-monospace,monospace">
+<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:26px">
+<div style="display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#22E0E8"><span style="width:7px;height:7px;background:#22E0E8;box-shadow:0 0 10px currentColor"></span>comparedialog · type a</div>
+<p style="margin:0;max-width:66ch;font-size:12px;line-height:1.7;color:#8CA6AF;text-wrap:pretty">Настоящие классы <span style="color:#DCEFF3">compare.css</span> плюс один добавленный <span style="color:#DCEFF3">.compare-plate</span> — внутренняя панель, без которой градиентный волосок пропадает на срезанных углах. Сцена намеренно без HUD: ни скан-линий, ни свечения по кромке.</p>
+</div>
+<dialog class="compare" open>
+<div class="compare-head">
+<div class="compare-arm" data-live="true"><span class="compare-key">1</span><select class="compare-pick"><option>Sintel (2010) 1080p · sintel-1080p.mkv · 8 frames · 14:48</option></select></div>
+<div class="compare-arm" data-live="false"><span class="compare-key">2</span><select class="compare-pick"><option>Sintel (2010) 720p · sintel-720p.mkv · 6 of 8 frames · 14:21</option></select></div>
+</div>
+<button type="button" class="lightbox-close" aria-label="Close">&times;</button>
+<div class="compare-stage" data-live="a" data-gap="false" tabindex="0" role="button" aria-label="The frame - press to flip between the two sets">
+<!-- Flat stand-ins for two encodes of one frame. NOT a hatch: a texture here
+     would be exactly the false artefact the patch's header forbids on the
+     stage, and a mock should not teach the wrong thing. -->
+<img class="compare-shot" data-arm="a" alt="" style="background:#18272F" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9'/>">
+<img class="compare-shot" data-arm="b" alt="" style="background:#101C24" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9'/>">
+<div class="compare-gap"><span class="compare-gap-code">unavailable</span></div>
+</div>
+<p class="compare-bar">
+<button type="button" class="compare-step" aria-label="Previous position">&lsaquo;</button>
+<span class="compare-place">3 / 6</span>
+<button type="button" class="compare-step" aria-label="Next position">&rsaquo;</button>
+<button type="button" class="compare-flip">Flip</button>
+<span class="compare-times"><span class="compare-live">1 04:22 shifted</span> · 2 04:19</span>
+</p>
+<p class="compare-note">2 of set 1's 8 and 2 of set 2's 8 capture points have no partner in the other set, so they are not positions here</p>
+<p class="compare-keys">&larr; &rarr; position · space, &uarr; &darr; or click flips · 1 2 pick a set · esc closes</p>
+<!-- THE ONE ADDED LINE. Last child, empty, aria-hidden: the inner panel the
+     gradient edge needs. Same idiom as the frame panel's plate. -->
+<span class="compare-plate" aria-hidden="true"></span>
+</dialog>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  // The template's bare `open` attribute does not survive into the rendered
+  // <dialog> (it is a property, not an attribute, once React has it), and a
+  // dialog without it is display:none in every UA stylesheet - the same trap
+  // the frame panel's first card documented. Set it here instead. Non-modal
+  // on purpose: showModal() would put this on the top layer over the page's
+  // own explanation, and a card is a picture of the panel, not the panel
+  // taking over the screen.
+  componentDidMount() {
+    const d = document.querySelector("dialog.compare");
+    if (d && !d.open) d.setAttribute("open", "");
+  }
+}
+
+</script>
+</body>
+</html>

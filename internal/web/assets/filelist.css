@@ -55,17 +55,105 @@ file-detail[hidden] { display: none; }
    wearing it on a run that is already fetching would be an alarm about
    nothing. data-parked is written by app.js's syncFileList from the run's
    own state; the colours themselves stay here in the tokens, as
-   TestEveryColourComesFromAToken requires. */
+   TestEveryColourComesFromAToken requires.
+
+   HARD CORNERS AND NO PADDING OF ITS OWN SINCE TOR-229 (HUD direction C).
+   The kit has no radius anywhere, and the head below is a full-bleed band
+   rather than a line of text inside a padded box - so the panel gives its
+   padding away and the head and the list each take their own. */
 .picker {
   margin-top: .8rem;
   border: 1px solid var(--rule);
-  border-radius: .4rem;
-  padding: .6rem .7rem;
+  padding: 0;
 }
 .picker[data-parked="true"] { border-color: var(--warn); }
 
-.picker-head { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: 0 0 .5rem; }
-.picker-title { font-weight: 500; margin-right: auto; }
+/* THE HEAD IS THE COST STRIP (TOR-229), and it is the same element it always
+   was: it already held three of the four things a cost strip needs - the
+   title, the armed sentence and Select all - so what changed is that it
+   became a BAND. Full bleed inside the panel, its own ground, a rule under
+   it.
+
+   Tinted --warn-dim while the list is parked and --s2 otherwise, so "this
+   list wants something from you" is legible before any text is read. That is
+   the same distinction .picker's own border draws one rule up, said a second
+   way for somebody who cannot separate the two - the border is a colour and
+   this is a filled area, but the words in the title are what actually carry
+   it (fileListTitle's parked suffix).
+
+   align-items: flex-start rather than center, because the figure, the title
+   and the button are three different heights and the title is the one that
+   wraps; centring them would float a one-line button against the middle of a
+   three-line sentence. The figure asks for center back on its own rule. */
+.picker-head {
+  display: flex;
+  align-items: flex-start;
+  gap: .7rem .9rem;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: .6rem .7rem;
+  background: var(--s2);
+  border-bottom: 1px solid var(--rule);
+}
+.picker[data-parked="true"] .picker-head {
+  background: var(--warn-dim);
+  border-bottom-color: var(--warn);
+}
+
+/* THE FIGURE, and it is what makes this a cost strip rather than a tinted
+   head (TOR-229). One number, said once for the whole list, in the kit's own
+   metric setting: what a press of Select all would spend. file-list.js
+   already computes it - syncSelectAll's `total`, the same arithmetic that
+   fills .picker-armed beside it - so this is a write, not a second sum, and
+   the two can never disagree.
+
+   AMBER, NOT THE ACCENT, for the reason the per-row figure wore --warn
+   before it: this is a caution about somebody's allowance, and the accent
+   means "live, or where you are". Glowed, which is inside the kit's rule
+   rather than an exception to it - one layer, on a neon colour, on a figure -
+   and the glow is --warn-glow, a text-shadow rather than a box-shadow
+   because what it has to follow is the digits and not their box.
+
+   :empty IS THE WHOLE OF ITS LIFECYCLE, and deliberately not the `hidden`
+   attribute: nothing in file-list.js hides this element, it writes "" when
+   there is nothing to spend, so there is no class-beats-[hidden] trap here to
+   pay for a seventh time. A settled list spends nothing and shows nothing. */
+.picker-total {
+  flex: 0 0 auto;
+  align-self: center;
+  font-family: "Chakra Petch", var(--sans);
+  font-weight: 700;
+  font-size: 1.65rem;
+  line-height: 1;
+  color: var(--warn);
+  text-shadow: var(--warn-glow);
+  font-variant-numeric: tabular-nums;
+}
+.picker-total:empty { display: none; }
+
+/* THE TITLE STAYS PROSE, and this is the one place TOR-229's kit is
+   deliberately not followed. The kit's LABEL setting is 11px caps at .28em,
+   and what this line carries is a ninety-character sentence: the stop
+   verdict's single on-screen statement (TOR-184 - a hover title cannot be
+   read on a touch screen), and since TOR-229 the per-tick unit as well.
+
+   THE UNIT IS WHY DIRECTION C IS ALLOWED TO HIDE THE PER-ROW FIGURE. The
+   rule is that a tick's price sits where the box that spends it is; -n is
+   frames PER VIDEO FILE, so every tickable row's figure is the same number,
+   and a column of identical numbers is one sentence printed N times rather
+   than a price at the point of spending. Stating the unit here puts the cost
+   of one gesture on screen for every row at once. Delete it and the per-row
+   figure has to come back - which is one deleted line, further down. */
+.picker-title {
+  flex: 1 1 16rem;
+  margin-right: auto;
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: .76rem;
+  line-height: 1.6;
+  letter-spacing: .01em;
+  color: var(--ink);
+}
 
 /* NO HEIGHT CAP, AND NO SCROLLER OF ITS OWN, and that is a deliberate loss
    rather than an oversight (TOR-182). This list used to be `max-height: 18rem;
@@ -84,20 +172,61 @@ file-detail[hidden] { display: none; }
 
    What replaces it is the level above: a torrent's whole row closes in one
    click (setRunExpanded), which is a bound on the page's height that works at
-   every depth rather than only on this one list. */
-.picker-list { list-style: none; margin: 0; padding: 0; }
+   every depth rather than only on this one list.
 
+   The padding is the list's own since TOR-229: .picker gave its away so the
+   head above could be a full-bleed band. */
+.picker-list { list-style: none; margin: 0; padding: .5rem .7rem .6rem; }
+
+/* Hard corners here too, and a little more room per row than TOR-180 gave it:
+   the tick is an 18px box now rather than the browser's own ~13px one. */
 .picker-file {
   display: flex;
   align-items: center;
   gap: .5rem;
-  padding: .2rem .25rem;
-  border-radius: .3rem;
+  padding: .3rem .25rem;
   cursor: pointer;
 }
 .picker-file:hover { background: var(--hover); }
 .picker-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.picker-size { flex: 0 0 auto; font-family: var(--mono); font-size: .76rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.picker-size { flex: 0 0 auto; font-family: var(--mono); font-size: .72rem; letter-spacing: .04em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* THE TICK, CHAMFERED (TOR-229): 4px mirrored, a quarter of the cut the
+   panel's own controls wear, because this box is a quarter of their size.
+   `appearance: none` is what makes the box ours to cut at all - it takes the
+   native control away and leaves an ordinary element behind.
+
+   THE MARK IS A BACKGROUND IMAGE AND NOT A PSEUDO-ELEMENT, and that is the
+   invented pattern rather than a style: an <input> is a REPLACED element, so
+   ::before on one is not guaranteed to be rendered, and the design's first
+   draft - which used one - drew a blank cyan box in the browsers that skip
+   it. The image is tokens.css's --tick-mark; see its comment for why the ink
+   is written out there rather than reached for with var(). */
+.picker input[type="checkbox"] {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid var(--edge);
+  background: var(--s2);
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  cursor: pointer;
+}
+.picker input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  background-image: var(--tick-mark);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 12px 12px;
+}
+/* The page's ONE disabled ticked box - the verdict nothing can reach, where
+   an earlier pass took this file's frames while the row runs on, so there is
+   nothing to stop and nothing yet to clear. It has to read as "this was
+   taken" rather than as a dead control, so the dimming is light. */
+.picker input[type="checkbox"]:disabled { opacity: .7; cursor: default; }
+.picker input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* A FILE NO FRAME CAN BE TAKEN FROM: the .nfo, the artwork, the subtitles,
    and the sample swarm.SelectVideos drops on purpose. Listed because that is
@@ -125,11 +254,26 @@ file-detail[hidden] { display: none; }
 .picker-item[data-video="false"] .picker-file:hover { background: none; }
 /* Sized and centred to sit exactly where a checkbox sits, so the names below
    a tickable row line up with the names below an untickable one and the
-   column reads as one column. */
+   column reads as one column.
+
+   THE WIDTH IS THE BOX'S OWN, IN THE BOX'S OWN UNITS (TOR-229). It used to be
+   1rem, which was near enough while the tick was the browser's default
+   control; the tick is now a declared 18px, so 1rem is 14px and every
+   untickable row's name would sit 4px left of its neighbours'. Measured in a
+   browser, not reasoned about - the accepted design's own card has the same
+   4px step in it.
+
+   --ink-2 AND NEVER --ink-3, which the accepted patch asks for here and does
+   not get: TOR-158 took the third ink level off text altogether after
+   measuring it at 3.14-4.14 against the surfaces it is painted on, under AA's
+   4.5 on every one of them, and "the em dash every absent cell renders" is
+   named in that ticket as one of the places it was failing. An em dash is
+   text. See :root's own ink table. */
 .picker-mark {
   flex: 0 0 auto;
-  width: 1rem;
+  width: 18px;
   text-align: center;
+  font-family: var(--mono);
   color: var(--ink-2);
 }
 
@@ -195,13 +339,28 @@ file-detail[hidden] { display: none; }
    read as six things happening. Contrast computed, not recalled: --warn
    measures 11.77 against the --s1 this section actually draws on (the
    detail cell's own background, .run-detail-cell) and 10.77 against --s2,
-   so it clears AA on either. */
+   so it clears AA on either.
+
+   AND SINCE TOR-229 IT IS NOT DRAWN - the whole of HUD direction C, and the
+   one line that puts it back. -n is frames PER video file, so every tickable
+   row's figure is the SAME number: a column of identical figures is not a
+   price at the point of spending, it is one sentence printed once per row.
+   What differs between a 4.2 GB 2160p and a 256 MB 480p is traffic, which
+   this figure does not report and never did. The unit now sits in the list's
+   title, where it is true of every row at once (see .picker-title above),
+   and that title line is the whole of what makes hiding this legal.
+
+   `display: none` RATHER THAN DELETING THE ELEMENT, deliberately:
+   updateFileCosts keeps writing this span, the :empty companion below still
+   applies, and putting the figure back on the row is deleting the one
+   declaration below rather than restoring a column. */
 .picker-cost {
   flex: 0 0 auto;
   font-family: var(--mono);
   font-size: .76rem;
   color: var(--warn);
   font-variant-numeric: tabular-nums;
+  display: none;
 }
 /* The one thing a ticked row says in words: that this tick did NOT join the
    pass in flight and starts when it ends (app.js's updateFileCosts). Quiet,
@@ -212,7 +371,8 @@ file-detail[hidden] { display: none; }
    --ink-3 off it. */
 .picker-state {
   flex: 0 0 auto;
-  font-size: .76rem;
+  font-size: .72rem;
+  letter-spacing: .04em;
   color: var(--ink-2);
 }
 /* WHAT THE FILE ALREADY GOT, in the column the price vacates (TOR-182).
@@ -231,7 +391,8 @@ file-detail[hidden] { display: none; }
 .picker-summary {
   flex: 0 0 auto;
   font-family: var(--mono);
-  font-size: .74rem;
+  font-size: .72rem;
+  letter-spacing: .04em;
   color: var(--ink-2);
 }
 /* Neither span costs its own gap when it has nothing to say, and exactly one
@@ -275,9 +436,14 @@ file-detail[hidden] { display: none; }
    means "this is live, or this is where you are" and wears nothing else. */
 .picker-clear {
   flex: 0 0 auto;
-  padding: .05rem .4rem;
-  font-size: .74rem;
-  background: var(--s2);
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 .5rem;
+  font-family: var(--mono);
+  font-size: .66rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  background: transparent;
   color: var(--bad);
   border: 1px solid var(--bad);
   cursor: pointer;
@@ -299,16 +465,29 @@ file-detail[hidden] { display: none; }
    file it is about rather than in the page's own error line at the top -
    which for a torrent of twenty-five rows would not say which file.
 
-   Indented onto .file-detail's own rail below, because it belongs to the row
-   above it exactly as that slot does, and reads as a sentence about it rather
-   than as a new list item.
+   INDENTED PAST THE ROW'S TWO RESERVED COLUMNS since TOR-229, so it starts
+   where the file's NAME starts and reads as a sentence about that name. The
+   margin is the sum of what sits left of the name and nothing else - the
+   row's own padding, the reserved chevron box, the gap, the 18px tick, the
+   gap - written out as that sum rather than as one measured figure, so a
+   change to any of those is a change here.
+
+   THE CHEVRON'S TERM IS THE ONLY AWKWARD ONE, and it is awkward for a real
+   reason. base.css sizes .disclosure-mark at .7em, which on the row means
+   seven tenths of the ROW's font - and an `em` written here would resolve
+   against THIS element's own smaller font instead, giving seven tenths of the
+   wrong number. The row's font is the page's own --text and nothing else, so
+   the term is stated as that multiplication. Measured in a browser: the note
+   and the name it is about start at the same x.
 
    --bad, like the button it reports on, and at prose size rather than the
    row's figure size: this is the only thing on the row somebody has to READ.
    7.31 against the --s1 this section draws on. */
 .picker-note {
-  margin: .1rem 0 .4rem 1.05rem;
-  font-size: .78rem;
+  margin: .1rem 0 .4rem calc(.25rem + .7 * var(--text) + .5rem + 18px + .5rem);
+  font-family: var(--mono);
+  font-size: .72rem;
+  line-height: 1.6;
   color: var(--bad);
   /* A clear can report more than one thing at once - several result sets, or
      one set with more than one artefact stuck - and errors.Join separates
@@ -350,19 +529,95 @@ file-detail[hidden] { display: none; }
 .picker-item[data-detail="true"] > .picker-file { cursor: pointer; }
 .picker-item[data-detail="true"] > .picker-file:hover { background: var(--hover); }
 
+/* AND IT HAS TO LOOK CLICKABLE WITHOUT BEING HOVERED (TOR-229). A cursor is
+   only ever news to somebody already pointing at the row, so the name of a
+   row that opens is underlined at rest - in --rule, which is the quietest
+   line this page draws - and the underline lights to the accent under the
+   pointer, where the accent's own meaning ("live, or where you are") is
+   exactly right.
+
+   THE OPEN STATE ITSELF IS NOT DRESSED HERE, and that is TOR-226's decision
+   rather than an omission: an open file is marked by its CHEVRON, which
+   base.css turns to point down at every depth identically, and by nothing
+   else. This level's rail was removed outright there - see the note further
+   down where it used to be - and the accent belongs to the table row and the
+   detail's own rail. Nothing in this file may key on
+   .picker-file[data-expanded="true"] again: accordion.js stopped writing
+   that attribute at this level, so such a rule would be dead as well as a
+   second source for a fact the chevron already carries. */
+.picker-item[data-detail="true"] > .picker-file .picker-name {
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+}
+.picker-item[data-detail="true"] > .picker-file:hover .picker-name { text-decoration-color: var(--accent); }
+
+/* SELECT ALL, at rest: a square outline control in the strip's own type, sized
+   by a declared height rather than by the shared `select, button` padding, so
+   that a head holding a wrapping sentence still has one button-shaped thing
+   in it. No `display` here or below, deliberately: syncSelectAll takes this
+   button off screen with the `hidden` attribute, and a class declaring
+   display would beat the UA's rule for it - the trap this file has paid for
+   six times. */
+.picker-all {
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 1rem;
+  border: 1px solid var(--edge);
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--mono);
+  font-size: .7rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.picker-all:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+
 /* SELECT ALL, ARMED: it has been pressed once, it is saying what it would
-   cost, and it is waiting for the press that spends it (app.js's
-   armSelectAll). --warn for the reason .picker-cost above wears it - this is
-   the largest sum on the page - and the colour is the THIRD carrier, never
-   the only one: the label changes to name the total, and .picker-armed
-   states the arithmetic and the ask beside it. */
+   cost, and it is waiting for the press that spends it (armSelectAll). --warn
+   for the reason the per-row figure above wears it - this is the largest sum
+   on the page - and the colour is the THIRD carrier, never the only one: the
+   label changes to name the total, and .picker-armed states the arithmetic
+   and the ask beside it.
+
+   IT FILLS SINCE TOR-229 rather than only colouring its border, and the ink
+   on the fill is --plate-ink, the same near-black every filled accent strip
+   on this page uses. That is still one colour carrier out of three, and the
+   most expensive click on the page has earned the weight. The chamfer is the
+   panel's own 8px cut, mirrored - a filled control is the only thing here big
+   enough to wear it.
+
+   THE HOVER RULE HAS TO RESTATE THE BORDER, and the specificity is why:
+   intake.css's `button:hover:not(:disabled)` weighs (0,2,1) and sets
+   border-color to the accent, while the armed rule below it weighs only
+   (0,2,0) - so without a hover rule of its own an armed button would go cyan
+   under the pointer, which is the destructive-control mistake .picker-clear
+   already documents one section up. This one weighs (0,4,0). */
 .picker-all[data-armed="true"] {
   border-color: var(--warn);
-  color: var(--warn);
+  background: var(--warn);
+  color: var(--plate-ink);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.picker-all[data-armed="true"]:hover:not(:disabled) {
+  border-color: var(--highlight);
+  background: var(--highlight);
+  color: var(--plate-ink);
 }
 /* The sentence: what the second press starts, and how to back out. It is the
-   new information, so it is not quiet - plain --ink at the head's own size. */
-.picker-armed { font-size: .8rem; }
+   new information, so it is not quiet - and since TOR-229 it takes a whole
+   line of the strip to itself (flex-basis 100% in a wrapping head), amber
+   like the figure above it, because the two state one arithmetic in two
+   registers: this one in words, that one as a number. */
+.picker-armed {
+  order: 3;
+  flex: 1 1 100%;
+  font-family: var(--mono);
+  font-size: .76rem;
+  line-height: 1.6;
+  color: var(--warn);
+}
 .picker-armed:empty { display: none; }
 
 /* ONE FILE'S DETAIL, ONE LEVEL IN (TOR-182): its metadata disclosure, its
@@ -379,12 +634,21 @@ file-detail[hidden] { display: none; }
    `.picker-file` and `.picker-open` above: the whole row is the click
    target, and the triangle says it opens.
 
-   INDENTED BY A RULE, NOT BY PADDING, and the choice is about width. This is
-   the innermost of three levels inside a cell that spans every column and
-   whose own width is pinned to the pane (TOR-174), and the widest thing on
-   the page - a frame grid - is what lands here. So the nesting is said with a
-   1px line and .6rem of room beside it rather than with the ~1.4rem a
-   matching inset would have cost the grid at every window size.
+   IT IS A PANEL NOW, NOT A HANGING INDENT (TOR-230, HUD direction A). Until
+   this ticket the nesting was said by a single 1px line down the left side
+   and .6rem of room beside it - chosen over an inset because this is the
+   innermost of three levels inside a cell pinned to the pane (TOR-174) and
+   the widest thing on the page, a frame grid, is what lands here, so a
+   matching inset would have cost the grid ~1.4rem at every window size.
+
+   Direction A carries hierarchy on PLATES, and the metadata plate below
+   marks the nesting better than the rule did: a bounded box says "this is a
+   thing inside a thing" where a line down one side only says "this is
+   indented". So the rule goes and the slot becomes a bordered box. THE LEFT
+   MARGIN STAYS, and it is the only part of the old indent that was doing the
+   other job - keeping the detail visibly attached to the row above it rather
+   than floating at the list's own left edge. It costs the grid 1.05rem,
+   which is what the rule cost too.
 
    No `display` of its own, deliberately: collapse is the `hidden` attribute
    alone, and a class rule declaring display would beat the UA's `[hidden]`
@@ -397,39 +661,48 @@ file-detail[hidden] { display: none; }
    this container is the obvious place for a later ticket to write
    `display: grid`, and the cost of that mistake is a detail that will not
    close. */
+/* THE BOTTOM EDGE IS THE SLOT'S OWN, AND THE ACCEPTED PATCH ASKS FOR
+   `padding: 0`. That is the one place the design's own mock and torpeek's
+   real DOM disagree, and the mock is the one that is wrong about torpeek:
+   FileDetailPlate.dc.html puts .file-regen LAST and hangs the panel's bottom
+   room on that element's own margin-bottom. file-detail.js's BODY has always
+   built meta, links, REGEN, progress, reach, GRID - the controls sit third of
+   six and the frame grid is last - so folding `padding: 0` in unchanged put
+   the last row of thumbnails hard against the border, with the design's
+   bottom room drawn in the middle of the block instead. Seen in a browser on
+   the real markup; no text check could have said it.
+   Reordering the DOM would have fixed it too and is not this ticket's to do -
+   docs/templates/readme.md lists every markup change the seven patches need
+   and a FileDetail reorder is not among them, and the order also decides what
+   a keyboard reaches first. So the box owns its own bottom edge, which is
+   right whichever child happens to be last. */
 .file-detail {
-  margin: .2rem 0 .5rem 1.05rem;
-  padding: .1rem 0 .3rem .6rem;
-  border-left: 1px solid var(--rule);
+  margin: .35rem 0 .7rem 1.05rem;
+  padding: 0 0 .9rem;
+  border: 1px solid var(--rule);
+  background: var(--s1);
 }
 .file-detail[hidden] { display: none; }
 
-/* AN OPEN ROW, dressed the way an open torrent's row is one level up
-   (.run-row[data-expanded="true"]): the same accent rail, so the row and the
-   detail hanging off it read as one block rather than as a row and a loose
-   panel under it. Quieter than the torrent's - no ground of its own - because
-   this rail is already inside the accented one that frame draws, and two
-   filled grounds nested would read as a third level of chrome nobody asked
-   for.
+/* THE RAIL AT THIS LEVEL IS GONE (TOR-226). This used to draw an inset 2px
+   accent rail on .picker-file, matching table.css's 3px one level up - two
+   sources for one "scale" that the component's own table then had to
+   describe as if it were designed rather than just measured (ON .picker-file
+   ITSELF only since TOR-222; before that the rule named the parent <li> to
+   reach it, `.picker-item[data-expanded="true"] > .picker-file`, the exact
+   coupling TOR-221 took out of the row's columns one level down).
 
-   ON .picker-file ITSELF SINCE TOR-222, and that is the one CSS change that
-   ticket needed. It used to read `.picker-item[data-expanded="true"] >
-   .picker-file`: the attribute sat on the <li> and this rule named the parent
-   in order to reach the child that actually wears the rail. That is the same
-   coupling TOR-221 took out of the row's columns, one level down - a rule that
-   cannot be read without knowing what contains what - and it is now the two
-   dressing levels written the same way, `[data-expanded="true"]` on the
-   element being dressed. accordion.js writes the attribute on its SUMMARY at
-   every level that has a rail, which is .run-row at level 1 and this label at
-   level 2.
+   The rail said "this is open"; the chevron says that now too, identically
+   at every depth and pointing down when open (base.css's .disclosure-mark),
+   so keeping a second rail here was two sources for one fact. The rail's
+   OTHER job - "this is where you are" - stays level 1's alone, where the
+   accent also fills the ground.
 
-   NOTHING ELSE SETS box-shadow ON .picker-file, checked rather than assumed
-   (the other four rules that reach it set cursor, colour and background), so
-   dropping the specificity from 0,3,0 to 0,2,0 changes no computed value -
-   measured at inset 2px 0px 0px rgb(34, 224, 232) before and after. */
-.picker-file[data-expanded="true"] {
-  box-shadow: inset 2px 0 0 var(--accent);
-}
+   NOTHING ELSE EVER SET box-shadow ON .picker-file (checked, not assumed,
+   when TOR-222 moved this rule onto it), so removing it changes exactly the
+   one computed value it drew. accordion.js's LEVELS table and
+   accordion_test.go's TestTheLevelsLooksAreTheStylesheetsOwn are what would
+   catch this rail coming back. */
 
 /* The metadata accordion, one level inside a file's own (TOR-71): resolution,
    codec, tracks - collapsed by default with no auto-expand exception, since
@@ -437,26 +710,70 @@ file-detail[hidden] { display: none; }
    that. Same idiom as .file-detail: collapse is the `hidden` attribute alone,
    and nothing here sets `display` on .meta-body, so the UA rule for
    `[hidden]` is never beaten by a class selector (see .drop-overlay[hidden]
-   below for what that trap looks like when a rule does). */
-.meta { margin: 0 0 .5rem; }
+   below for what that trap looks like when a rule does).
 
-.meta-title { margin: 0; font-size: .85rem; }
+   IT SITS AT THE SLOT'S OWN EDGES SINCE TOR-230: the header is the topmost
+   thing in the panel and the body carries the parameter ground, so neither
+   can be inset from a box that no longer has padding of its own. Everything
+   BELOW this section takes .8rem of side margin instead - see the foot
+   block further down. */
+.meta { margin: 0; }
 
+/* font-size: inherit, not .85rem: the setting is .meta-toggle's now, and an
+   <h3> that stated its own size would decide it for the button inside it. */
+.meta-title { margin: 0; font-size: inherit; }
+
+/* A LIME LABEL, NOT A PLATE (TOR-230), and this is the one place direction A
+   is deliberately not followed to the letter.
+
+   A's own draft filled this bar with --ok and set ink in the void, on the
+   argument that .meta-toggle is already a full-width button carrying the
+   label. That inverts the accordion's own scale: the three disclosures get
+   QUIETER as they nest - torrent = filled ground + 3px rail, file = nothing,
+   Metadata = nothing (accordion.js's LEVELS table, and TOR-226's reasoning
+   for the middle one) - and a solid bar at the deepest level makes the
+   smallest, least often needed heading the loudest object in the block. The
+   eye finds it before the file's name and before the torrent's.
+
+   COLOUR INSTEAD OF AREA is what fixes that without giving the level up. The
+   scale is about how the OPEN STATE is dressed, and dressing is GROUNDS and
+   RAILS - areas. A coloured label is neither, so it identifies the section
+   without claiming a state, and this level's `rail: null, ground: false`
+   stays true. --highlight rather than the accent or one of the semantic
+   three, for the reason :root gives it: it is the kit's highlight and not a
+   fourth meaning, so it can name a thing without saying anything is live,
+   done, costly or wrong. Metadata is the one disclosure on the page whose
+   header is a section heading rather than a data row, which is what it is
+   being told apart from.
+
+   NO GLOW AND FULL STRENGTH, where the level used to run at .75 opacity. A
+   lime dimmed to .75 reads as olive - a different colour rather than a
+   quieter one - so the level stays quiet the way it now should: by having no
+   area, and by staying at its own small size.
+
+   Contrast computed rather than recalled: --highlight (#E8FF52) measures
+   16.97 against the --s1 this panel is drawn on, well clear of AA's 4.5.
+   font-weight is not declared at all - the mono ships one cut (tokens.css)
+   and this asks nothing of it. */
 .meta-toggle {
   display: flex;
   align-items: center;
-  gap: .4rem;
+  justify-content: flex-start;
+  gap: .55rem;
   width: 100%;
   box-sizing: border-box;
   margin: 0;
-  padding: .2rem .35rem;
+  padding: .5rem .8rem;
   border: none;
-  border-radius: .35rem;
+  border-radius: 0;
   background: none;
   font: inherit;
-  font-size: .8rem;
-  opacity: .75;
-  color: inherit;
+  font-family: var(--mono);
+  font-size: .7rem;
+  letter-spacing: .3em;
+  text-transform: uppercase;
+  opacity: 1;
+  color: var(--highlight);
   text-align: left;
   cursor: pointer;
 }
@@ -466,26 +783,100 @@ file-detail[hidden] { display: none; }
 /* .meta-toggle-icon carries no rule of its own since TOR-212: the innermost
    of the page's three disclosures draws the same triangle as the two outside
    it, and base.css's .disclosure-mark is now the one place that is written.
-   The class stays on the span as this level's own name. */
+   The class stays on the span as this level's own name.
 
-.meta-body { padding: .3rem .35rem 0; }
+   TOR-230's accepted patch drew a rotated corner of its own at this level and
+   it was NOT folded in - it would have recreated the three-copies problem
+   TOR-212 had just removed, and the patch's own header says as much. */
 
+/* THE BODY SITS ON THE DATA GRID (TOR-230) - HUD's ground for "these are
+   parameters", and this is the only place on the page that wears it. A
+   background-image, so the surface underneath stays --s1 and the ladder is
+   untouched; see --data-grid's own comment in tokens.css for why the pitch
+   travels as a second token rather than as a number written here. */
+.meta-body {
+  padding: .9rem .8rem;
+  background-color: var(--s1);
+  background-image: var(--data-grid);
+  background-size: var(--data-grid-size);
+}
+
+/* THE SPECS, AS DOTTED LEADERS (TOR-230), with no markup change at all - the
+   trick is the TRACK LIST. `1fr auto` where this used to say `auto 1fr` lets
+   each <dt> stretch to fill the row, so a dotted pseudo-element inside it can
+   run from the end of the label to wherever the value starts, and the <dd>
+   sits hard right. A tabular figure column read straight down the right edge
+   is the whole reason this list is a <dl> and not prose, and until this
+   ticket the figures started at a different x on every row.
+
+   The leader is a border-bottom on a flex spacer rather than a repeated
+   character, because a row of "." glyphs sets at the font's own spacing and
+   would not line up between two rows of different label lengths. It is
+   translated up .2rem so it sits on the baseline rather than under the
+   descenders. */
 .specs {
   display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: .6rem;
-  row-gap: .1rem;
+  grid-template-columns: 1fr auto;
+  gap: .45rem 1rem;
   margin: .5rem 0;
   font-family: var(--mono);
-  font-size: .8rem;
+  font-size: .74rem;
   font-variant-numeric: tabular-nums;
 }
-.specs dt { color: var(--ink-2); text-transform: uppercase; letter-spacing: .06em; font-size: .7rem; }
-.specs dd { margin: 0; color: var(--ink); }
+.specs dt {
+  display: flex;
+  align-items: baseline;
+  gap: .6rem;
+  color: var(--ink-2);
+  font-size: .68rem;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+.specs dt::after {
+  content: "";
+  flex: 1 1 auto;
+  border-bottom: 1px dotted var(--rule);
+  transform: translateY(-.2rem);
+}
+.specs dd { margin: 0; color: var(--highlight); text-align: right; }
 
-.tracks { display: flex; gap: 2rem; flex-wrap: wrap; }
-.track-group ul { margin: 0; padding-left: 1.1rem; font-family: var(--mono); font-size: .8rem; color: var(--ink-2); }
+/* The track lists lose their bullets and their indent: the group's own
+   heading is what separates one list from the next, and a disc in front of
+   "eng - aac 5.1 - 384 kbps" is a second separator saying nothing the line
+   break did not. The heading takes --ok because a track that exists is a
+   fact the file reports rather than a state of this run - it is the only
+   semantic colour in the panel and it names the two groups, not a value
+   inside them. */
+.tracks { display: flex; gap: 1.6rem; flex-wrap: wrap; margin-top: .7rem; }
+.track-group h3 {
+  margin: 0 0 .3rem;
+  font-family: var(--mono);
+  /* 400, not 600: the mono family has one weight (tokens.css). */
+  font-weight: 400;
+  font-size: .66rem;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  color: var(--ok);
+}
+.track-group ul { list-style: none; margin: 0; padding: 0; font-family: var(--mono); font-size: .8rem; color: var(--ink-2); }
 .track-group li { margin: .1rem 0; }
+
+/* EVERYTHING BELOW THE METADATA PLATE SITS IN THE SLOT'S OWN MARGIN (TOR-230),
+   not in a padding on .file-detail, and the reason is the plate above: the
+   header and its data-grid body have to run to the panel's own edges, so the
+   box cannot have padding for all of its children. The five below take
+   .8rem of side room each instead.
+
+   .grid IS IN THIS LIST AND IS STILL framepanel.css's, which is not a
+   contradiction: what that file owns is what a frame CELL looks like, and
+   what this one owns is where the file's own slot puts things. The selector
+   is scoped to .file-detail for exactly that reason - the frame panel's grid
+   is not this slot's and must not move with it. */
+.file-detail .file-links,
+.file-detail .file-progress,
+.file-detail .reach,
+.file-detail .grid,
+.file-detail .file-regen { margin-left: .8rem; margin-right: .8rem; }
 
 /* THE FOURTH TIME, and this one had been on screen since the rule was
    written. app.js builds this paragraph with the `hidden` attribute set and
@@ -499,12 +890,120 @@ file-detail[hidden] { display: none; }
 
    The companion below is the whole fix, and it is the same one
    .drop-overlay[hidden] and .torrent-actions[hidden] carry. */
-.file-links { font-size: .8rem; display: flex; gap: 1rem; }
+.file-links { font-size: .74rem; letter-spacing: .06em; display: flex; gap: 1rem; margin-top: .8rem; }
 .file-links[hidden] { display: none; }
 .file-links a { color: inherit; }
 
-.file-progress { font-family: var(--mono); font-size: .78rem; color: var(--ink-2); margin: .5rem 0; font-variant-numeric: tabular-nums; }
+/* margin-top/bottom as LONGHANDS here and on .file-regen below, not the
+   `margin: .5rem 0` shorthand either of them used to carry: the foot rule
+   above sets the left and right, and a shorthand would reset both to 0 in
+   the same declaration block. It happens to lose the cascade today (that
+   rule weighs (0,2,0) and these weigh (0,1,0)), which is exactly the kind of
+   accident that stops being true the moment somebody unscopes it. */
+.file-progress { font-family: var(--mono); font-size: .7rem; letter-spacing: .06em; color: var(--ink-2); margin-top: .5rem; margin-bottom: .5rem; font-variant-numeric: tabular-nums; }
 
-.file-regen { display: flex; align-items: center; gap: .5rem; margin: .5rem 0 0; }
-.file-regen-label { display: flex; align-items: center; gap: .4rem; font-size: .8rem; opacity: .75; }
-.file-regen-count { width: 4rem; }
+/* THE TWO CONTROLS, AS HUD BUTTONS (TOR-230), and the pair is the whole of
+   what a person does from inside a file's detail: Regenerate is PRIMARY - it
+   is the way back from a bad set, and the only thing here that spends
+   anything - and Compare is secondary, the same thought one step later.
+   Filled versus outlined is what says which is which, and it says it without
+   a third colour: both wear the accent, one as a ground and one as an edge.
+
+   44px BECAUSE THAT IS HUD'S MINIMUM HIT TARGET and these sat at roughly 30.
+   Unlike the tick one level up - which stays 18px because its hit target is
+   the whole row it sits in (a <label for> spanning it) - a button's own box
+   IS its hit target, so the minimum applies here with nothing to stand in
+   for it.
+
+   A CHAMFER, NOT A RADIUS: the kit's radius is 0 and the cut replaces it,
+   mirrored top-left/bottom-right, at 10px - the same corner .lightbox and
+   .compare wear at --cut, scaled to a control. It is a clip-path rather than
+   a border-image because the fill has to be cut too, and a clip-path is why
+   neither button may carry a box-shadow: a shadow follows the BOX and would
+   be clipped away at the two corners, leaving a glow with two bites out of
+   it (see --frame-glow's own comment in tokens.css for the general case).
+
+   THE COUNT FIELD keeps intake.css's shared number-field shape and takes
+   only what this row needs from it: a declared height so the three controls
+   line up, and --bg rather than --s1 so the one editable thing in the row
+   reads as a well rather than as another panel. */
+.file-regen {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  flex-wrap: wrap;
+  margin-top: .5rem;
+  /* .9rem in the patch, where this element is the last child and its margin
+     IS the panel's bottom room. Here it is the third of six, so the panel's
+     bottom room moved onto .file-detail itself (see its own note) and this
+     goes back to matching its top - the row is spaced evenly wherever the
+     DOM puts it. */
+  margin-bottom: .5rem;
+  padding-top: .8rem;
+  border-top: 1px solid var(--rule);
+}
+.file-regen-label {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  font-family: var(--mono);
+  font-size: .68rem;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  opacity: 1;
+  color: var(--ink-2);
+}
+/* SCOPED, AND THE SCOPE IS THE WHOLE OF WHY THIS RULE DOES ANYTHING. Its
+   counterpart is intake.css's `input[type="number"]`, which weighs (0,1,1) -
+   an attribute selector and a type selector - against a bare class's (0,1,0),
+   so it wins on specificity no matter which file is linked later. The rule
+   this replaces said `width: 4rem` unscoped and had therefore never drawn:
+   the field has been rendering at intake's own 4.5rem since TOR-71. Found by
+   reading the computed width in a browser, not by reading either rule.
+   `.file-detail .file-regen-count` weighs (0,2,0) and settles it on the class
+   column, where a later edit to either file cannot flip it back. */
+.file-detail .file-regen-count {
+  width: 3.5rem;
+  height: 36px;
+  padding: 0 .5rem;
+  text-align: center;
+  background: var(--bg);
+  color: var(--ink);
+}
+.file-regen-go,
+.file-compare {
+  height: 44px;
+  padding: 0 1.4rem;
+  font-family: var(--mono);
+  font-size: .7rem;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: none;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+.file-regen-go {
+  border: 0;
+  background: var(--accent);
+  color: var(--plate-ink);
+}
+.file-regen-go:hover { background: var(--highlight); }
+.file-compare {
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+}
+.file-compare:hover { background: var(--accent-dim); }
+/* AN INSET RING, AND THE CHAMFER IS THE WHOLE REASON. Neither button declared
+   a focus style before this ticket, so both took the UA's own ring - which is
+   an OUTLINE, painted outside the border box. clip-path clips everything an
+   element paints, so a ring outside the box is not cut at the corners, it is
+   not drawn at all: measured in Chrome on this same polygon, +2px renders
+   nothing and -3px renders a ring the two cuts bite into. So the moment these
+   two gained their cut they would have become keyboard-invisible, which is
+   the kind of thing a screenshot of a mouse user never shows.
+   -2px puts every pixel of the ring inside the clip. --highlight on the
+   filled button, because the accent IS its ground and a cyan ring on cyan is
+   no ring; the accent on the outlined one, whose ground is the panel. */
+.file-regen-go:focus-visible { outline: 2px solid var(--highlight); outline-offset: -2px; }
+.file-compare:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

@@ -1,7 +1,19 @@
 // THE DISCLOSURE (TOR-212, reworked into a WRAPPER by TOR-222), and it is the
-// page's most characteristic interaction: three places open and close, at
-// three depths, nested inside each other, and before TOR-212 they were three
-// copies of the same three DOM writes.
+// page's most characteristic interaction: places open and close, at three
+// depths, nested inside each other, and before TOR-212 they were three copies
+// of the same three DOM writes.
+//
+// FOUR PLACES SINCE TOR-232, at the same three depths. The run's own top-up
+// offer inside a detail became a disclosure too, at LEVEL 2 - the depth it
+// sits at, one in from the run, the same as a video file's block - and it is
+// this class's first use outside the three it was built from, which is the
+// claim TOR-222 made when it turned the component into a wrapper over a box
+// the caller provides. Nothing had to be arranged for it: <section
+// class="run-again"> was already the box, its <h3> the header and the body its
+// sibling. A LEVEL IS A DEPTH, not a component name - what it decides is how
+// loudly the open state is dressed - so level 2's name below is still "file",
+// after the first thing that sat at this depth rather than as a claim that
+// nothing else may.
 //
 // WHAT WAS ALREADY THERE, so this is a consolidation rather than an invention:
 //
@@ -136,34 +148,41 @@
 // carries the measured diff). What the level decides here:
 //
 //   1  run   a torrent's line       summary: .run-row      accent ground + a 3px rail
-//   2  file  a video file's block   summary: .picker-file            a 2px rail
+//   2  file  a video file's block   summary: .picker-file            nothing
 //   3  meta  the Metadata block     summary: h3.meta-title           nothing
 //
 // So the level is the depth, and the depth is how loudly the open state is
-// dressed: the rail thins 3px -> 2px -> none and the filled ground appears
-// once, at the top. The two rails and the one ground are in the `rail` and
-// `ground` fields below, and they are not decoration: TestTheLevelsLooksAreThe
-// StylesheetsOwn parses the rules that dress a disclosure out of the served
-// CSS and requires this table to match them, so the table cannot drift into
-// prose the way a comment would.
+// dressed: the rail thins 3px -> none -> none and the filled ground appears
+// once, at the top. TOR-226 is what took the file level's own 2px rail out:
+// the chevron now says "this is open" identically at every depth, so that job
+// is already said next to the rail, by a mark that also says which way it
+// will go; the rail's OTHER job - "this is where you are" - was always level
+// 1's alone, where the accent fills the ground. The rail and the one ground
+// are in the `rail` and `ground` fields below, and they are not decoration:
+// TestTheLevelsLooksAreTheStylesheetsOwn parses the rules that dress a
+// disclosure out of the served CSS and requires this table to match them, so
+// the table cannot drift into prose the way a comment would.
 //
-// THE SUMMARY IS WHAT GETS DRESSED, at both levels that dress anything, and
-// that is TOR-222's one real change to the markup contract. Level 1 always
-// dressed its summary (.run-row); level 2 dressed the CONTAINER (li.picker-
-// item) and had the rail painted on its child through
+// THE SUMMARY IS THE ELEMENT data-expanded LANDS ON, when a level writes it
+// at all - which since TOR-226 is level 1 only. TOR-222's fix to how it gets
+// there stands regardless: level 2 used to dress the CONTAINER (li.picker-
+// item) and have the rail painted on its child through
 // `.picker-item[data-expanded="true"] > .picker-file` - a rule that names a
-// parent to reach a child, which is the coupling this ticket is about. The
-// attribute moved onto .picker-file, the selector lost its combinator, and the
-// computed box-shadow is the same (measured; nothing else sets box-shadow on
-// .picker-file). Two levels, one rule shape: the summary carries the state.
+// parent to reach a child, which was the coupling TOR-222 removed. The
+// attribute moved onto .picker-file itself and the selector lost its
+// combinator; TOR-226 then removed the rail that rule drew rather than
+// reintroducing the coupling, so the fix stands even though the rule it once
+// fixed is gone.
 //
-// WHY THE TWO RAIL RULES ARE STILL TWO RULES. Collapsing them the way
-// .disclosure-mark collapsed the mark was tried on paper and refused. The mark
-// consolidated because its three copies were BYTE-IDENTICAL. These two are
-// not: level 1 adds a filled ground and a transparent bottom border, level 2
-// adds neither, and one shared rule would need three per-level custom
-// properties written from JS - more machinery than the two rules it replaced,
-// and a scale invented rather than read. The level table pins them instead.
+// THE RAIL RULE IS ONE NOW, NOT TWO (TOR-226). It used to be two - 3px in
+// table.css for the run, 2px in filelist.css for the file - and the level
+// table described the pair as a scale that was measured, not designed.
+// Collapsing them the way .disclosure-mark collapsed the mark was tried on
+// paper and refused, when there were still two: the mark consolidated because
+// its three copies were BYTE-IDENTICAL, and these were not - level 1 added a
+// filled ground and a transparent bottom border, level 2 added neither. TOR-
+// 226 resolved that by removing level 2's rail instead of inventing a shared
+// shape for two different ones.
 //
 // THE MARK DOES NOT VARY WITH THE LEVEL, and that is the other half of the
 // finding, preserved from TOR-212 rather than re-derived. All three levels
@@ -219,7 +238,7 @@
 // a Go test parses those rules and requires this table to match.
 const LEVELS = new Map([
   [1, { name: "run", rail: "3px", ground: true }],
-  [2, { name: "file", rail: "2px", ground: false }],
+  [2, { name: "file", rail: null, ground: false }],
   [3, { name: "meta", rail: null, ground: false }],
 ]);
 

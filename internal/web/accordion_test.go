@@ -818,10 +818,10 @@ func TestTheDisclosureSurvivesTheMoveARe_sortMakes(t *testing.T) {
 // the level MEANS structurally - whether there is anything to dress.
 //
 // What each level LOOKS like is the other half, and it is not a thing a Go
-// test can measure: it is table.css's accent ground and 3px rail, filelist.css's
-// 2px rail, and nothing at all one level in. docs/front-end.md's TOR-212
-// section carries the per-level diff, read off the current stylesheets rather
-// than designed.
+// test can measure: it is table.css's accent ground and 3px rail at level 1,
+// and nothing at all one level in or two. docs/front-end.md's TOR-212 section
+// carries the per-level diff up to TOR-222; TOR-226 took the file level's own
+// 2px rail out (its own header comment says why).
 func TestTheNestingLevelIsAParameterWithThreeValues(t *testing.T) {
 	got := runAccordionDriver(t)
 
@@ -849,15 +849,15 @@ func TestTheNestingLevelIsAParameterWithThreeValues(t *testing.T) {
 	// WHAT THE LEVEL DECIDES, EXECUTED: whether the summary is dressed. It is
 	// the level's own table that decides now rather than the caller passing a
 	// `dressed` element, which is the difference between a parameter and an
-	// argument the caller could get wrong: levels 1 and 2 have a rail in the
-	// stylesheets and level 3 has none, so however level 3 is called it
-	// writes no data-expanded.
+	// argument the caller could get wrong: only level 1 has a rail in the
+	// stylesheets (TOR-226 took level 2's out), so however levels 2 or 3 are
+	// called they write no data-expanded.
 	for _, want := range []struct {
 		level, open, closed string
 		dresses             bool
 	}{
 		{"1", "true", "false", true},
-		{"2", "true", "false", true},
+		{"2", "", "", false},
 		{"3", "", "", false},
 	} {
 		a, ok := got.Anywhere[want.level]
@@ -873,10 +873,11 @@ func TestTheNestingLevelIsAParameterWithThreeValues(t *testing.T) {
 					want.level, a.Opened.Dressed, a.Closed.Dressed, want.open, want.closed)
 			}
 		} else if a.Opened.Dressed != nil {
-			t.Errorf("level %s wrote data-expanded=%q on its summary. Level 3 dresses "+
-				"NOTHING - its rail would sit inside the file's rail inside the torrent's "+
-				"ground, and three nested grounds read as chrome - so the level's own "+
-				"table is what refuses it rather than the caller remembering to",
+			t.Errorf("level %s wrote data-expanded=%q on its summary. Levels 2 and 3 dress "+
+				"NOTHING (TOR-226 took level 2's own rail out: the chevron already says "+
+				"\"this is open\" identically at every depth, so a rail nested inside the "+
+				"torrent's ground would be a second source for one fact) - so the level's "+
+				"own table is what refuses it rather than the caller remembering to",
 				want.level, *a.Opened.Dressed)
 		}
 		// And the two writes every level makes, at every level.
@@ -1030,9 +1031,13 @@ var disclosureState = []string{`[data-expanded`, `[data-accordion`}
 //	                               names an ancestor to reach it is asserting a
 //	                               parent it does not need.
 //	the LEVEL qualified            the same mistake with the newer attribute:
-//	by an ancestor                 nothing keys off data-accordion-level today,
-//	                               and a first rule that did should key off the
-//	                               box itself.
+//	by an ancestor                 nothing keys off data-accordion-level today
+//	                               either (TOR-226 considered it for the rail
+//	                               and refused it, for the reason
+//	                               TestNoRowDependsOnItsContainerToFindItsCol
+//	                               umns already states about .run-row: a row
+//	                               part may not be reached through ANY
+//	                               combinator, an attribute one included).
 //	the MARK reached through       `.picker-item .disclosure-mark { ... }`. The
 //	a container                    mark's one legitimate ancestor is the TOGGLE
 //	                               (base.css draws the open triangle as
@@ -1147,12 +1152,13 @@ func TestNoDisclosureDependsOnItsContainer(t *testing.T) {
 
 	// Both selector arms have to have matched something, or they swept a
 	// stylesheet that stopped spelling the thing they look for and reported
-	// nothing. Two state rules today (the two levels with a rail) and three
-	// mark rules (the class plus its two ::before forms).
+	// nothing. One state rule today (the one level with a rail, since
+	// TOR-226) and several mark rules (the class, its ::before geometry, and
+	// the open-state forms).
 	if stateRules == 0 {
 		t.Error("no rule in the served stylesheet mentions data-expanded or " +
-			"data-accordion, so arms 1 and 2 checked nothing. Either the two rails are " +
-			"gone or they are spelled some way this guard cannot see")
+			"data-accordion, so arms 1 and 2 checked nothing. Either the rail is " +
+			"gone or it is spelled some way this guard cannot see")
 	}
 	if markRules == 0 {
 		t.Error("no rule keys off .disclosure-mark, so arm 3 checked nothing - that rule " +
@@ -1249,11 +1255,20 @@ func TestTheDisclosurePartsIncludeEveryRowPart(t *testing.T) {
 // outermost. Level 1 is then tied to its class by execution (the driver reads
 // the className off a live row) rather than by a text search.
 //
-// The MEASURED values, in Chrome on the running page and unchanged by TOR-222:
-// level 1 rgb(9,58,64) ground with `inset 3px 0 0 rgb(34,224,232)`; level 2 the
-// same colour rail at 2px and no ground; level 3 nothing at all. That the
-// component puts .disclosure-mark on all three and that the mark does not vary
-// is TestTheNestingLevelIsAParameterWithThreeValues' and base.css's own guard.
+// The class comes off the compound immediately before `[data-expanded="true"]`
+// rather than off the whole selector, so this still reads a class correctly
+// if a future rule ever legitimately gains an ancestor - `.run-row` itself
+// stays bare (TestNoDisclosureDependsOnItsContainer and
+// TestNoRowDependsOnItsContainerToFindItsColumns are why: a row part may not
+// be reached through ANY combinator, so the level lives on the box and not
+// on this selector).
+//
+// The MEASURED values, in Chrome on the running page: level 1 rgb(9,58,64)
+// ground with `inset 3px 0 0 rgb(34,224,232)`; levels 2 and 3 nothing at all
+// (TOR-222 measured level 2's own 2px rail; TOR-226 took it out - see
+// accordion.js's LEVELS table comment for why). That the component puts
+// .disclosure-mark on all three and that the mark does not vary is
+// TestTheNestingLevelIsAParameterWithThreeValues' and base.css's own guard.
 func TestTheLevelsLooksAreTheStylesheetsOwn(t *testing.T) {
 	live := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(stylesheet(t), "")
 
@@ -1266,6 +1281,7 @@ func TestTheLevelsLooksAreTheStylesheetsOwn(t *testing.T) {
 	}
 	var dressings []dressing
 	inset := regexp.MustCompile(`box-shadow:\s*inset\s+(\d+px)\s`)
+	class := regexp.MustCompile(`(\.[\w-]+)\[data-expanded="true"\]$`)
 	for _, rule := range splitRules(live) {
 		for _, sel := range strings.Split(rule.selector, ",") {
 			sel = strings.TrimSpace(sel)
@@ -1279,18 +1295,26 @@ func TestTheLevelsLooksAreTheStylesheetsOwn(t *testing.T) {
 					"table below is describing something that is no longer drawn", sel)
 				continue
 			}
+			cm := class.FindStringSubmatch(sel)
+			if cm == nil {
+				t.Errorf("%q dresses an open disclosure but its own class does not sit "+
+					"directly before [data-expanded=\"true\"], which this test cannot parse "+
+					"a level out of", sel)
+				continue
+			}
 			dressings = append(dressings, dressing{
-				class:  strings.TrimSuffix(sel, `[data-expanded="true"]`),
+				class:  cm[1],
 				rail:   m[1],
 				ground: regexp.MustCompile(`(^|[;{\s])background\s*:`).MatchString(rule.body),
 			})
 		}
 	}
-	if len(dressings) != 2 {
-		t.Fatalf("%d rules dress an open disclosure, want 2: %+v. The page has three "+
-			"nested levels and the innermost dresses nothing, deliberately - its rail "+
-			"would sit inside the file's rail inside the torrent's ground", len(dressings),
-			dressings)
+	if len(dressings) != 1 {
+		t.Fatalf("%d rules dress an open disclosure, want 1: %+v. The page has three "+
+			"nested levels and only the outermost dresses anything since TOR-226 - the "+
+			"chevron already says \"this is open\" identically at every depth, so a rail "+
+			"nested inside the torrent's ground would be a second source for one fact",
+			len(dressings), dressings)
 	}
 
 	// What the component says. Parsed out of the level table rather than
@@ -1345,9 +1369,9 @@ func TestTheLevelsLooksAreTheStylesheetsOwn(t *testing.T) {
 		}
 		if got.ground != want.ground {
 			t.Errorf("level %s claims ground=%v; %s declares a background=%v. The one "+
-				"filled ground appears once, at the top - two nested grounds read as a "+
-				"third level of chrome nobody asked for (filelist.css says so where the "+
-				"file's rail is quieter than the torrent's)",
+				"filled ground appears once, at the top - a rail nested inside it at a "+
+				"deeper level would read as a second level of chrome nobody asked for, "+
+				"which is why TOR-226 took the only other rail out instead",
 				want.level, want.ground, got.class, got.ground)
 		}
 		// And it thins going in.
@@ -1361,31 +1385,16 @@ func TestTheLevelsLooksAreTheStylesheetsOwn(t *testing.T) {
 
 	// AND LEVEL 1'S CLASS, BY EXECUTION. The driver reads className off the
 	// element the shipped newRow() actually hands over as the summary, so the
-	// widest rail is tied to the outermost level by what the code does rather
-	// than by this test knowing a class name.
+	// one rail is tied to the outermost level by what the code does rather
+	// than by this test knowing a class name. There is no level-2 counterpart
+	// since TOR-226 (dressings has one entry now, not two) - file-list.js and
+	// file-detail.js's level-2 wiring is TestTheNestingLevelIsAParameterWith
+	// ThreeValues' to check, since there is no rail left here to tie it to.
 	if got := runAccordionDriver(t).SummaryClass; got != strings.TrimPrefix(dressings[0].class, ".") {
-		t.Errorf("the run level dresses an element whose class is %q, but the widest rail "+
-			"is drawn on %q. The outermost level is the one with the ground and the 3px "+
-			"rail, and that has to be the same element the table's own rows carry",
+		t.Errorf("the run level dresses an element whose class is %q, but the rail "+
+			"is drawn on %q. The one level with a rail is the one with the ground too, "+
+			"and that has to be the same element the table's own rows carry",
 			got, dressings[0].class)
-	}
-	// Level 2's is the other one, and its class is checked against the two
-	// modules that hand it over - the row's <label>, which file-list.js builds
-	// and file-detail.js dresses.
-	if got := dressings[1].class; got != ".picker-file" {
-		t.Errorf("the 2px rail is drawn on %q, want .picker-file - the <label> that IS a "+
-			"file's row. filelist.css used to reach it through its <li> and TOR-222 moved "+
-			"the attribute onto it; if the element changed, file-detail.js's `summary` and "+
-			"file-list.js's bundle have to change with it", got)
-	}
-	if !strings.Contains(liveJS(t, fileDetailJS(t)), "summary: this.fileRow,") {
-		t.Error("file-detail.js's level-2 disclosure no longer dresses this.fileRow - the " +
-			"rail rule keys off .picker-file[data-expanded=\"true\"], so the summary the " +
-			"accordion is given has to be that <label>")
-	}
-	if !strings.Contains(liveJS(t, fileListJS(t)), `row.className = "picker-file";`) {
-		t.Error("file-list.js no longer builds the row as .picker-file, so the class the " +
-			"rail rule keys off is drawn on nothing")
 	}
 }
 

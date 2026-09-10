@@ -1,0 +1,328 @@
+/* FILEDETAIL, REDRAWN AS HUD DIRECTION A ("PLATE HEADERS").
+   ---------------------------------------------------------------------------
+   ACCEPTED DIRECTION. A rewrite of FileDetail's appearance, not a skin over
+   it: it is a separate file only because torpeek is synced, read-only source
+   in this project. The edit belongs in the repo, and the blocks below are
+   marked with WHICH FILE each one goes into.
+
+   THREE THINGS TO DROP WHEN FOLDING IT IN, all of them local to this project:
+   1. The doubled selectors (`.file-detail.file-detail`). The preview host
+      injects the design system's stylesheets after any sheet a page links, so
+      filelist.css and framepanel.css each land in <head> twice, once either
+      side of this file. Inside the real files single classes are correct.
+   2. The webfont @import - same standing reason as the frame panel's:
+      tokens.css keeps torpeek free of a network font because it runs headless
+      on a seedbox behind somebody's proxy. Chakra Petch and Share Tech Mono
+      have to arrive as local woff2.
+   3. The `--highlight` declaration, if the frame panel's patch landed first -
+      it introduces the same token, and it belongs in tokens.css once.
+
+   WHY THE FILE IS SPLIT INTO THREE. FileDetail's styles do not live in one
+   place and cannot: filelist.css is "picking which files to capture from",
+   framepanel.css is "seeing the frames a run captured", and this one element
+   does both. The split below follows that division exactly, so each block can
+   be pasted into the file that already owns those selectors.
+
+   THE ONE SCOPE DECISION THIS DIRECTION FORCES. Direction A carries hierarchy
+   on FILLED PLATES, and the topmost plate is the file's name - which since
+   TOR-182 is THE ROW, not a line inside the slot. So accepting A commits a
+   change to FileList's `.picker-file` as well, and the row stops being a
+   plain hover strip. That is the intended reading (the row IS this file's
+   title line), but it is a second component's appearance, so it sits in its
+   own block below and can be taken or left independently of the rest. */
+@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap");
+
+:root{
+  --highlight:#E8FF52;
+  --plate-ink:#06090A;
+  --data-grid:linear-gradient(rgba(59,227,143,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(59,227,143,.07) 1px,transparent 1px);
+  --data-grid-size:28px 28px;
+  --hatch:repeating-linear-gradient(135deg,#0D1A18 0 10px,#0A1413 10px 20px);
+}
+
+/* ===========================================================================
+   BLOCK 1 → filelist.css · THE SLOT AND THE METADATA PLATE
+   =========================================================================== */
+
+/* The detail is a PANEL now, not a hanging indent. The 1px left rule was the
+   only thing marking the nesting; the plate above it does that job better, so
+   the rule goes and the slot gains a ground of its own. The left margin stays:
+   it is what keeps the detail visibly belonging to its row. */
+.file-detail.file-detail{
+  margin:.35rem 0 .7rem 1.05rem;
+  padding:0;
+  border-left:0;
+  border:1px solid var(--rule);
+  background:var(--s1);
+}
+
+/* THE METADATA HEADER: A LIME LABEL, NOT A PLATE.
+
+   An earlier draft filled this with --ok and ink in the void, on the argument
+   that .meta-toggle is already a full-width button carrying the label. That
+   inverted the accordion's own scale: the three disclosures get quieter as
+   they nest (torrent = filled ground + 3px rail, file = nothing, Metadata =
+   nothing), and a solid bar at the deepest level made the smallest, least
+   often needed heading the loudest object in the block - the eye found it
+   before the file's name and before the torrent's.
+
+   COLOUR INSTEAD OF AREA is the fix. The scale is about how the OPEN STATE is
+   dressed - grounds and rails, which are areas - and a coloured label is
+   neither. --highlight is the kit's highlight rather than a semantic or the
+   accent, so it identifies without claiming a state, and Metadata is the one
+   disclosure whose header is a section heading rather than a data row.
+
+   NO GLOW, and full strength rather than the .75 the level had. A lime dimmed
+   to .75 reads as olive, which is a different colour rather than a quieter
+   one; the level stays quiet the way it now should - by having no area and by
+   staying at its own small size. */
+.file-detail.file-detail .meta{margin:0}
+.file-detail.file-detail .meta-title{margin:0;font-size:inherit}
+.file-detail.file-detail .meta-toggle{
+  width:100%;
+  box-sizing:border-box;
+  justify-content:flex-start;
+  gap:.55rem;
+  border:0;
+  border-radius:0;
+  padding:.5rem .8rem;
+  background:none;
+  opacity:1;
+  color:var(--highlight);
+  font-family:var(--mono);
+  font-size:.7rem;
+  letter-spacing:.3em;
+  text-transform:uppercase;
+}
+.file-detail.file-detail .meta-toggle:hover{background:var(--hover)}
+.file-detail.file-detail .meta-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* The disclosure mark is NOT drawn here. It is one rule for all three levels
+   in base.css - see templates/accordion-scale/ - because opening a torrent
+   and opening one of its files are the same gesture and must not be two
+   different marks. An earlier draft of this patch drew its own rotated corner
+   at this level and recreated the three-copies problem the codebase had just
+   removed. */
+/* The body sits on the data grid - HUD's ground for "these are parameters". */
+.file-detail.file-detail .meta-body{
+  padding:.9rem .8rem;
+  background-color:var(--s1);
+  background-image:var(--data-grid);
+  background-size:var(--data-grid-size);
+}
+
+/* THE SPECS, AS DOTTED LEADERS, with no markup change. The trick is the track
+   list: `1fr auto` instead of `auto 1fr` lets each <dt> stretch, so a dotted
+   pseudo-element inside it can fill whatever is left between the label and its
+   value, and the <dd> sits hard right. A tabular figure column read down the
+   right edge is the whole reason this list exists. */
+.file-detail.file-detail .specs{
+  grid-template-columns:1fr auto;
+  gap:.45rem 1rem;
+  font-family:var(--mono);
+  font-size:.74rem;
+}
+.file-detail.file-detail .specs dt{
+  display:flex;
+  align-items:baseline;
+  gap:.6rem;
+  color:var(--ink-2);
+  font-size:.68rem;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+}
+.file-detail.file-detail .specs dt::after{
+  content:"";
+  flex:1 1 auto;
+  border-bottom:1px dotted var(--rule);
+  transform:translateY(-.2rem);
+}
+.file-detail.file-detail .specs dd{
+  color:var(--highlight);
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+
+.file-detail.file-detail .tracks{gap:1.6rem;margin-top:.7rem}
+.file-detail.file-detail .track-group h3{
+  margin:0 0 .3rem;
+  font-family:var(--mono);
+  font-size:.66rem;
+  letter-spacing:.24em;
+  text-transform:uppercase;
+  color:var(--ok);
+  font-weight:400;
+}
+.file-detail.file-detail .track-group ul{list-style:none;padding:0}
+
+/* THE FOOT: links, the heartbeat line, and the two controls. Everything below
+   the metadata plate sits in the slot's own padding rather than the plate's. */
+.file-detail.file-detail .file-links,
+.file-detail.file-detail .file-progress,
+.file-detail.file-detail .reach,
+.file-detail.file-detail .grid,
+.file-detail.file-detail .file-regen{margin-left:.8rem;margin-right:.8rem}
+.file-detail.file-detail .file-links{margin-top:.8rem;font-size:.74rem;letter-spacing:.06em}
+.file-detail.file-detail .file-progress{font-size:.7rem;letter-spacing:.06em}
+
+/* THE TWO CONTROLS, as HUD buttons: Regenerate is primary (it is the way back
+   from a bad set), Compare is secondary. 44px is HUD's own minimum hit target
+   and torpeek had them at roughly 30. */
+.file-detail.file-detail .file-regen{
+  gap:.6rem;
+  flex-wrap:wrap;
+  margin-bottom:.9rem;
+  padding-top:.8rem;
+  border-top:1px solid var(--rule);
+}
+.file-detail.file-detail .file-regen-label{
+  opacity:1;
+  gap:.55rem;
+  font-family:var(--mono);
+  font-size:.68rem;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--ink-2);
+}
+.file-detail.file-detail .file-regen-count{
+  width:3.5rem;
+  height:36px;
+  padding:0 .5rem;
+  text-align:center;
+  border:1px solid var(--edge);
+  border-radius:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--mono);
+}
+.file-detail.file-detail .file-regen-go,
+.file-detail.file-detail .file-compare{
+  height:44px;
+  padding:0 1.4rem;
+  border-radius:0;
+  font-family:var(--mono);
+  font-size:.7rem;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  cursor:pointer;
+  box-shadow:none;
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+}
+.file-detail.file-detail .file-regen-go{
+  border:0;
+  background:var(--accent);
+  color:var(--plate-ink);
+}
+.file-detail.file-detail .file-regen-go:hover{background:var(--highlight)}
+.file-detail.file-detail .file-compare{
+  border:1px solid var(--accent);
+  background:transparent;
+  color:var(--accent);
+}
+.file-detail.file-detail .file-compare:hover{background:var(--accent-dim)}
+
+/* ===========================================================================
+   BLOCK 2 → framepanel.css · THE GRID, THE STRIP AND THE CHIP
+   =========================================================================== */
+
+/* Hard corners everywhere: HUD's radius is 0 and its chamfer replaces it. A
+   thumbnail keeps its square corners rather than gaining a cut - six cut
+   corners in a grid would read as decoration, and the cut is reserved for a
+   panel edge and a control.
+
+   THE ASPECT STAYS 16/9. HUD's media guidance says 16:10, but these are video
+   frames at the source's own ratio, and 16:10 would crop them. The kit loses
+   this one.
+
+   The hatch is the ground a cell shows before its picture arrives, so an
+   empty cell reads as a slot rather than as a hole. */
+.grid.grid{gap:.7rem}
+.grid.grid .thumb img{
+  border-radius:0;
+  background-color:var(--s2);
+  background-image:var(--hatch);
+  box-shadow:inset 0 0 0 1px var(--rule);
+}
+/* shifted keeps its one signal and nothing more: the warn foot. Unchanged in
+   substance - restated here only because the rule above resets box-shadow. */
+.grid.grid .thumb-shifted img{
+  box-shadow:inset 0 0 0 1px var(--rule),inset 0 -3px 0 var(--warn);
+}
+.grid.grid .thumb figcaption{
+  font-size:.66rem;
+  letter-spacing:.14em;
+  color:var(--ink-2);
+  padding-top:.3rem;
+}
+.grid.grid .thumb .shifted{letter-spacing:.16em;text-transform:uppercase}
+/* failed stays the only bordered state and the only one carrying text - that
+   is what makes a border in this grid mean "nothing was captured here". */
+.grid.grid .thumb-failed .thumb-box{
+  border:1px dashed var(--bad);
+  background:var(--bad-dim);
+}
+.grid.grid .thumb-code{
+  font-size:.62rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  line-height:1.7;
+}
+/* pending stays the quietest of the four: no hatch, no border, no animation. */
+.grid.grid .thumb-pending .thumb-box{
+  background:var(--s2);
+  box-shadow:inset 0 0 0 1px var(--rule);
+}
+.grid.grid .thumb-delete{
+  border-radius:0;
+  clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+}
+
+/* THE REACH STRIP as HUD's segmented bar: blocks on a deep ground with a
+   hairline gap, the accent carrying the fill. One glow layer, on the fill
+   only - the kit's rule is at most one per element. */
+.reach.reach{margin:.8rem 0}
+.reach.reach .reach-body{gap:.6rem}
+.reach.reach .reach-strip{
+  gap:2px;
+  padding:2px;
+  background:var(--ok-dim);
+  box-shadow:none;
+}
+/* The block's own fill is LEFT ALONE. framepanel.css paints it from --fill,
+   which run-detail writes per block, and the accent carries it because pieces
+   the run ordered are the thing the tool did, not a warning. An earlier draft
+   of this file reset it to transparent and emptied the strip. */
+.reach.reach .reach-note{
+  font-size:.66rem;
+  letter-spacing:.1em;
+  color:var(--ink-2);
+  margin-top:.45rem;
+}
+/* THE CHIP keeps its semantic colour and gains a border of that same colour,
+   so it reads as its own box against the strip beside it - it is a
+   torrent-wide figure and must never look like a fill on this file's axis.
+   The dot stays: the colour is carried twice on purpose, since the reading is
+   also printed as text and a dot is the part that survives a colourblind
+   reader looking for "which of the four". */
+.reach.reach .avail-swarm{
+  padding:.15rem .5rem;
+  border:1px solid var(--ink-3);
+  font-family:var(--mono);
+  font-size:.68rem;
+  letter-spacing:.12em;
+}
+.reach.reach .avail-swarm[data-health="ok"]{border-color:var(--ok);background:var(--ok-dim)}
+.reach.reach .avail-swarm[data-health="warn"]{border-color:var(--warn);background:var(--warn-dim)}
+.reach.reach .avail-swarm[data-health="bad"]{border-color:var(--bad);background:var(--bad-dim)}
+.reach.reach .avail-swarm[data-health="unknown"]{border-color:var(--ink-3)}
+.reach.reach .avail-swarm-dot{border-radius:0}
+
+/* ===========================================================================
+   BLOCK 3 (the row as a title plate) HAS BEEN REMOVED FROM THIS PATCH.
+   Its rules are superseded by templates/filelist-c/, which owns every
+   .picker-* rule now - three patches touched filelist.css and pasting them in
+   sequence would fight. The decision it encoded is also reversed there: an
+   open file row is marked by its CHEVRON, not by a filled cyan plate, so the
+   accent stays with the table row and the detail rail and nesting reads
+   quieter as it goes in. See templates/filelist-c/readme.md for the merge
+   table.
+   =========================================================================== */

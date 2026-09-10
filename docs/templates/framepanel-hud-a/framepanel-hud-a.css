@@ -1,0 +1,196 @@
+/* FRAME PANEL, REDRAWN AS HUD POPUP TYPE A ("CUT TL/BR · CYAN → ACID").
+   ---------------------------------------------------------------------------
+   THIS IS A REWRITE OF framepanel.css'S APPEARANCE, NOT A SKIN OVER IT. It is
+   a separate file only because this project holds torpeek as SYNCED, READ-ONLY
+   source: the edit belongs in framepanel.css in the repo, and this file is the
+   patch to fold into it there, verified against the real <frame-panel> first.
+
+   TWO THINGS TO DROP WHEN FOLDING IT IN:
+   1. Every selector here is DOUBLED (.lightbox.lightbox). That is not part of
+      the design - this project's preview host injects the design system's
+      stylesheets AFTER any sheet a page links, so framepanel.css lands in
+      <head> twice, once either side of this file, and at equal specificity the
+      later copy silently wins. Inside framepanel.css these rules replace their
+      counterparts outright and single classes are correct.
+   2. The webfont @import. tokens.css states torpeek's reason for having no
+      webfont - it runs headless on a seedbox behind somebody's proxy, where a
+      fetch from fonts.googleapis.com is the one part of the UI that fails - and
+      that reason has not changed. Type A needs Chakra Petch and Share Tech
+      Mono as LOCAL woff2 (torpeek's first binary assets, its own decision to
+      take); the @import is scaffolding so this can be judged now.
+
+   WHAT TYPE A IS, from HUD Popups A: a 2px gradient hairline (cyan → acid →
+   lime, 115deg) around a near-black panel, with the TOP-LEFT and BOTTOM-RIGHT
+   corners chamfered - not one notch but a diagonal pair - a scanline wash over
+   the panel's ground, and the glow carried by filter: drop-shadow rather than
+   box-shadow, because a box-shadow is clipped away by clip-path.
+
+   torpeek already had the second half of that argument written down: tokens.css
+   ships --glow (box-shadow) and --stroke-glow (drop-shadow) precisely because
+   the two follow different geometry. The gradient edge is the box-shadow case
+   turning into the drop-shadow one, so it reads --frame-glow below.
+
+   HOW THE HAIRLINE IS DRAWN WITHOUT TOUCHING THE MARKUP. Type A is two nested
+   elements: a gradient layer with padding 2px, and a solid panel clipped 2px
+   smaller. <dialog class="lightbox"> has no such wrapper - its children (the
+   bar, the view, the key hints) are direct. So the dialog itself becomes the
+   GRADIENT layer, and .lightbox-marks - an inset, pointer-events: none span
+   that until now carried the two bracket corners the dialog's own pseudo-
+   elements could not reach - becomes the SOLID PANEL, at inset: 2px, behind
+   the content. Its old job is gone with the brackets, its shape is exactly
+   right for the new one, and no markup changes. Rename it .lightbox-plate in
+   the repo if the old name stops earning itself.
+
+   THE CHAMFERS EAT INTO THE LABEL STRIPS, so --lb-pad rises from .65rem to
+   1.15rem and the two strips gain their own indent on the cut side. That is
+   safe by construction rather than by luck: .lightbox-view's max-height
+   subtracts --lb-pad, --lb-bar, --lb-keys and --lb-gap from 92vh, and app.js
+   reads the resolved box back off the element, so the arithmetic follows the
+   token instead of holding a copy of it. */
+@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap");
+
+:root{
+  /* Type A's third stop, and the only colour HUD has that torpeek did not.
+     It is a HIGHLIGHT, not a fourth semantic: the gradient's far end, the
+     hover state of a filled control, and nothing else. */
+  --highlight:#E8FF52;
+  /* The gradient edge, as one value - the panel is the only thing wearing it,
+     but a compare dialog drawn to match will want the same three stops. */
+  --edge-gradient:linear-gradient(115deg,var(--accent) 0%,var(--ok) 55%,var(--highlight) 100%);
+  /* The clip-path pair. The inner is 2px tighter on the diagonal so the
+     hairline keeps an even width around the corner rather than pinching. */
+  --cut:26px;
+  --cut-in:24px;
+  /* drop-shadow, not box-shadow: see the block above. Wider and softer than
+     --glow, because this one reads as the panel's own light rather than as a
+     stroke on a chip. */
+  --frame-glow:drop-shadow(0 0 18px rgba(34,224,232,.34));
+  --scanlines:repeating-linear-gradient(180deg,rgba(34,224,232,.035) 0 1px,transparent 1px 4px);
+}
+
+/* THE PANEL. The dialog is now the gradient layer: its background is the
+   hairline, and .lightbox-marks covers all of it but the outer 2px. */
+.lightbox.lightbox{
+  --lb-pad:1.15rem;
+  background:var(--edge-gradient);
+  clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
+  filter:var(--frame-glow);
+  /* every direct child sits above the plate */
+  isolation:isolate;
+}
+.lightbox.lightbox::backdrop{background:var(--scrim-strong)}
+/* The three brackets and the chamfer stroke are gone: type A's edge IS the
+   frame, and brackets over a gradient hairline read as a second frame. */
+.lightbox.lightbox::before,.lightbox.lightbox::after{display:none}
+
+/* THE PLATE - .lightbox-marks, repurposed (see the block above). inset: 2px is
+   the hairline's width; the polygon is the dialog's, 2px tighter. */
+.lightbox.lightbox .lightbox-marks{
+  position:absolute;
+  inset:2px;
+  z-index:0;
+  background-color:#08110F;
+  background-image:var(--scanlines);
+  clip-path:polygon(var(--cut-in) 0,100% 0,100% calc(100% - var(--cut-in)),calc(100% - var(--cut-in)) 100%,0 100%,0 var(--cut-in));
+  pointer-events:none;
+}
+.lightbox.lightbox .lightbox-marks::before,.lightbox.lightbox .lightbox-marks::after{display:none}
+
+/* THE TOP STRIP. Type A's header is a label on the left and a meta readout on
+   the right, so .lightbox-tab keeps the label and .lightbox-zoom becomes that
+   right-hand readout - which is what it already was, a state pill, now dressed
+   as one. The indent clears the top-left chamfer. */
+.lightbox.lightbox .lightbox-bar{
+  position:relative;
+  z-index:1;
+  margin:0 1.1rem var(--lb-gap) calc(var(--cut) - var(--lb-pad) + .5rem);
+}
+/* Bare label, no plate. framepanel.css drew the tab as its own bordered strip;
+   inside a gradient hairline that reads as a second frame around the first. */
+.lightbox.lightbox .lightbox-tab{
+  background:none;
+  border:0;
+  padding:0;
+  font-family:var(--mono);
+  font-size:.68rem;
+  letter-spacing:.3em;
+  text-transform:uppercase;
+  color:var(--accent);
+  gap:.55rem;
+}
+/* The chevron was the tab's own ornament; type A opens on a live dot instead,
+   which is HUD's own signal for "this panel is current". */
+.lightbox.lightbox .lightbox-chev{
+  width:6px;
+  height:6px;
+  background:var(--accent);
+  color:transparent;
+  overflow:hidden;
+  flex:0 0 auto;
+  box-shadow:0 0 8px currentColor;
+}
+.lightbox.lightbox .lightbox-ticks{
+  border-bottom:1px dotted var(--rule);
+  transform:translateY(-.2rem);
+  height:0;
+}
+.lightbox.lightbox .lightbox-zoom{
+  border:1px solid var(--edge);
+  border-radius:0;
+  font-family:var(--mono);
+  letter-spacing:.18em;
+  padding:.05rem .4rem;
+}
+.lightbox.lightbox[data-zoom="full"] .lightbox-zoom{
+  border-color:transparent;
+  background:var(--accent);
+  color:#06090A;
+  box-shadow:none;
+}
+
+/* THE PICTURE'S WINDOW. Square, hard-edged, sitting on the plate - the cut
+   corners belong to the panel, never to the frame inside it (rule 4: nothing
+   of the picture is ever lost). */
+.lightbox.lightbox .lightbox-view{
+  position:relative;
+  z-index:1;
+  background:#06090A;
+  outline:1px solid var(--rule);
+  outline-offset:0;
+}
+.lightbox.lightbox .lightbox-view:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* THE CAPTION, in the display face - type A's one piece of Chakra Petch. Full
+   opacity ink on its own strip, so the 4.5 floor holds over any picture. */
+.lightbox.lightbox .lightbox-caption{
+  font-family:"Chakra Petch",var(--sans);
+  font-weight:600;
+  font-size:.9rem;
+  letter-spacing:.01em;
+  color:var(--ink);
+  background:linear-gradient(180deg,rgba(6,9,10,0) 0%,rgba(6,9,10,.92) 42%);
+  padding:1.4rem .9rem .5rem;
+}
+
+/* THE CLOSE CONTROL, wearing the same mirrored cut every HUD button has. */
+.lightbox.lightbox .lightbox-close{
+  border:0;
+  border-radius:0;
+  background:var(--accent);
+  color:#06090A;
+  clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+}
+.lightbox.lightbox .lightbox-close:hover{background:var(--highlight)}
+.lightbox.lightbox .lightbox-close:focus-visible{outline:2px solid var(--highlight);outline-offset:2px}
+
+/* THE KEY HINTS, indented clear of the bottom-right chamfer. */
+.lightbox.lightbox .lightbox-keys{
+  position:relative;
+  z-index:1;
+  font-family:var(--mono);
+  font-size:.68rem;
+  letter-spacing:.14em;
+  color:var(--ink-2);
+  margin:var(--lb-gap) calc(var(--cut) - var(--lb-pad) + .5rem) 0 1.1rem;
+  text-align:right;
+}

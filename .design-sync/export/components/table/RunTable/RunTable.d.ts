@@ -3,9 +3,11 @@
  *
  * Nine columns over every torrent this page knows about, live or read off
  * disk, with client-side sorting, drag-a-border column widths, and an
- * accordion: each entry owns TWO adjacent <tr>s, its own line and the row its
- * detail renders in. The behaviour is a custom element, <run-table>,
- * registered by the bundle; this is the React door onto it.
+ * accordion: each entry owns THREE elements since TOR-215, `.run-row-group`
+ * wrapping its own line (`.run-row`) and the block its detail renders into
+ * (`.run-detail-row`) - there is no <tr> any more. The behaviour is a custom
+ * element, <run-table>, registered by the bundle; this is the React door onto
+ * it.
  *
  * WHAT A DESIGN IS GIVEN, and why it is not an empty shell: the table IS the
  * rows, and the rows are built by JavaScript from run entries. Empty, this
@@ -37,9 +39,11 @@ export interface RunTableProps {
   empty?: boolean;
 
   /**
-   * Rows, placed inside <tbody id="run-list">. <run-table> keeps its markup
-   * declarative and never overwrites its own subtree, so static <tr>s written
-   * in JSX survive - which is how a design draws this table. Copy the five in
+   * Rows, placed inside <div id="run-list">. <run-table> keeps its markup
+   * declarative and never overwrites its own subtree, so static rows written
+   * in JSX survive - which is how a design draws this table. One
+   * `.run-row-group` per entry, holding a `.run-row` and its
+   * `.run-detail-row`; there is no <tr> and no <tbody> since TOR-215. Copy the five in
    * RunTable.html rather than inventing cell values: every one of them is what
    * a state.js derivation writes, and the absences are the point.
    *
@@ -63,10 +67,11 @@ export default RunTable;
  */
 export declare class RunTableElement extends HTMLElement {
   /**
-   * Build one entry's pair of rows, append them, and hand back every element
-   * in them - the detail's own <tr> and its colspanned cell included.
-   * `detailCell` is the seam: the table owns the row, the page owns what goes
-   * in the cell, and this element never learns what went in.
+   * Build one entry's `.run-row-group`, append it, and hand back every
+   * element in it - the detail's own `.run-detail-row` and its
+   * `.run-detail-cell` included. `detailCell` is the seam: the table owns the
+   * row, the page owns what goes in the cell, and this element never learns
+   * what went in.
    */
   newRow(): RunRowParts;
   /** Attach the four gestures to a row, once its entry exists. */
@@ -79,40 +84,33 @@ export declare class RunTableElement extends HTMLElement {
    * closing one to open another would destroy work in progress on a live run.
    */
   setRunExpanded(entry: unknown, expanded: boolean): void;
-  /**
-   * The number of header cells a detail row spans. TEN today: the nine
-   * sortable columns plus the unlabelled actions one. Read off
-   * `querySelectorAll("thead th").length` after the six live headers are
-   * built, never written as a literal.
-   */
-  columns: number;
 }
 
 /** What newRow() hands back. Every field is a row element; none is a detail. */
 export interface RunRowParts {
-  rowEl: HTMLTableRowElement;
+  rowEl: HTMLDivElement;
   rowBadge: HTMLElement;
   rowName: HTMLElement;
   rowMeta: HTMLElement;
   rowProgress: HTMLElement;
-  rowWhen: HTMLTableCellElement;
+  rowWhen: HTMLDivElement;
   rowCancel: HTMLButtonElement;
   rowToggle: HTMLButtonElement;
-  rowPeers: HTMLTableCellElement;
-  rowSeeds: HTMLTableCellElement;
-  rowDown: HTMLTableCellElement;
-  rowUp: HTMLTableCellElement;
+  rowPeers: HTMLDivElement;
+  rowSeeds: HTMLDivElement;
+  rowDown: HTMLDivElement;
+  rowUp: HTMLDivElement;
   rowAvail: HTMLElement;
   rowAvailMeta: HTMLElement;
-  rowAvailCell: HTMLTableCellElement;
+  rowAvailCell: HTMLDivElement;
   rowQueue: HTMLElement;
   rowQueueMeta: HTMLElement;
-  rowQueueCell: HTMLTableCellElement;
+  rowQueueCell: HTMLDivElement;
   rowRaise: HTMLButtonElement;
   rowLower: HTMLButtonElement;
-  detailRowEl: HTMLTableRowElement;
+  detailRowEl: HTMLDivElement;
   /** The mount point, and the only reason the page is handed a cell at all. */
-  detailCell: HTMLTableCellElement;
+  detailCell: HTMLDivElement;
 }
 
 declare global {

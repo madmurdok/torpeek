@@ -36,8 +36,9 @@
  * carries no data-sort and never drags.
  *
  * So this markup must NOT write the six out: a shell that carried all of them
- * would give the page sixteen columns, and the colSpan the element computes
- * from `querySelectorAll("thead th").length` would be wrong with it.
+ * would give the header band sixteen cells - buildLiveColumnHeaders() inserts
+ * the six live ones unconditionally, it does not check for ones already
+ * there - over rows still built for ten (tokens.css's --run-tracks).
  *
  * The CARD beside this file does carry all ten, and for the opposite reason -
  * a preview card runs no scripts, so nothing builds them there. The two files
@@ -47,13 +48,13 @@
  * CHILDREN ARE THE ROWS, and this element is one of the three that can take
  * them: <run-table>, <compare-dialog> and <frame-panel> keep their markup
  * declarative in index.html and never overwrite their own subtree, so a
- * design may compose static <tr>s in JSX and they survive. The other three
- * elements of this export (<run-detail>, <file-list>, <file-detail>) build
- * their own markup with innerHTML and would destroy anything passed in - see
- * their own bridges.
+ * design may compose static `.run-row-group`s in JSX and they survive. The
+ * other three elements of this export (<run-detail>, <file-list>,
+ * <file-detail>) build their own markup with innerHTML and would destroy
+ * anything passed in - see their own bridges.
  *
  * Do not mix: static children AND live rows from the element's own newRow()
- * in one tbody is React and the element reconciling the same node list.
+ * in one #run-list is React and the element reconciling the same node list.
  */
 // The module is imported from ../../../modules/ rather than from beside this
 // file, and that path is load-bearing (TOR-208). Claude Design's checker takes
@@ -74,19 +75,17 @@ export function RunTable({ hostRef, empty = true, children }) {
       <section id="runs" className="runs">
         <h2 className="runs-title">Torrents</h2>
         <div className="run-table-wrap">
-          <table id="run-table" className="run-table">
-            <thead>
-              <tr>
-                <th scope="col" data-sort="name" tabIndex={0} role="button" aria-sort="none">Name</th>
-                <th scope="col" data-sort="when" tabIndex={0} role="button" aria-sort="descending">Added</th>
-                <th scope="col" data-sort="status" tabIndex={0} role="button" aria-sort="none">Status</th>
-                {/* The six live columns are inserted between these two by
-                    buildLiveColumnHeaders() - see this file's own heading. */}
-                <th scope="col" className="run-actions-header" aria-hidden="true"></th>
-              </tr>
-            </thead>
-            <tbody id="run-list">{children}</tbody>
-          </table>
+        <div id="run-table" className="run-grid">
+          <div className="run-grid-head-row">
+          <div className="run-grid-head" scope="col" data-sort="name" tabIndex={0} role="button" aria-sort="none"><span className="run-th-label">Name</span><span className="col-resizer" aria-hidden="true"></span></div>
+          <div className="run-grid-head" scope="col" data-sort="when" tabIndex={0} role="button" aria-sort="descending"><span className="run-th-label">Added</span><span className="col-resizer" aria-hidden="true"></span></div>
+          <div className="run-grid-head" scope="col" data-sort="status" tabIndex={0} role="button" aria-sort="none"><span className="run-th-label">Status</span><span className="col-resizer" aria-hidden="true"></span></div>
+            {/* The six live columns are inserted between these two by
+                buildLiveColumnHeaders() - see this file's own heading. */}
+            <div className="run-grid-head run-actions-header" scope="col" aria-hidden="true"></div>
+          </div>
+          <div id="run-list">{children}</div>
+        </div>
         </div>
         {/* The one genuinely empty state: no torrents at all. The element
             hides it the moment newRow() appends a first row. */}

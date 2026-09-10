@@ -1,0 +1,111 @@
+/* ACCORDION - THE MARK AND THE SCALE.
+   ---------------------------------------------------------------------------
+   Seventh patch, and the only one that is about a component's MECHANICS
+   rather than a screen. Two decisions are implemented here; both change the
+   component's own documented table, so both need the .prompt.md and the Go
+   test updated with them in the repo. That is stated per block below.
+
+   Shared folding rules: templates/readme.md.
+
+   → base.css for the mark, and ONE place keyed on the level for the rail. */
+
+/* ===========================================================================
+   1 · THE CHEVRON, ONCE, FOR ALL THREE LEVELS   → base.css
+   =========================================================================== */
+
+/* torpeek consolidated three copies of this mark into one rule for a reason
+   worth keeping: opening a torrent and opening one of its files are the same
+   gesture and must not be two different marks. So the kit's chevron replaces
+   the "▸"/"▾" glyph HERE, in the one rule, and not on .picker-open where an
+   earlier draft of my patches put it - that drew a chevron at level 2 and
+   left the glyph at levels 1 and 3, recreating exactly the three-copies
+   problem the codebase had just removed.
+
+   THE .7em WIDTH IS KEPT, and it is not cosmetic: the label starts at the
+   same x whichever way the mark points, so a column of twenty-five file names
+   does not shuffle sideways when one of them opens. At level 2 the box is
+   reserved on every row, a non-video row's <span> included, with
+   `visibility: hidden` rather than `display: none`, for that same reason.
+
+   The glyph is suppressed rather than the element restyled: `content: ""`
+   leaves the ::before as an empty box, which the two borders below turn into
+   the kit's own corner. Closed points right, open points down - the same two
+   states, drawn the same way, at every depth. */
+.disclosure-mark.disclosure-mark{
+  width:.7em;
+  flex:0 0 auto;
+  opacity:.6;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.disclosure-mark.disclosure-mark::before{
+  content:"";
+  width:7px;
+  height:7px;
+  border-right:2px solid currentColor;
+  border-bottom:2px solid currentColor;
+  transform:rotate(-45deg);
+  /* the rotated square's own centre is off to one side of its box; this puts
+     the visual centre of the chevron on the box's centre at both angles */
+  margin-left:-1px;
+}
+[data-expanded="true"] > .disclosure-mark.disclosure-mark::before,
+[aria-expanded="true"] .disclosure-mark.disclosure-mark::before,
+[aria-expanded="true"] > .disclosure-mark.disclosure-mark::before{
+  transform:rotate(45deg);
+  margin-left:0;
+  margin-top:-2px;
+}
+
+/* ===========================================================================
+   2 · THE RAIL IS A FUNCTION OF DEPTH   → one place, keyed on the level
+   =========================================================================== */
+
+/* The rail used to be written twice - 3px in table.css for the run, 2px in
+   filelist.css for the file - and the component's table then described the
+   pair as a scale. Now the LEVEL decides it, in one rule, off the
+   `data-accordion-level` the constructor already writes on the box:
+
+       level 1   inset 3px accent + the one filled ground
+       level 2   none
+       level 3   none
+
+   That is the change you asked for, and it is a change to the SYSTEM, not a
+   restyle: the component's own table and the Go test that parses these rules
+   out of the served stylesheets both have to move with it. The test asserts
+   the rails thin with the depth; 3px → none → none still thins, but the
+   middle row of the table now reads "none" and the test's expected widths
+   have to say so. Do not land this patch without that edit or the build goes
+   red on a design decision, which is the worst way to find out about one.
+
+   WHY IT IS DEFENSIBLE. The rail said "this is open"; with the chevron now
+   identical at every depth and pointing down when open, that is already said,
+   next to it, by a mark that also says which way it will go. The rail's other
+   job - "this is where you are" - belongs to level 1, where the accent
+   already fills the ground.
+
+   The old per-file rule in filelist.css comes out. Keeping it would leave two
+   sources for one decision, which is the thing this block exists to end. */
+[data-accordion-level="1"] > .run-row[data-expanded="true"],
+.run-row[data-expanded="true"]{
+  background:var(--accent-dim);
+  box-shadow:inset 3px 0 0 var(--accent);
+}
+[data-accordion-level="2"] > .picker-file[data-expanded="true"],
+.picker-file[data-expanded="true"]{box-shadow:none}
+[data-accordion-level="3"] > .meta-title[data-expanded="true"]{box-shadow:none}
+
+/* ===========================================================================
+   3 · COLLAPSE STAYS THE `hidden` ATTRIBUTE
+   =========================================================================== */
+
+/* Not a change - a guard, because every patch in this set adds regions. No
+   rule may declare `display` on a disclosure region: a class selector doing
+   so beats the UA's own [hidden]{display:none} at equal specificity, and the
+   region then never leaves the screen while every state flag says it has.
+   One file has paid for that six times, and my own RunDetail patch was about
+   to be the seventh. Any layout a region needs goes behind :not([hidden]). */
+.run-detail-row:not([hidden]),
+.file-detail:not([hidden]),
+.meta-body:not([hidden]){display:block}

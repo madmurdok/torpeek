@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<!-- @template name="RunDetail · HUD B2" description="Accepted direction B2 on torpeek's real classes — files first, the run behind a disclosure, the offer as a ledger with the ceiling caveat above it." -->
+<helmet><script src="./ds-base.js"></script><link rel="stylesheet" href="./rundetail-b2.css"><style>body{margin:0;background:#03070B}</style></helmet>
+<div style="background:#03070B;min-height:100vh;box-sizing:border-box;padding:36px;font-family:'Share Tech Mono',ui-monospace,monospace">
+<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:22px">
+<div style="display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#22E0E8"><span style="width:7px;height:7px;background:#22E0E8;box-shadow:0 0 10px currentColor"></span>rundetail · b2 · accepted</div>
+<p style="margin:0;max-width:74ch;font-size:12px;line-height:1.7;color:#8CA6AF;text-wrap:pretty">Настоящие классы <span style="color:#DCEFF3">detail.css</span> и <span style="color:#DCEFF3">filelist.css</span>, внутри <span style="color:#DCEFF3">.run-table</span> — без него у детали нет ни своего фона, ни рельса. Сводка прогона показана раскрытой; по умолчанию она свёрнута.</p>
+</div>
+<table class="run-table" style="width:100%;border-collapse:collapse">
+<tbody>
+<tr>
+<td class="run-detail-cell" colspan="10">
+<!-- NOT wrapped in <run-detail>: build() does `this.innerHTML = …DETAIL…`
+     on connect and would wipe this. Same trap as <file-detail>. -->
+<div class="run-detail">
+<div class="run-detail-header">
+<span class="run-badge" data-state="partial">partial</span>
+<span class="run-detail-title">Tears.of.Steel.2012.Season.Pack</span>
+<span class="run-detail-header-actions"><button type="button" class="run-detail-cancel" data-idle>Cancel</button><button type="button" class="torrent-send">Send to my client</button><a class="torrent-save" href="#t">Save .torrent</a></span>
+</div>
+<!-- Empty, which is its normal state: syncDetail() writes the note only after
+     a Send, and the patch hides it while it has nothing to say. Shown here
+     empty on purpose - a card that always displays the confirmation is what
+     made it look like standing text. -->
+<p class="torrent-actions"><span class="torrent-note"></span></p>
+<!-- DOM order matches the visual order the patch sets, so a keyboard and a
+     screen reader get the caption immediately before the list it captions.
+     In DETAIL this is the same single reorder that puts the files first. -->
+<p class="torrent-summary">Tears of Steel (2012) 1080p · 4 file(s), 3 video · 1.5 GB</p>
+<!-- <file-list> is a live element too, and it rebuilds its own subtree on
+     connect - the tag is what the page ships, but inside a mock it wipes
+     exactly what is being shown. So the picker markup stands on its own here,
+     with the `order` the patch would give the element. -->
+<div style="order:4">
+<section class="picker" data-parked="false">
+<ul class="picker-list">
+<li class="picker-item" data-video="true" data-tick="asked" data-detail="true">
+<label class="picker-file" for="f1" data-expanded="true">
+<button type="button" class="picker-open" aria-expanded="true" aria-controls="fd1" aria-label="Frames and metadata"></button>
+<input type="checkbox" id="f1" checked="{{ yes }}" disabled="{{ yes }}" onChange="{{ noop }}">
+<span class="picker-name">01-tears-of-steel-1080p.mkv</span>
+<span class="picker-size">1.1 GB</span>
+<span class="picker-summary">1920×800 · 8 of 8 frames</span>
+</label>
+</li>
+<li class="picker-item" data-video="true" data-tick="asked" data-detail="true">
+<label class="picker-file" for="f2">
+<button type="button" class="picker-open" aria-expanded="false" aria-controls="fd2" aria-label="Frames and metadata"></button>
+<input type="checkbox" id="f2" checked="{{ yes }}" disabled="{{ yes }}" onChange="{{ noop }}">
+<span class="picker-name">02-behind-the-scenes.mkv</span>
+<span class="picker-size">256.0 MB</span>
+<span class="picker-summary">1920×800 · 5 of 8 frames</span>
+</label>
+</li>
+<li class="picker-item" data-video="true" data-tick="asked" data-detail="true">
+<label class="picker-file" for="f3">
+<button type="button" class="picker-open" aria-expanded="false" aria-controls="fd3" aria-label="Frames and metadata"></button>
+<input type="checkbox" id="f3" checked="{{ yes }}" disabled="{{ yes }}" onChange="{{ noop }}">
+<span class="picker-name">03-vfx-breakdown.mkv</span>
+<span class="picker-size">150.0 MB</span>
+<span class="picker-summary">1920×800 · 6 of 8 frames</span>
+</label>
+</li>
+<li class="picker-item" data-video="false">
+<label class="picker-file" for="f4">
+<input type="checkbox" id="f4" disabled="{{ yes }}" onChange="{{ noop }}">
+<span class="picker-name">tears-of-steel.nfo</span>
+<span class="picker-size">3.0 KB</span>
+</label>
+</li>
+</ul>
+</section>
+</div>
+<section class="run-again">
+<h3 class="run-again-title" style="margin:0">
+<button type="button" class="run-again-toggle" aria-expanded="true" aria-controls="run-again-body-1"><span class="run-again-mark" aria-hidden="true"></span><span class="run-again-label">The run</span><span class="run-again-teaser">top up 384.0 MB</span></button>
+</h3>
+<div class="run-again-body" id="run-again-body-1">
+<p class="run-again-line">19 of 24 frames taken — the ceiling asked for was 8 × 3 file(s), and 5 point(s) are still missing across 2 file(s).</p>
+<p class="run-again-cost">up to 384.0 MB more traffic — a ceiling sized to finish in one press, not an estimate of what it will cost</p>
+<dl class="run-ledger">
+<dt>Frames taken</dt><dd>19</dd>
+<dt>Ceiling asked</dt><dd>8 × 3 file(s) = 24</dd>
+<dt>Still missing</dt><dd>5 across 2 file(s)</dd>
+<dt>Stopped by</dt><dd>this run's traffic ceiling · 2.0 GB</dd>
+</dl>
+<p class="run-again-note">The 19 frame(s) already taken are reused off disk. The piece data for the 5 point(s) still missing is fetched again — pieces are discarded after every run, so only the frames survive, never the download.</p>
+<p class="run-again-foot"><button type="button" class="run-again-go">Top up</button></p>
+</div>
+</section>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  // The ticks are CONTROLLED rather than set imperatively. A bare `checked`
+  // in the template does not survive (React treats it as a property), and
+  // assigning el.checked in componentDidMount gets clobbered on the next
+  // render - measured, twice. checked="{{ yes }}" with a no-op onChange is
+  // the shape React keeps. The run is settled, so all three video ticks are
+  // checked and every tick is disabled: these were the files chosen, and
+  // they cannot be changed now.
+  renderVals() {
+    return { yes: true, noop: () => {} };
+  }
+  // A bare `checked` / `disabled` in the template does not survive into the
+  // rendered input - React treats both as properties - so the three video
+  // rows came out unticked and the tick's own styling never showed. Same trap
+  // as <dialog open>. The run is settled, so every tick is checked and
+  // disabled: these were the files chosen, and they cannot be changed now.
+}
+
+</script>
+</body>
+</html>

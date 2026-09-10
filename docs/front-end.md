@@ -1539,3 +1539,130 @@ against the test that owns them.
 - The machine was heavily loaded throughout (`uptime` 1-minute figures between
   3.39 and 15.41, 5-minute as high as 19.59), which is why no timing is
   reported anywhere above. Every figure here is a geometry read or a count.
+
+## The open file row is marked by its chevron, and the question was already settled (TOR-230)
+
+The owner decided this by looking at both readings rendered side by side, which
+is what criterion 1 asked for. **An open file row is marked by its chevron and
+its underline. Not by a filled accent plate, and not by a rail.**
+
+The ticket framed this as a live choice the handoff had left to the owner. That
+framing was stale, and checking it rather than repeating it is what made the
+question cheap to answer: `docs/templates/filelist-c/readme.md` states "The
+open-row question is settled" and settles it exactly this way, and
+`filedetail-plate.css`'s block 3 - the plate - had already been deleted with a
+pointer to that file, which still resolves. So patch 5's readme was written
+before the patch that supersedes it, and the recommendation in `rundetail-b2/`
+had already been taken up.
+
+The code had reached the same place from three directions before this ticket
+opened: TOR-226 removed level 2's rail and stopped `accordion.js` writing
+`data-expanded` on `.picker-file` at all, TOR-229 landed the underline, and
+TOR-229 also wrote `TestTheOpenRowIsMarkedByTheChevronAlone` for the express
+purpose of stopping the plate coming back. Doing nothing was therefore the
+decision, and the two renders exist to show that it was chosen rather than
+inherited.
+
+### Why the chevron, in the terms the renders settled
+
+Rendered, the plate is the loudest object in the frame - louder than the run
+row header that is its own parent, so the child outshouts the box that contains
+it and depth reads louder going in rather than quieter. It also puts four
+accent objects in one view: the tinted run row and its rail, the solid file
+plate, the detail cell's rail, and the reach strip's blocks. With the chevron,
+the accent belongs to the table row and the detail rail only.
+
+And the plate fails criterion 2 as drawn. The chevron does not go away when the
+plate arrives, so two marks sit touching and say the same thing - which is the
+defect the criterion exists to remove, not a side effect of it.
+
+The honest case for the plate, which lost rather than being dismissed: it is
+what was signed off earlier, and it is the only treatment that makes an open
+row read as a *header* rather than as a list row that happens to be marked -
+the whole of direction A - and in a twenty-five file list you cannot lose your
+place. Its ink is legible, `--plate-ink` on `--accent` measuring 12.27.
+
+### What reopening it would cost, if it is ever reopened
+
+Not one line. The attribute the plate keyed on is no longer written, so it
+needs a `:has(.picker-open[aria-expanded="true"])` hook; the guard above has to
+be deleted or rewritten; and the two-marks reading has to be accepted. That is
+why the switch used for the comparison lives in a throwaway harness rather than
+in a served stylesheet - in the stylesheet it would be either dead code or a
+defeated guard.
+
+## The run's own offer is the fourth disclosure, and the first one outside the three (TOR-232)
+
+HUD direction B2 puts a settled run's top-up offer behind a disclosure at the
+bottom of the detail, under the file list. That made it the page's **fourth**
+disclosure, at the same three depths — and the first use of the shared
+`Accordion` outside the three it was built from, which is where TOR-222's
+"usable anywhere" claim gets tested rather than repeated.
+
+**Nothing had to be arranged for it.** `<section class="run-again">` was already
+the box, its header is an `<h3>` like `.meta-title`, and the body is that
+header's sibling inside it — the exact shape the constructor checks. The one
+thing it needed was a `<span class="run-again-mark">` inside the toggle rather
+than letting the mark default to the toggle: `.picker-open` IS a triangle-sized
+button, while this toggle is a full-width row with a label and a figure in it,
+so `.disclosure-mark`'s own `.7em` box belongs to a child of it.
+
+**It is wired at LEVEL 2**, which is the depth it sits at — one in from the run,
+the same as a video file's block — and level 2 dresses nothing, which is right
+for a box already inside the detail's own ground and rail. Level 2's name in
+`accordion.js`'s table is still `"file"`, after the first thing that sat at that
+depth; a level is a depth, not a component name. So `.run-again` carries
+`data-accordion="file"` and `data-accordion-level="2"`, and that is recorded
+here rather than left to surprise the next reader of the DOM.
+
+**The open state lives on the record**, `entry.againExpanded`, the way the other
+three do. Measured in Chrome on the running markup, not reasoned about: with the
+box open, moving the whole `<run-detail>` element into a different parent — the
+remove-and-insert `reorderRuns` performs on every redraw — left
+`aria-expanded="true"`, `body.hidden === false` and `entry.againExpanded === true`
+unchanged, and a `syncDetail()` on top of the move changed none of them.
+
+### The order is markup, and tabbing is how that was checked
+
+The reorder (`.torrent-summary` and `<file-list>` above `.run-again`) is a real
+markup reorder rather than `order` on flex children, because `order` moves what
+the eye sees and leaves DOM order alone. The check is therefore a keyboard one.
+
+**Measured in Chrome, tabbing from a sentinel button above the detail** on a
+settled run whose video rows have details to open:
+
+    START → a.torrent-save → button.torrent-send
+          → .picker-open (file 1) → .picker-open (file 2) → .picker-open (file 3)
+          → button.run-again-toggle → END
+
+`Return` on the toggle opens it, and the next `Tab` reaches `.run-again-go`
+(Top up) — so the one control behind the disclosure is one key away from the row
+that advertises it. `.run-detail-cancel` is skipped, correctly: a settled run's
+Cancel is `data-idle`, which is `visibility: hidden`, so its box is reserved and
+it is out of the tab order.
+
+**Firefox and Edge are not installed on this machine**, so this is a Chrome
+reading. Safari could not be read at all: `screencapture` is denied Screen
+Recording ("could not create image from display") and Safari's *Allow JavaScript
+from Apple Events* is off, so neither a pixel nor a DOM reading is obtainable
+here. No new engine-sensitive feature is introduced by this patch — the one
+`:has()` it adds (`.torrent-actions:has(.torrent-note:empty)`) is the same
+primitive TOR-231 already ships in `table.css`, and the chamfer, the clipped
+focus ring and `:not([hidden])` are all techniques already on the page.
+
+### What rendering showed that reading would not
+
+- **The focus ring on `Top up` had to be stated.** The button is `clip-path`
+  chamfered, and a ring outside a clipped element's border box is not drawn at
+  all. `outline-offset: -4px` puts it inside, and it renders as a dark inset
+  rectangle following the chamfer at both cut corners.
+- **The ledger's leader stops at the value column, not at the value.**
+  `grid-template-columns: 1fr auto` sizes the value column to the widest `<dd>`
+  ("stopped at this run's own traffic ceiling · 2.0 GB"), so a short value like
+  `19` sits right-aligned in a wide column with a gap between the dotted leader
+  and the figure. That is the accepted design's own grid and the values line up
+  as a column, which is the point of a ledger; noted because it is the first
+  thing a reader asks about.
+- **`.torrent-note` is legible where it landed.** With a sentence in it
+  ("sent to /srv/watch") it renders in the mono at `--ink-2` directly under the
+  header, above the caption; empty, both it and its paragraph's margins are gone.

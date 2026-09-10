@@ -2257,3 +2257,275 @@ func TestFileDoneNoLongerLinksManifest(t *testing.T) {
 // the container's `dataset.expanded` gets `undefined` silently rather than
 // failing loudly. RECIPE-194.md carries the correction. No new defect was
 // filed.
+
+// TOR-233's browser pass: TOR-207's six checks, a FOURTH time, against the
+// whole 1.5.0 HUD batch at once - TOR-226's single chevron, TOR-227's frame
+// panel, TOR-228's compare dialog, TOR-229's file list direction C, TOR-230's
+// file detail plate headers, TOR-231's run table A1 and TOR-232's run detail
+// B2. Each of the seven was verified alone; this is the first time anything
+// looked at them together. Against a real torpeek server on 127.0.0.1:8941
+// (`-headless -dht=false -max-active-torrents 1 -n 200`), real loopback-seeded
+// torrents (scratchpad/seed.go), an out dir seeded by copying TOR-223's own
+// out223 forward (27 disk-row directories), and Chrome driven over the
+// DevTools protocol.
+//
+// THE MACHINE, AND THE DRIVER, BECAUSE THE DRIVER HAD TO CHANGE. `uptime`'s
+// 1-minute figure ranged 4.02-51.12 across the pass, with a 117.01 spike at
+// the very end that was `make check`'s own test suite. The browser extension's
+// script bridge (CDP `Runtime.evaluate`) wedged partway through and did NOT
+// recover from what RECIPE-194.md's TOR-223 correction says clears it: a fresh
+// tab, a fresh tab group and a full navigate each still timed out at 45s, and
+// the page-text and screenshot reads timed out with it - so the lighter-read
+// fallback that worked for TOR-223 was gone too. What did work was dropping
+// the extension entirely and driving Chrome directly: `--headless=new
+// --remote-debugging-port`, a ~130-line stdlib WebSocket client
+// (scratchpad/cdp233.py - no third-party websocket module is installed for
+// this machine's python3), `Runtime.evaluate` with `awaitPromise`. Every
+// reading below came through that. Recorded in RECIPE-194.md rather than
+// re-derived here, because it is the third distinct failure mode this bridge
+// has shown across four passes and the first one that waiting does not fix.
+//
+// CHECK 1 - A LIVE ROW'S FIGURES AT FULL STRENGTH. tor233-live1, a fresh
+// payload never seeded before, `-rate-bps 20000` over a 1.98MB clip, POSTed by
+// `.torrent` path from inside the page and read in the SAME script seven
+// seconds later - the ordering RECIPE-194.md's TOR-223 correction insists on,
+// followed here by putting the POST and the read in one call rather than two.
+// `GET /runs` returned
+// `"live":{"peers":1,"seeds":1,"download_bps":19661.43,"upload_bps":0,...}`
+// and the row's own cells read peers "1", seeds "1", down "19.2 KB/s", up
+// "0 B/s", availability "1.00×0 missing" - every one of
+// `.run-cell-peers/-seeds/-down/-up/-availability` `data-absent="false"`, the
+// real-zero UP cell included. TOR-231 restyled all five of those cells and
+// none of them lost the distinction.
+//
+// A SECOND, SHARPER READING OF THE SAME RULE fell out of check 5's setup and
+// is recorded because no earlier pass has had it: a RUNNING row that is
+// stalled reads peers "0", seeds "0", down "0 B/s", up "0 B/s" with
+// `data-absent="false"` on all four - four genuine zeros - while an on-disk
+// row a few lines below reads "—" with `data-absent="true"` on all five. Real
+// zero and absent, on screen at once, in the same column, same stylesheet.
+//
+// CHECK 2 - ABSENT SINKING TO THE END OF A SORT, ON A TABLE HOLDING BOTH. Run
+// TWICE, and the second run is the one worth keeping.
+//
+//	run   rows   real                          absent   ascending   descending
+//	A     31     1 (tor233-live1, peers "1")   30       R + 30 A    R + 30 A
+//	B     39     1 (tor233-stall, peers "0")   38       R + 38 A    R + 38 A
+//
+// Run B's real row reads a genuine ZERO, which is what makes it stronger than
+// run A and than TOR-207's, TOR-216's and TOR-223's, all three of which sorted
+// a real "1". A real 1 sitting above the dashes in both directions is
+// consistent with "absent sinks" but also with almost any other rule; a real
+// 0 - the smallest value the column can hold - sitting at index 0 in the
+// DESCENDING direction can only be "absent sinks to the end", because every
+// value-ordered rule would put the smallest number below the dashes there.
+// Both directions, both runs, `data-absent` read off the cells rather than
+// inferred from the text.
+//
+// CHECK 3 - TWO ROWS OPEN AT ONCE, AND A FILE'S DETAIL SURVIVING A COLLAPSE
+// AND RE-OPEN, plus TOR-232's FOURTH DISCLOSURE. tor233-done1 (done, real
+// frames on disk) and tor233-multi were expanded together: both details'
+// `getBoundingClientRect()` non-zero at once - 1168x198.09 and 1168x245.25 -
+// with `aria-expanded="true"` on both `.run-row-main` buttons. Separately, on
+// tor233-done1: its file was opened, its Metadata block opened inside that,
+// the WHOLE TORRENT ROW was then collapsed - run-detail rect exactly 0x0,
+// genuinely invisible - and re-expanded, rect 1168x1052.45. The file came back
+// open: `.file-detail` present, not `[hidden]`, rect 1094.83x837.58 - THE SAME
+// RECT AS BEFORE THE ROUND TRIP - and the Metadata toggle still
+// `aria-expanded="true"`. Both levels of state below the row survived the
+// row's own collapse.
+//
+// HOW AN OPEN FILE IS MARKED IS NOW A THIRD SPELLING, and a script written to
+// either of the first two reads `undefined` in silence. TOR-207 and TOR-216
+// read `.picker-item.dataset.expanded`; TOR-223 corrected that to
+// `label.picker-file`'s. TOR-226 removed the attribute from the summary too,
+// so NEITHER carries it now - measured: `label.picker-file` has no
+// `data-expanded` attribute at all and its `dataset` is `{}`, while
+// `.picker-item`'s dataset holds `{video, tick, accordion, accordionLevel,
+// detail}` and no `expanded`. The open file is marked exactly as
+// docs/front-end.md's last section says: `.picker-open` is
+// `class="picker-open disclosure-mark"` carrying `aria-expanded="true"`, and
+// `.picker-name` computes `text-decoration-line: underline`. Read the
+// chevron's own aria-expanded. RECIPE-194.md carries the correction.
+//
+// TOR-232's `.run-again` IS the fourth disclosure and it works, on the two row
+// shapes that have an offer. On a `partial` row: section not hidden, rect
+// 1136x43.17, teaser "top up 150.0 MB", toggle opens to a body of 1134x238.34
+// holding the cost line, a three-pair `.run-ledger` ("Frames taken 0",
+// "Ceiling asked 200 × 1 file(s) = 200", "Still missing 200 point(s) across 1
+// file(s)"), the discard note and a Top up button. On a `cancelled` row the
+// same block reads "top up 300.0 MB" with Retry showing beside Top up. On a
+// run that finished whole (tor233-done1) the section is `hidden`, which is
+// correct: there is nothing to top up.
+//
+// AND ALL FOUR DISCLOSURES DRAW ONE CHEVRON, which is TOR-226's whole claim
+// and the first time it has been checked at the depth TOR-232 added.
+// Measured on the rendered `::before` of one of each, closed and open:
+//
+//	depth                      class                             closed    open
+//	run row                    run-toggle-icon disclosure-mark   -45°      45°
+//	run-again (TOR-232's new)  run-again-mark disclosure-mark    -         45°
+//	file                       picker-open disclosure-mark       -45°      45°
+//	metadata                   meta-toggle-icon disclosure-mark  -45°      45°
+//
+// Every one carries `disclosure-mark` (37 + 37 + 11 + 4 = 89 on the page) and
+// every one draws base.css's 7px two-border square at the same two angles.
+// `.run-again-mark` gets the class from the Accordion at construction rather
+// than from its own markup, so grepping the stylesheets for it finds nothing -
+// that is not a missing rule, and this pass spent a round trip proving it. The
+// closed run-again reading is blank only because no closed AND rendered one
+// existed at that moment, not because it differs.
+//
+// CHECK 4 - COLUMN WIDTHS ACROSS A RELOAD, THE CORRUPT-localStorage FALLBACK,
+// AND THE ALIGNMENT DEVIATION. A real pointer drag (`pointerdown`, four
+// `pointermove`s with `buttons: 1`, `pointerup`, all dispatched on the
+// `.col-resizer` handle itself, never `document` - TOR-216's trap, reconfirmed
+// live a third time) moved the Name column from the default 320px (20rem) to
+// 520px. `localStorage["torpeek.columnWidths"]` read back `{"name":520}`, and
+// a full reload still computed `--col-w-name: 520px` and rendered the header
+// at 520px. Then `localStorage.setItem("torpeek.columnWidths", "{not valid
+// json!!!")` and another reload: 38 rows and 10 headers rendered normally, the
+// table intact, the connection indicator back to "live", and `--col-w-name`
+// read the plain default `"20rem"` (320px). Console and exception collection
+// was armed over CDP BEFORE each of the two navigations that mattered
+// (`Runtime.enable` + `Log.enable`, then `Page.navigate`, events gathered for
+// nine seconds): ZERO events of any kind across both loads.
+//
+// The alignment deviation - `Math.abs(cell.getBoundingClientRect().left -
+// header.getBoundingClientRect().left)`, no rounding, maximum over 10 columns
+// x 38 rows = 380 cells - at each of TOR-221's own five states:
+//
+//	state                     TOR-221 (220 cells)  TOR-223 (270)  TOR-233 (380)
+//	at rest                   0.0000px             0.0000px       0.0000px
+//	mid-drag                  0.0000px             0.0000px       0.0000px
+//	after the drag            0.0000px             0.0000px       0.0000px
+//	three rows' details open  0.0000px             0.0000px       0.0000px
+//	after a sort click        0.0000px             0.0000px       0.0000px
+//
+// Three tasks, more rows each time, every state exactly 0.0000px. TOR-231
+// restyled every cell in this table and moved none of them off their header.
+//
+// CHECK 5 - THE STALL TICKER COUNTING UP, THEN GOING QUIET ONCE THE ELEMENT IS
+// REMOVED. tor233-stall was seeded and POSTed with its own peer address
+// deliberately left out of the `-peer` list: the row's `.run-meta` read "no
+// peers connected for 4s", then "...15s", then "...26s" across two real 11s
+// waits, `data-stall="true"` and title "stalled: no peers connected"
+// throughout - the 1s ticker counting up for real through TOR-231's restyled
+// row. To check it goes quiet:
+// `document.querySelector("run-table").stallTimer` read back `1`;
+// `window.clearInterval` was wrapped to record its argument; `table.remove()`
+// was called directly. Immediately after: `.stallTimer` was `null`, the
+// wrapped `clearInterval` had been called with exactly `[1]`, and
+// `document.contains(table)` was false.
+//
+// ONE THING THIS PASS HAD TO FIND OUT THE SLOW WAY: `stall` is nested INSIDE
+// `live` in `GET /runs` (`"live":{...,"stall":{"code":"no_peers","since_ms":
+// 35000}}`), not a sibling of it. TOR-207's, TOR-216's and TOR-223's records
+// all quote it as `"stall":{...}` with no path, which is true of the object
+// and false about where to look for it; a top-level filter finds nothing while
+// the DOM is plainly showing a stall. RECIPE-194.md carries the correction.
+//
+// CHECK 6 - TOR-197'S FIVE-VERDICT CHAIN AND ITS TWO SENTENCES, ON A REAL
+// QUEUED TORRENT. tor233-multi (a-clip.mkv 653.6KB, b-clip.mkv 1.5MB) was
+// POSTed FIRST while the one active slot was free, reaching `needs-action`
+// ("choose files" badge, both files listed, neither ticked). Before ticking,
+// each `label.picker-file` carried the `!asked -> ""` case, title "tick to
+// start this file's frames now — 200 frames for this one file, and the count
+// is per file". A second torrent took the slot. Both checkboxes were then
+// ticked by a real click on each `input[type="checkbox"]`: the row flipped to
+// `state: "queued"`, badge "queued", queue cell "1#1", and each
+// `label.picker-file` title read exactly "this torrent is waiting to start and
+// has not been handed to the engine yet - un-tick to take this file out of the
+// pass it will start with. The other 1 stay, and nothing has been fetched or
+// deleted" - the untick==="narrow" branch, word for word, matching TOR-207's,
+// TOR-216's and TOR-223's records. TOR-229 rewrote every `.picker-*` rule and
+// moved where a tick's price is stated, and the verdict TITLES came through it
+// unchanged.
+//
+// WHERE THE PRICE WENT IS WORTH RECORDING, because TOR-229 moved it to two
+// carriers and this pass found the state where both are empty at once. Before
+// ticking, `.picker-title` read "2 file(s), 2 video — tick a file to start it
+// · each tick takes 200 frames" and `.picker-total` read "400". After ticking
+// both files: `.picker-title` reads "2 file(s), 2 video" (the unit clause is
+// gated on `untickedVideos(entry).length > 0`) and `.picker-total` is "" and
+// `display: none` (gated on there being an offer left). Each gate is
+// defensible alone - nothing left to tick means no next press to price - and
+// the per-row `.picker-cost` was already cleared for an asked-for file long
+// before TOR-229, so this is not a regression. It is a hole the new
+// arrangement did not close: a queued torrent with every file asked for states
+// nowhere on screen what the pass it is waiting to start will spend.
+//
+// THE ACCENT BUDGET, COUNTED, because docs/front-end.md's own argument for the
+// chevron is a COUNT: it rejects the file plate for putting "four accent
+// objects in one view" and concludes "the accent belongs to the table row and
+// the detail rail only". Measured on the running page with a live row, a
+// queued row, a done row, a needs-action row, a cancelled row, disk rows, two
+// open details, an open file and its open Metadata all on screen at once -
+// every element whose computed background, colour, border, box-shadow,
+// outline or background-image resolves to `--accent`'s `rgb(34, 224, 232)`:
+//
+//	SEVENTEEN elements, in NINE kinds:
+//	  .runs-title                    1   solid accent fill, 1168x32
+//	  .reach-block                   6   accent gradient blocks
+//	  .file-regen-go (Regenerate)    1   solid accent fill
+//	  .run-detail-cell               2   3px accent rail            <- budgeted
+//	  .run-row[data-expanded]        2   accent-dim + 3px rail      <- budgeted
+//	  input[type=checkbox]:checked   2   solid accent fill
+//	  button (Take frames)           1   dim ground, accent text and border
+//	  .file-compare (Compare…)       1   accent text and border
+//	  .status ("live")               1   accent text
+//
+// SEVENTEEN IS A FLOOR, not a total: the page holds 41 `.reach-block`
+// elements and only 6 were rendered in the measured state, because the rest
+// sit inside file details that were closed. Every file a reader opens adds
+// six more accent blocks, and none of them is a location mark.
+//
+// ON THE CRITERION AS WRITTEN, THE DECISION LANDED: exactly TWO of those wear
+// the accent to say WHERE YOU ARE - `.run-row[data-expanded="true"]` and
+// `.run-detail-cell` - and they are the two the argument names. Nothing else
+// on the page marks a location with it. The live row does not: TOR-231's
+// `:has()` heat is `--ok-wash` over an `--ok` rail (measured
+// `rgba(59,227,143,.07)` and `rgb(59,227,143)`), and when a live row is ALSO
+// opened the accent pair replaces the acid pair by cascade exactly as
+// table.css's own comment predicts - measured, background `rgb(9,58,64)` and
+// rail `rgb(34,224,232)`. Two rows are never tinted alike for two reasons.
+//
+// ON THE ARGUMENT IT WAS MADE FROM, IT DID NOT. Four accent objects in one
+// view was the stated defect; the shipped page has nine kinds and seventeen
+// elements, and three of the original four are still among them (the tinted
+// run row and its rail, the detail cell's rail, the reach strip's blocks) -
+// only the file plate went. By painted area, of 69,658 px² of full-strength
+// accent on screen:
+//
+//	.runs-title ("TORRENTS")   37,741 px²   54.2%
+//	.reach-block x6            20,112 px²   28.9%
+//	.file-regen-go              5,519 px²    7.9%
+//	THE TWO BUDGETED MARKS      4,850 px²    7.0%
+//	everything else             1,436 px²    2.1%
+//
+// The two marks the whole argument was about hold 7% of the accent actually
+// painted. And the sentence that killed the file plate - "the plate is the
+// loudest object in the frame, louder than the run row header that is its own
+// parent" - is true, unchanged, of `.runs-title`, which this batch shipped: a
+// solid accent bar the full width of the table, 54% of the page's accent, over
+// a heading that marks nothing. Filed as its own ticket rather than folded in
+// here; this record's job is the count.
+//
+// WHAT ELSE LOOKING FOUND, all filed separately rather than folded in: the
+// detail states the torrent's name TWICE, 40px apart, under TOR-232's own
+// restyling (`h2.run-detail-title` at 16px and `p.torrent-summary` at 10.88px
+// uppercase wide-tracked, the same string in both, because `summaryLine` is
+// the bare `ev.name` for every settled run while TOR-232 promoted that
+// paragraph into a formal caption); a cancelled run that can also be topped up
+// shows a Retry button that nothing explains, because renderAgain returns
+// inside the `raise_helps` branch before reaching the sentence the `canRetry`
+// branch has ready; a run that ends having captured nothing leaves the
+// ledger's "Stopped by" row empty, so the one place that could say why is
+// silent; and a queued row's Name cell renders the raw source until metadata
+// arrives, which for a `.torrent` path is an absolute filesystem path and for
+// ordinary use is a whole magnet URI.
+//
+// NO DEFECT WAS FOUND IN ANY OF THE SIX CHECKS: all six pass against all seven
+// patches at once. `make check` clean (`go vet ./...` exit 0, every package
+// ok) and `go test ./internal/web/ -count=1` ok in 14.948s, at `uptime`
+// 1-minute figures of 7.15 before and 10.41 after.

@@ -1,0 +1,265 @@
+/* COMPAREDIALOG, REDRAWN AS HUD POPUP TYPE A.
+   ---------------------------------------------------------------------------
+   Third accepted patch. Same standing rules as the other two - doubled
+   selectors, the webfont @import and any duplicate --highlight come out when
+   this is folded into the repo; see templates/readme.md.
+
+   THIS ONE NEEDS ONE LINE OF MARKUP, and that is the decision the direction
+   was chosen on. Type A is two nested layers: a gradient edge and a panel 2px
+   smaller. The frame panel got that for free because `.lightbox-marks`
+   already existed - an inset, pointer-events: none span whose old job (the
+   bracket corners the dialog's pseudo-elements could not reach) left with the
+   brackets. `.compare` has no such element: `.compare-gap` lives inside the
+   stage.
+
+   AND THE CHEAP WAY DOES NOT WORK HERE. The usual no-markup gradient border -
+   two background layers, one clipped to border-box and one to padding-box -
+   loses the hairline on a chamfered corner: `clip-path` clips every layer of
+   the element alike, so the inner solid runs right up to the diagonal and the
+   gradient shows on the four straight edges only. Two missing hairlines on
+   the two corners the whole type is named after.
+
+   SO: add ONE empty span as the LAST child of <dialog class="compare">:
+
+     <span class="compare-plate" aria-hidden="true"></span>
+
+   It is the same idiom as the frame panel's, and it is named `-plate` from the
+   start - which is the name that file's readme asks `.lightbox-marks` to be
+   renamed to, so both panels end up carrying the same part under the same
+   name. Nothing in compare-dialog.js needs to change: it finds its parts with
+   this.querySelector by class, and compare.css has no direct-child selectors
+   this could sit between.
+
+   THE ONE RULE THAT OVERRIDES THE KIT. Nothing may be laid over the stage -
+   no scanline wash, no glow on its edge, no tint. This component exists so a
+   person can judge compression artefacts between two encodes by flipping
+   between them; a texture over the picture becomes a false artefact, and a
+   glow on the stage's edge changes under the eye at the moment the eye is
+   holding an afterimage. The type A wash therefore lives on the PLATE, and
+   the stage paints an opaque ground over it.
+
+   THE ACCENT IS NOT AVAILABLE FOR DECORATION HERE EITHER. It marks which arm
+   is live, in exactly two places - the numbered key chip and the live arm's
+   timecode - so Flip is NOT a filled accent button, however much the kit's
+   primary wants to be one. A third accent object would dilute the one signal
+   that has to be unambiguous. Its hover reaches for --highlight instead,
+   which is a different colour and says nothing about which arm is on screen.
+
+   DEPENDENCY: the close cross reuses `.lightbox-close` from framepanel.css
+   rather than declaring its own, so this patch and the frame panel's have to
+   land together - alone, this dialog's × keeps the old round-cornered button
+   while its panel is chamfered. */
+@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap");
+
+:root{
+  --highlight:#E8FF52;
+  --plate-ink:#06090A;
+  --edge-gradient:linear-gradient(115deg,var(--accent) 0%,var(--ok) 55%,var(--highlight) 100%);
+  --cut:26px;
+  --cut-in:24px;
+  --frame-glow:drop-shadow(0 0 18px rgba(34,224,232,.34));
+  --scanlines:repeating-linear-gradient(180deg,rgba(34,224,232,.035) 0 1px,transparent 1px 4px);
+}
+
+/* ===========================================================================
+   THE PANEL → compare.css
+   =========================================================================== */
+
+/* The dialog becomes the gradient layer. Its pinned width stays pinned: a
+   dialog is centred by the browser, so anything shrink-to-fit here would slide
+   the picture out from under the eye on a flip. */
+.compare.compare{
+  border:none;
+  border-radius:0;
+  background:var(--edge-gradient);
+  clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
+  filter:var(--frame-glow);
+  isolation:isolate;
+  /* room for the two chamfers to cut into panel ground rather than content */
+  padding:1.15rem;
+}
+.compare.compare::backdrop{background:var(--scrim-strong)}
+
+/* THE PLATE - the one added span. inset: 2px is the hairline's width, the
+   polygon is the dialog's 2px tighter, and the type A wash rides here because
+   it may not ride on the stage. */
+.compare.compare .compare-plate{
+  position:absolute;
+  inset:2px;
+  z-index:0;
+  background-color:#08110F;
+  background-image:var(--scanlines);
+  clip-path:polygon(var(--cut-in) 0,100% 0,100% calc(100% - var(--cut-in)),calc(100% - var(--cut-in)) 100%,0 100%,0 var(--cut-in));
+  pointer-events:none;
+}
+.compare.compare .compare-head,
+.compare.compare .compare-stage,
+.compare.compare .compare-bar,
+.compare.compare .compare-note,
+.compare.compare .compare-keys{position:relative;z-index:1}
+
+/* The head clears the top-left chamfer; the keys line clears the bottom-right
+   one. Both indents are the cut minus the panel's own padding.
+
+   The head also has to leave room on the RIGHT for the close cross, which is
+   absolutely positioned over this corner - and the cross needs a z-index of
+   its own, because the stacking context this patch introduces (the plate at 0,
+   the content at 1) would otherwise let the head paint over it. An earlier
+   draft did exactly that and buried the × under the second set's picker. */
+.compare.compare .compare-head{
+  gap:.7rem;
+  margin-left:calc(var(--cut) - 1.15rem + .3rem);
+  padding-right:2.4rem;
+}
+.compare.compare .lightbox-close{z-index:2}
+.compare.compare .compare-keys{
+  margin-right:calc(var(--cut) - 1.15rem + .3rem);
+  text-align:right;
+}
+
+/* ===========================================================================
+   THE TWO ARMS → compare.css
+   =========================================================================== */
+
+/* The numbered chip, as the kit's tab-set cell: square, mono, wide-tracked.
+   The live/idle pair keeps compare.css's own colours exactly - this is the
+   component's one signal and the patch only changes its shape. */
+.compare.compare .compare-key{
+  width:1.6rem;
+  height:1.6rem;
+  display:grid;
+  place-content:center;
+  border-radius:0;
+  border:1px solid var(--rule);
+  background:var(--s2);
+  color:var(--ink-2);
+  font-family:var(--mono);
+  font-size:.7rem;
+  letter-spacing:.06em;
+}
+.compare.compare .compare-arm[data-live="true"] .compare-key{
+  border-color:var(--accent);
+  background:var(--accent-dim);
+  color:var(--accent);
+}
+
+/* THE SET PICKER, and it is the kit's first select - HUD has no pattern for
+   one, so this is new rather than borrowed. Hard corners, --edge at rest (the
+   token that exists because an interactive control needs a visible edge and
+   --rule measures 1.36 against --s1), and the chevron drawn as the kit's own
+   icon: a 2px corner rotated 45 degrees, inlined as a background so the
+   native arrow can go. appearance: none loses the arrow on every engine that
+   matters; the padding-right is what keeps the label off the chevron. */
+.compare.compare .compare-pick{
+  appearance:none;
+  height:36px;
+  padding:0 2rem 0 .6rem;
+  border:1px solid var(--edge);
+  border-radius:0;
+  background-color:var(--s2);
+  background-image:linear-gradient(45deg,transparent 45%,var(--accent) 45%,var(--accent) 60%,transparent 60%),linear-gradient(-45deg,transparent 45%,var(--accent) 45%,var(--accent) 60%,transparent 60%);
+  background-size:6px 6px,6px 6px;
+  background-position:right 1.05rem center,right .65rem center;
+  background-repeat:no-repeat;
+  color:var(--ink);
+  font-family:var(--mono);
+  font-size:.74rem;
+  letter-spacing:.04em;
+}
+.compare.compare .compare-pick:hover{border-color:var(--accent)}
+.compare.compare .compare-pick:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* ===========================================================================
+   THE STAGE → compare.css
+   =========================================================================== */
+
+/* AN OPAQUE GROUND, and this rule is load-bearing rather than cosmetic: the
+   plate's scanline wash sits directly behind the stage, and a stage with any
+   transparency would print those lines across the very pixels this component
+   exists to compare. Hard corners, no glow, no outline that changes on a
+   flip - the stage is the one element in the panel wearing no HUD at all. */
+.compare.compare .compare-stage{
+  background:var(--plate-ink);
+  border-radius:0;
+  box-shadow:inset 0 0 0 1px var(--rule);
+}
+.compare.compare .compare-stage:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.compare.compare .compare-shot{border-radius:0}
+
+/* The gap keeps the frame grid's failed-cell idiom, because it means the same
+   thing in both places. Only its corners change. */
+.compare.compare .compare-gap{
+  border-radius:0;
+  border:1px dashed var(--bad);
+  background:var(--bad-dim);
+}
+.compare.compare .compare-gap-code{
+  letter-spacing:.16em;
+  text-transform:uppercase;
+}
+
+/* ===========================================================================
+   THE BAR AND THE TWO LINES UNDER IT → compare.css
+   =========================================================================== */
+
+/* Every control here is 36px, the kit's small size: 44 is its minimum HIT
+   TARGET and these four sit in a row that must not grow taller, since a taller
+   bar is a taller dialog and a dialog that changes height re-centres. The row
+   is the tighter constraint and it wins.
+
+   Flip carries the chamfer - it is the one control that does the thing the
+   panel is for - but NOT the accent fill. See the header block. */
+.compare.compare .compare-bar{gap:.6rem;margin-top:.8rem}
+.compare.compare .compare-step,
+.compare.compare .compare-flip{
+  height:36px;
+  padding:0 .8rem;
+  border:1px solid var(--edge);
+  border-radius:0;
+  background:var(--s2);
+  color:var(--ink);
+  font-family:var(--mono);
+  font-size:.7rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+}
+.compare.compare .compare-flip{
+  padding:0 1.2rem;
+  clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+}
+.compare.compare .compare-step:hover,
+.compare.compare .compare-flip:hover{
+  background:var(--s3);
+  border-color:var(--highlight);
+  color:var(--highlight);
+}
+.compare.compare .compare-step:disabled,
+.compare.compare .compare-flip:disabled{opacity:.4;border-color:var(--rule);color:var(--ink-3)}
+
+.compare.compare .compare-place{
+  font-family:var(--mono);
+  font-size:.72rem;
+  letter-spacing:.14em;
+  color:var(--ink-2);
+  font-variant-numeric:tabular-nums;
+}
+.compare.compare .compare-times{
+  font-family:var(--mono);
+  font-size:.72rem;
+  letter-spacing:.1em;
+  font-variant-numeric:tabular-nums;
+}
+/* Unchanged on purpose: the live arm's timecode is the accent's second and
+   last home in this component. */
+.compare.compare .compare-times .compare-live{color:var(--accent)}
+
+/* THE FIXED HEIGHT STAYS. compare.css gives both lines height: 1.2rem so a
+   sentence that grows cannot change the dialog's height; the patch restyles
+   the type inside them and touches neither the height nor the nowrap. */
+.compare.compare .compare-note,
+.compare.compare .compare-keys{
+  font-family:var(--mono);
+  font-size:.68rem;
+  letter-spacing:.1em;
+  color:var(--ink-2);
+}

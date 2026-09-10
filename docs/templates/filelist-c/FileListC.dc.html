@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<!-- @template name="FileList · HUD C" description="Accepted direction C on torpeek's real classes — the head as a cost strip stating the unit, per-row price off, chevron and chamfered tick kept from the RunDetail patch." -->
+<helmet><script src="./ds-base.js"></script><link rel="stylesheet" href="./filelist-c.css"><style>body{margin:0;background:#03070B}</style></helmet>
+<div style="background:#03070B;min-height:100vh;box-sizing:border-box;padding:36px;font-family:'Share Tech Mono',ui-monospace,monospace">
+<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:22px">
+<div style="display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#22E0E8"><span style="width:7px;height:7px;background:#22E0E8;box-shadow:0 0 10px currentColor"></span>filelist · c · accepted</div>
+<p style="margin:0;max-width:76ch;font-size:12px;line-height:1.7;color:#8CA6AF;text-wrap:pretty">Настоящие классы <span style="color:#DCEFF3">filelist.css</span>. Сверху припаркованный список со взведённым <span style="color:#DCEFF3">Select all</span>, снизу завершённый. Цена за одну галочку стоит в заголовке — <span style="color:#DCEFF3">each tick takes 8 frames</span> — и это единственное, что для этого направления надо дописать в <span style="color:#DCEFF3">file-list.js</span>.</p>
+</div>
+<div style="max-width:760px;display:flex;flex-direction:column;gap:18px">
+
+<section class="picker" data-parked="true">
+<p class="picker-head">
+<span class="picker-total">16</span>
+<span class="picker-title">2 file(s), 2 video — tick a file to start it · each tick takes 8 frames</span>
+<button type="button" class="picker-all" data-armed="true">Start all 2 — 16 frames</button>
+<span class="picker-armed">this starts 2 file(s) × 8 = 16 frames — press again to confirm, Esc to cancel</span>
+</p>
+<ul class="picker-list">
+<li class="picker-item" data-video="true">
+<label class="picker-file" for="c1"><button type="button" class="picker-open" aria-label="Frames and metadata"></button><input type="checkbox" id="c1" onChange="{{ noop }}"><span class="picker-name">cosmos-2160p.mkv</span><span class="picker-size">4.2 GB</span><span class="picker-cost">8 frames</span></label>
+</li>
+<li class="picker-item" data-video="true">
+<label class="picker-file" for="c2"><button type="button" class="picker-open" aria-label="Frames and metadata"></button><input type="checkbox" id="c2" onChange="{{ noop }}"><span class="picker-name">cosmos-1080p.mkv</span><span class="picker-size">1.1 GB</span><span class="picker-cost">8 frames</span></label>
+</li>
+</ul>
+</section>
+
+<section class="picker" data-parked="false">
+<p class="picker-head">
+<span class="picker-title">4 file(s), 3 video</span>
+</p>
+<ul class="picker-list">
+<li class="picker-item" data-video="true" data-tick="asked" data-detail="true">
+<label class="picker-file" for="d1" data-expanded="true"><button type="button" class="picker-open" aria-expanded="true" aria-label="Frames and metadata"></button><input type="checkbox" id="d1" checked="{{ yes }}" disabled="{{ yes }}" onChange="{{ noop }}"><span class="picker-name">ed-1080p.mkv</span><span class="picker-size">1.1 GB</span><span class="picker-summary">1920×1080 · 8 frames</span></label>
+</li>
+<li class="picker-item" data-video="true" data-detail="true">
+<label class="picker-file" for="d2"><button type="button" class="picker-open" aria-expanded="false" aria-label="Frames and metadata"></button><input type="checkbox" id="d2" onChange="{{ noop }}"><span class="picker-name">ed-720p.mkv</span><span class="picker-size">512.0 MB</span><span class="picker-summary">1280×720 · 5 of 8 frames</span><button type="button" class="picker-clear">Clear 5 frames</button></label>
+<p class="picker-note">the frames and the manifest were removed; the contact sheet could not be: permission denied</p>
+</li>
+<li class="picker-item" data-video="true" data-detail="true">
+<label class="picker-file" for="d3"><button type="button" class="picker-open" aria-expanded="false" aria-label="Frames and metadata"></button><input type="checkbox" id="d3" onChange="{{ noop }}"><span class="picker-name">ed-480p.mkv</span><span class="picker-size">256.0 MB</span></label>
+</li>
+<li class="picker-item" data-video="false">
+<label class="picker-file" for="d4"><span class="picker-mark" aria-hidden="true">—</span><span class="picker-name">elephants-dream.nfo</span><span class="picker-size">3.0 KB</span></label>
+</li>
+</ul>
+</section>
+
+</div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  // Controlled ticks: a bare `checked` / `disabled` in the template does not
+  // survive into the rendered input (React treats both as properties), and
+  // assigning them in componentDidMount gets clobbered on the next render.
+  // The one disabled ticked box here is the page's `empty` verdict - an
+  // earlier pass took this file's frames, so there is nothing to stop and
+  // nothing yet to clear.
+  renderVals() {
+    return { yes: true, noop: () => {} };
+  }
+}
+
+</script>
+</body>
+</html>

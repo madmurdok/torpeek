@@ -1,0 +1,26 @@
+/* HUD skin for torpeek — token override only.
+   Loaded AFTER tokens.css, so every rule in base.css/framepanel.css that reads
+   var(--bg), var(--accent), var(--sans)… repaints with no component edits.
+   Source: HUD design system (tokens/colors.css, typography.css, effects.css).
+   Nothing here is a torpeek source file; delete this one sheet to revert. */
+@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap");
+:root{
+  /* four surfaces — HUD's grounds, ladder steps kept wider than 1.05 */
+  --bg:#06090A;--s1:#0A1413;--s2:#0F2B18;--s3:#1B2A28;--hover:#123330;
+  /* ink */
+  --ink:#EAFBF6;--ink-2:#C9D6D2;--ink-3:#7E948F;
+  --rule:#1B2A28;--edge:#1E4A2E;
+  /* accent + semantic three */
+  --accent:#22E3E0;--accent-dim:#08110F;
+  --ok:#35E07A;--ok-dim:#0A1E13;
+  --warn:#FF9A2E;--warn-dim:#2A1A0C;
+  --bad:#FF4D6D;--bad-dim:#33141C;
+  --scrim:rgba(6,9,10,.72);--scrim-strong:rgba(6,9,10,.88);
+  /* glows — HUD runs hotter and wider than torpeek's 10px */
+  --glow:0 0 18px rgba(34,227,224,.45);
+  --stroke-glow:drop-shadow(0 0 6px rgba(34,227,224,.7));
+  /* type */
+  --sans:"Chakra Petch","Segoe UI",system-ui,sans-serif;
+  --mono:"Share Tech Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --text:13px;--track:.18em;
+}

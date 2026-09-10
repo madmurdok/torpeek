@@ -1,0 +1,186 @@
+/* RUNTABLE, REDRAWN AS HUD DIRECTION A1 ("plate header, no data grid,
+   lit separators").
+   ---------------------------------------------------------------------------
+   Fourth accepted patch. Shared rules for folding any of them into the repo -
+   doubled selectors out, webfont @import out, one --highlight in tokens.css -
+   are in templates/readme.md.
+
+   TWO CORRECTIONS TO WHAT THE MOCK SHOWED, both found by reading table.css
+   rather than by looking at the picture. They matter more than the styling.
+
+   1. THE ROW HEAT I GAVE THE LIVE RUN WAS ALREADY TAKEN. The mock tinted the
+      running row with --accent-dim and an inset 3px accent rail. That exact
+      pair is what `.run-row[data-expanded="true"]` already wears, and the
+      component's rules say an open row wears the accent because the accent
+      means "this is live or this is where you are". Two rows tinted the same
+      way for two different reasons is worse than no tint. So here the LIVE
+      row is heated with --ok (acid) and the accent stays the open row's
+      alone.
+
+   2. THE BADGES KEEP EVERY COLOUR THEY HAVE. The mock recoloured `running`
+      from accent to acid to avoid that clash; reading the file, there is no
+      clash to avoid at badge scale - a running badge inside the status cell
+      IS "this is live", which is the accent's documented meaning, and it does
+      not compete with a row-wide tint eight columns wide. The badge palette
+      is decided and documented per state (partial borrows the queue's amber
+      rather than done's green, and so on); this patch changes badge SHAPE and
+      nothing else.
+
+   WHAT THE DIRECTION ACTUALLY CHANGES: an accent plate over the header band,
+   the data grid dropped (it drew the same separation the row rules already
+   draw), row separators LIT instead of near-black, heat on the two rows that
+   have something to say, and every control squared off.
+
+   NO GLOW ON THE SEPARATORS, deliberately. The kit allows one glow layer per
+   element; a glow on every row rule is one per row, and on a long list they
+   smear into fog. A lit hairline of the same hue reads as neon without it.
+
+   ONE THING TO WATCH: the lit rule is the accent's hue at .22. It reads as a
+   lit rule rather than as the accent, but if it ever starts competing with
+   the open row's rail, move --rule-lit to a neutral lift (rgba(220,239,243,
+   .14)) - one line, no other change.
+
+   ALL OF IT IS → table.css, except --rule-lit and --highlight → tokens.css. */
+@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap");
+
+:root{
+  --highlight:#E8FF52;
+  --plate-ink:#06090A;
+  /* The separator, lit. --rule stays exactly as it is: it still does its
+     quiet job under panels and inside the detail, and lifting it globally
+     would draw bright lines through parts of the page that want none. */
+  --rule-lit:rgba(34,224,232,.22);
+}
+
+/* ===========================================================================
+   THE PLATE AND THE HEADER BAND
+   =========================================================================== */
+
+/* .runs-title becomes the plate: the kit's header strip, filled with the
+   accent, ink in the void so the label clears AA on it. It is a heading, so
+   it takes the accent without competing with the open row - it names the
+   panel rather than marking a state inside it. */
+.runs.runs .runs-title{
+  margin:0;
+  padding:.5rem .85rem;
+  background:var(--accent);
+  color:var(--plate-ink);
+  font-family:var(--mono);
+  font-size:.68rem;
+  letter-spacing:.3em;
+  text-transform:uppercase;
+}
+
+/* The label band under the plate: darker than the rows so the two read as
+   header and body without a border between them. */
+.runs.runs .run-grid-head-row{
+  background:#08110F;
+  border-bottom:1px solid var(--rule-lit);
+}
+.runs.runs .run-grid-head{
+  font-family:var(--mono);
+  font-size:.62rem;
+  letter-spacing:.24em;
+  text-transform:uppercase;
+  color:var(--ink-2);
+  font-weight:400;
+}
+.runs.runs .run-th-unit{
+  font-size:.55rem;
+  letter-spacing:.12em;
+  text-transform:none;
+  color:var(--ink-3);
+}
+
+/* ===========================================================================
+   THE ROWS
+   =========================================================================== */
+
+/* THE LIT SEPARATOR, and the data grid dropped. Direction A carried both a
+   28px data-grid ground and these rules, which drew the same separation
+   twice; the grid is the one that goes, because the rule is the one that
+   marks a ROW rather than a coordinate. */
+.runs.runs .run-row{border-bottom:1px solid var(--rule-lit)}
+.runs.runs .run-row:hover{background:var(--hover)}
+
+/* Unchanged, and restated so a reader of this file can see it is unchanged:
+   the open row keeps the accent, alone. */
+.runs.runs .run-row[data-expanded="true"]{
+  background:var(--accent-dim);
+  box-shadow:inset 3px 0 0 var(--accent);
+}
+
+/* THE LIVE RUN, heated in acid - the state the table did not mark at all
+   before (only hover and open were marked). Selected with :has() rather than
+   a new attribute, so no markup and no JS changes: the badge is already in
+   the row and already says which state it is.
+
+   If :has() is not acceptable for the browsers torpeek targets, the fallback
+   is one attribute - data-state on .run-row, written by syncRow() beside the
+   badge it already sets - and these selectors become
+   .run-row[data-state="running"]. */
+.runs.runs .run-row:has(.run-badge[data-state="running"]),
+.runs.runs .run-row:has(.run-badge[data-state="replaying"]){
+  background:rgba(59,227,143,.07);
+  box-shadow:inset 3px 0 0 var(--ok);
+}
+/* A failed run gets the faintest red ground - enough to find in a long list,
+   not enough to read as an alarm. Its error line already carries --bad. */
+.runs.runs .run-row:has(.run-badge[data-state="failed"]){
+  background:rgba(255,122,69,.05);
+}
+/* Live figures at full ink, dormant ones at --ink-2. An absent reading keeps
+   its own dimming and its em dash: never a zero, and never mistakable for
+   one. */
+.runs.runs .run-row:has(.run-badge[data-state="running"]) .run-cell-metric{color:var(--ink)}
+.runs.runs .run-cell-metric{color:var(--ink-2)}
+.runs.runs .run-cell-metric[data-absent="true"]{color:var(--ink-3)}
+
+/* An open row that is ALSO the live one: the accent wins, because "where you
+   are" is the more urgent of the two facts and the acid rail would otherwise
+   sit under the accent rail. Source order cannot settle this - :has() and the
+   attribute selector are the same specificity - so it is stated. */
+.runs.runs .run-row[data-expanded="true"]:has(.run-badge[data-state="running"]){
+  background:var(--accent-dim);
+  box-shadow:inset 3px 0 0 var(--accent);
+}
+
+/* ===========================================================================
+   TYPE, BADGES, BARS, CONTROLS
+   =========================================================================== */
+
+.runs.runs .run-name{font-size:.86rem}
+.runs.runs .run-cell-when{font-size:.68rem;letter-spacing:.08em}
+.runs.runs .run-meta{font-size:.62rem;letter-spacing:.06em}
+
+/* Square, capitalised, wide-tracked - the kit's chip. Every state's colours
+   are left exactly as table.css sets them; see correction 2 above. */
+.runs.runs .run-badge{
+  border-radius:0;
+  padding:.15rem .45rem;
+  font-family:var(--mono);
+  font-size:.6rem;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+}
+
+/* The segmented bar is already the kit's own idiom (its AMMO block is this
+   shape). Only the gap opens up and the corners go. */
+.runs.runs .run-progress{gap:2px}
+.runs.runs .run-progress-seg{border-radius:0}
+
+/* Cancel and the two queue arrows: hard corners, mono, and the same quiet
+   hierarchy table.css already gives them (the arrows a step quieter than
+   Cancel, because Cancel destroys a run and they only reorder one). */
+.runs.runs .run-cancel,
+.runs.runs .run-priority{
+  border-radius:0;
+  font-family:var(--mono);
+}
+.runs.runs .run-cancel:hover{background:var(--bad-dim);color:var(--bad);opacity:1}
+.runs.runs .run-priority:hover{background:var(--s3);opacity:1}
+
+/* The drag handle keeps its accent tint on hover - it is "where you are" in
+   the most literal sense on this table. */
+.runs.runs .col-resizer:hover,
+.runs.runs .col-resizer.dragging{background:var(--accent-dim)}

@@ -3,10 +3,11 @@
 <meta charset="utf-8">
 <title>RunDetail</title>
 <!-- The design system's own entry sheet, so this card is drawn by the same
-     rules a rendered design gets. detail.css draws this component; table.css
-     draws the badge in its header and the cell it is mounted in; filelist.css
-     draws the abbreviated file list at the bottom; intake.css carries the bare
-     `select, button` rules Cancel, Send and Top up inherit. -->
+     rules a rendered design gets. detail.css draws this component, including
+     the ground and accent rail of the cell it is mounted in; table.css draws
+     the badge in its header and gives that cell its box-sizing, nothing more;
+     filelist.css draws the abbreviated file list at the bottom; intake.css
+     carries the bare `select, button` rules Cancel, Send and Top up inherit. -->
 <link rel="stylesheet" href="../../../styles.css">
 <style>
   body { margin: 0; padding: 1.2rem; background: var(--bg); }
@@ -22,15 +23,21 @@
         what that template writes, with the values syncDetail() and
         renderAgain() would have written into it.
 
-     2. THE TABLE AROUND IT. The detail's own ground and its accent rail come
-        from `.run-table .run-detail-cell` in detail.css, and that selector
-        REQUIRES the table's class: `.run-table td` sets the shared cell
-        padding at (0,1,1), so a bare `.run-detail-cell` at (0,1,0) would lose
-        to it. Rendered without a table this component sits on the page's own
-        ground with no rail - which is not what an open row looks like. In
-        real use <run-table>'s newRow() hands out the colspanned cell and
-        app.js mounts one of these in it; this card reproduces exactly that
-        much of the row and no more.
+     2. THE ROW AROUND IT. The detail's own ground and its accent rail are
+        `.run-detail-cell`'s own rule in detail.css - `padding: 0` (the detail
+        owns its own inset instead), `background: var(--s1)` and the inset
+        accent rail - and it needs no ancestor class to win them: TOR-215's
+        grid dropped the old `.run-table td` rule that used to set the shared
+        cell padding at (0,1,1), which is what `.run-table .run-detail-cell`
+        (0,1,0) had to beat, and detail.css's own comment beside the rule
+        records the change. The shared padding on an ORDINARY cell comes from
+        `.run-grid-head, .run-cell` now (table.css) - the detail cell wears
+        neither class, so there is nothing left to lose to. It is wrapped in
+        `.run-row-group` > `.run-detail-row` below only because that is the
+        actual ancestor chain newRow() builds around a mounted detail, not
+        because anything here depends on it. In real use <run-table>'s
+        newRow() hands out this cell and app.js mounts one of these in it;
+        this card reproduces exactly that much of the row and no more.
 
      3. A SETTLED RUN, so the top-up offer is on screen. The offer only exists
         on a row that has finished (renderAgain gates it on FINAL), and the
@@ -40,9 +47,9 @@
         invisible reserved box here. On a live row it is the other way round:
         Cancel is visible and .run-again is absent entirely. -->
 <div class="card-pane">
-<table class="run-table"><tbody>
-<tr class="run-detail-row">
-<td class="run-detail-cell" colspan="10">
+<div class="run-row-group">
+<div class="run-detail-row">
+<div class="run-detail-cell">
 
 <run-detail>
 <div class="run-detail" id="run-detail-1">
@@ -53,71 +60,54 @@
          counts. -->
     <span class="run-badge" data-state="partial">partial</span>
     <h2 class="run-detail-title">Tears.of.Steel.2012.Season.Pack</h2>
-    <!-- Save .torrent and Cancel, pinned level with the name in a fixed order
-         so neither moves when the other appears or disappears - a top-up can
-         put both on screen at once. The anchor carries a BARE `download`: the
-         server sends a Content-Disposition that already names the file after
-         the torrent, and a filename here would only be a second name that
-         never takes effect. -->
+    <!-- Save .torrent, Send to my client and Cancel, pinned level with the
+         name in a fixed order so none moves when another appears or
+         disappears - a top-up can put Save and Cancel on screen at once. Send
+         joined them in TOR-232: it and Save are the two things you can do WITH
+         the .torrent, and they are adjacent here. Cancel stays last, flush
+         against the header's own right edge, which is the position TOR-169
+         fixed for it. The anchor carries a BARE `download`: the server sends a
+         Content-Disposition that already names the file after the torrent, and
+         a filename here would only be a second name that never takes effect. -->
     <span class="run-detail-header-actions">
       <a class="torrent-save" download href="runs/5a8062c07b3e6a1d0c9f4b2e8a1d7c3f5e9b0a24/torrent"
          title="The info dictionary is the one the swarm sent, so this file's infohash is the torrent's. The wrapper around it is generated: the creation date is when the file was written, and the comment and created-by name the BitTorrent library, not whoever published the torrent.">Save .torrent</a>
+      <button type="button" class="torrent-send">Send to my client</button>
       <button class="run-detail-cancel" type="button" data-idle>Cancel</button>
     </span>
   </header>
   <!-- Present and empty on every row that did not fail. It is `hidden`, and
        hidden alone - there is no class doing the collapsing. -->
   <p class="run-detail-error" hidden></p>
+  <!-- What is left of .torrent-actions once Send moved up into the header
+       (TOR-232): the note reporting what a send did, alone. It is a status
+       sentence rather than a control, and the only confirmation there can be -
+       nothing here can watch a torrent client pick a file up.
+
+       SHOWN EMPTY ON PURPOSE, which is its normal state: sendTorrent() writes
+       it and nothing else does, so on every row nobody has pressed Send on it
+       is blank - and detail.css takes it and the paragraph's own margins off
+       screen while it is (`:empty`). A card that always displayed the sentence
+       is what made it look like standing text. -->
+  <p class="torrent-actions">
+    <span class="torrent-note"></span>
+  </p>
   <!-- The torrent's own confirmed name, written by metadata_ready. It carries
        the name and nothing else: TOR-178 took the "N of M ... selected" half
        away, and the torrent's own file count went to each file's Metadata
-       disclosure instead. -->
+       disclosure instead.
+
+       AND SINCE TOR-232 IT IS THE FILE LIST'S CAPTION: it says what the
+       torrent IS, which is a heading for the list of its files and nothing
+       else, so it sits directly above them and is set as one. That is a real
+       reorder in DETAIL rather than an `order`, so DOM order and reading order
+       agree - which is why this card's markup can be read straight down. -->
   <p class="torrent-summary">Tears of Steel (2012) 1080p</p>
-  <!-- Sending the same .torrent to a watch directory on THIS host, which is a
-       different act from the link above rather than a fallback for it: the
-       link saves the file where the BROWSER is, which on a seedbox deployment
-       is somebody's laptop. It needs both a .torrent and a watch directory
-       (state.watch, answered by GET /defaults) - a server started without
-       -watch-dir has this whole paragraph hidden rather than a button that
-       cannot work. -->
-  <p class="torrent-actions">
-    <button type="button" class="torrent-send">Send to my client</button>
-    <span class="torrent-note"></span>
-  </p>
-  <!-- RUNNING THIS ROW AGAIN (TOR-152), and the figures are the SERVER's
-       arithmetic, priced off the manifest on disk - never this page's guess.
-       The line states the multiplication (frames × files) because that is
-       TOR-50's trap: -n is per video file, so the ceiling a person meets is
-       the per-file figure times the files selected.
-
-       It sits above the file list rather than in it because it is about the
-       RUN, not about any one file - and since TOR-195 that is structural: the
-       files are in a nested <file-list>, and this offer is outside it. -->
-  <section class="run-again">
-    <p class="run-again-line">19 of 24 frames (8 × 3 file(s)) — 5 point(s) still missing across 2 file(s), stopped at this run's own traffic ceiling of 2.0 GB</p>
-    <p class="run-again-foot">
-      <button type="button" class="run-again-go">Top up</button>
-      <!-- Retry is the OTHER verb, and never on screen at the same time: it is
-           for a run that ended with no result at all (failed, or cancelled),
-           where there is nothing to top up. -->
-      <button type="button" class="run-again-retry" hidden>Retry</button>
-      <!-- The figure, in the accent each file row's own cost line wears,
-           because it is the same promise: this is what pressing the button
-           spends. A CEILING, said so in as many words, not an estimate. -->
-      <span class="run-again-cost" title="Tears.of.Steel/01-tears-of-steel-1080p.mkv: 8/8&#10;Tears.of.Steel/02-behind-the-scenes.mkv: 5/8&#10;Tears.of.Steel/03-vfx-breakdown.mkv: 6/8">up to 384.0 MB more traffic — a ceiling sized to finish in one press, not an estimate of what it will cost</span>
-    </p>
-    <!-- Said rather than left to be discovered: pieces are discarded after
-         every run, so a top-up is NOT a download resuming where it stopped.
-         The frames come back for free off disk and the piece data behind the
-         missing points is fetched again. -->
-    <p class="run-again-note">The 19 frame(s) already taken are reused off disk. The piece data for the 5 point(s) still missing is fetched again - pieces are discarded after every run, so only the frames survive, never the download.</p>
-  </section>
-
-  <!-- WHAT THE TORRENT HOLDS, and the LAST block in this pane since TOR-182:
-       each file's own detail hangs off that file's row inside this list, so
-       there is nothing left to put after it. The element creates this
-       <file-list> in its own build() and appends it here, and never learns
-       what went in.
+  <!-- WHAT THE TORRENT HOLDS, directly under the caption that names it. Each
+       file's own detail hangs off that file's row inside this list (TOR-182).
+       The element creates this <file-list> in its own build() and inserts it
+       here - before .run-again rather than after it since TOR-232 - and never
+       learns what went in.
 
        ABBREVIATED ON PURPOSE. Four rows of a settled run, enough to show the
        composition; FileList.html is the full sample and shows the five
@@ -126,6 +116,10 @@
   <file-list>
   <section class="picker" data-parked="false">
     <p class="picker-head">
+      <!-- The strip's figure, empty on a settled run: it states what a press
+           of Select all would spend, and there is no such press here. :empty
+           takes the box away. -->
+      <span class="picker-total" aria-hidden="true"></span>
       <span class="picker-title">4 file(s), 3 video</span>
       <!-- Parked rows only: "all of it" is the answer to a torrent whose whole
            list is undecided. On a row already fetching, the files left are the
@@ -136,7 +130,7 @@
     <ul class="picker-list">
       <li class="picker-item" data-video="true" data-tick="asked" data-detail="true" data-expanded="false">
         <label class="picker-file" for="file-tick-2" title="this row captured this file - un-tick it to be offered a clear, which deletes its frames from disk; un-ticking by itself changes nothing">
-          <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-3" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for 01-tears-of-steel-1080p.mkv"></button>
+          <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-3" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for 01-tears-of-steel-1080p.mkv"></button>
           <input type="checkbox" value="1" id="file-tick-2" checked>
           <span class="picker-name" title="Tears.of.Steel/01-tears-of-steel-1080p.mkv">01-tears-of-steel-1080p.mkv</span>
           <span class="picker-size">1.1 GB</span>
@@ -150,7 +144,7 @@
       </li>
       <li class="picker-item" data-video="true" data-tick="asked" data-detail="true" data-expanded="false">
         <label class="picker-file" for="file-tick-4" title="this row captured this file - un-tick it to be offered a clear, which deletes its frames from disk; un-ticking by itself changes nothing">
-          <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-5" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for 02-behind-the-scenes.mkv"></button>
+          <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-5" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for 02-behind-the-scenes.mkv"></button>
           <input type="checkbox" value="2" id="file-tick-4" checked>
           <span class="picker-name" title="Tears.of.Steel/02-behind-the-scenes.mkv">02-behind-the-scenes.mkv</span>
           <span class="picker-size">256.0 MB</span>
@@ -167,7 +161,7 @@
       </li>
       <li class="picker-item" data-video="true" data-tick="asked" data-detail="true" data-expanded="false">
         <label class="picker-file" for="file-tick-6" title="this row captured this file - un-tick it to be offered a clear, which deletes its frames from disk; un-ticking by itself changes nothing">
-          <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-7" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for 03-vfx-breakdown.mkv"></button>
+          <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-7" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for 03-vfx-breakdown.mkv"></button>
           <input type="checkbox" value="3" id="file-tick-6" checked>
           <span class="picker-name" title="Tears.of.Steel/03-vfx-breakdown.mkv">03-vfx-breakdown.mkv</span>
           <span class="picker-size">150.0 MB</span>
@@ -184,7 +178,7 @@
            "you cannot tick this" and only one of them is a colour. -->
       <li class="picker-item" data-video="false">
         <span class="picker-file" title="torpeek takes no frames from this file — either its extension is not one it opens, or it is a sample or trailer beside a much larger video">
-          <span class="picker-open" aria-hidden="true"></span>
+          <span class="picker-open disclosure-mark" aria-hidden="true"></span>
           <span class="picker-mark" aria-hidden="true">—</span>
           <span class="picker-name" title="Tears.of.Steel/tears-of-steel.nfo">tears-of-steel.nfo</span>
           <span class="picker-size">3.0 KB</span>
@@ -193,12 +187,79 @@
     </ul>
   </section>
   </file-list>
+
+  <!-- RUNNING THIS ROW AGAIN (TOR-152), and the figures are the SERVER's
+       arithmetic, priced off the manifest on disk - never this page's guess.
+       The ledger states the multiplication (frames × files) because that is
+       TOR-50's trap: -n is per video file, so the ceiling a person meets is
+       the per-file figure times the files selected.
+
+       IT IS THE LAST BLOCK IN THE PANE SINCE TOR-232, under the files rather
+       than above them, and BEHIND A DISCLOSURE. It is still about the RUN
+       rather than about any one file - which since TOR-195 is structural, the
+       files being in a nested <file-list> and this offer outside it - but the
+       files are what the row is mostly read for.
+
+       THE DISCLOSURE IS THE PAGE'S OWN (accordion.js, level 2), so this card
+       carries what that component writes at mount: `disclosure-mark` on the
+       chevron's span (the only rule that draws a triangle, base.css - and this
+       card runs no script, so without the class there is no chevron at all),
+       `aria-expanded` on the toggle, and the box's own data-accordion pair.
+       Shown OPEN here, because a collapsed card would show a single row; by
+       default it is closed, which is what .run-again-teaser is for. -->
+  <section class="run-again" data-accordion="file" data-accordion-level="2">
+    <h3 class="run-again-title">
+      <button type="button" class="run-again-toggle" aria-expanded="true">
+        <span class="run-again-mark disclosure-mark" aria-hidden="true"></span>
+        <span class="run-again-label">The run</span>
+        <!-- WHAT SURVIVES BEING COLLAPSED. A settled run's only action is
+             behind this toggle, so the toggle says what pressing it would
+             spend. A zero offer would read "top up at the ordinary ceiling"
+             instead of "top up 0 B": zero means the ordinary ceiling on this
+             endpoint, not nothing (runs.go's OfferBytes). -->
+        <span class="run-again-teaser">top up 384.0 MB</span>
+      </button>
+    </h3>
+    <div class="run-again-body">
+      <!-- Empty on a top-up: the arithmetic is the ledger's, and saying the
+           same four figures twice is the defect TOR-178 removed one line up.
+           This paragraph carries a refusal's own sentence, or what a retry
+           asks for, and :empty takes it away here. -->
+      <p class="run-again-line"></p>
+      <!-- The ceiling sentence sits ABOVE the arithmetic, in the markup rather
+           than by an `order`. The figure is a ceiling sized to finish in one
+           press, NOT an estimate of what it will cost, and a ledger that shows
+           the number first and the caveat last reads as a price. -->
+      <p class="run-again-cost" title="Tears.of.Steel/01-tears-of-steel-1080p.mkv: 8/8&#10;Tears.of.Steel/02-behind-the-scenes.mkv: 5/8&#10;Tears.of.Steel/03-vfx-breakdown.mkv: 6/8">up to 384.0 MB more traffic — a ceiling sized to finish in one press, not an estimate of what it will cost</p>
+      <!-- A row with no reading is not drawn rather than drawn empty: a run
+           nothing stopped simply has no "Stopped by" row. This one was stopped
+           by its own traffic ceiling, so it has. -->
+      <dl class="run-ledger">
+        <dt>Frames taken</dt><dd>19</dd>
+        <dt>Ceiling asked</dt><dd>8 × 3 file(s) = 24</dd>
+        <dt>Still missing</dt><dd>5 point(s) across 2 file(s)</dd>
+        <dt>Stopped by</dt><dd>stopped at this run's own traffic ceiling · 2.0 GB</dd>
+      </dl>
+      <!-- Said rather than left to be discovered: pieces are discarded after
+           every run, so a top-up is NOT a download resuming where it stopped.
+           The frames come back for free off disk and the piece data behind the
+           missing points is fetched again. -->
+      <p class="run-again-note">The 19 frame(s) already taken are reused off disk. The piece data for the 5 point(s) still missing is fetched again - pieces are discarded after every run, so only the frames survive, never the download.</p>
+      <p class="run-again-foot">
+        <button type="button" class="run-again-go">Top up</button>
+        <!-- Retry is the OTHER verb, and usually not on screen at the same
+             time: it is for a run that ended with no result at all (failed,
+             or cancelled), where there is nothing to top up. -->
+        <button type="button" class="run-again-retry" hidden>Retry</button>
+      </p>
+    </div>
+  </section>
 </div>
 </run-detail>
 
-</td>
-</tr>
-</tbody></table>
+</div>
+</div>
+</div>
 </div>
 
 <!-- No script. Top up, Retry, Send to my client and the whole file list's

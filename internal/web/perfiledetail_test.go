@@ -623,14 +623,17 @@ func TestTheMovedBlocksKeepTheReasonsAttachedToThem(t *testing.T) {
 	}
 
 	// And the top-up offer, which is the one block on the ticket's list that
-	// is about the RUN rather than about a file: it stays above the list,
-	// where it was, and the move must not have swept it in.
+	// is about the RUN rather than about a file: the move must not have swept
+	// it into the list.
 	//
 	// SINCE TOR-195 THAT IS STRUCTURAL RATHER THAN A MATTER OF ORDER, which is
 	// what TOR-195's own acceptance asks to be checkable rather than
 	// eyeballed: the offer is built by run-detail.js and the files are in a
-	// nested <file-list> the run detail appends AFTER it, so "outside every
-	// file detail" is a fact about which module builds what.
+	// nested <file-list> the run detail inserts beside it, so "outside every
+	// file detail" is a fact about which module builds what - and it is that
+	// fact, not the offer's position, that this checks. TOR-232 moved the
+	// offer BELOW the list (the files are what the row is mostly read for),
+	// which changed the order and nothing about the boundary.
 	if !strings.Contains(runDetailJS(t), `'<section class="run-again" hidden>'`) {
 		t.Error("run-detail.js no longer builds .run-again - the top-up offer (TOR-152) " +
 			"is a property of the run, not of any one file, and it belongs above the " +
@@ -651,12 +654,19 @@ func TestTheMovedBlocksKeepTheReasonsAttachedToThem(t *testing.T) {
 				mod.name)
 		}
 	}
-	// And the nesting itself: the list is appended to the run's detail, after
-	// the offer, which is the second of the ticket's three boundaries.
+	// And the nesting itself: the list is put into the run's detail by the run
+	// detail, which is the second of the ticket's three boundaries.
+	//
+	// INSERTED RATHER THAN APPENDED SINCE TOR-232, and the anchor names the
+	// element it goes before: the offer is the last block in the pane now, so
+	// an `append` here would silently put the list after it and undo the
+	// reorder. Checking the insertion POINT rather than just the call is what
+	// makes this guard say which order it is guarding.
 	if build := jsMethod(t, runDetailJS(t), "build"); !strings.Contains(build, `document.createElement("file-list")`) ||
-		!strings.Contains(build, "this.detailEl.append(this.files)") {
-		t.Error("run-detail.js does not create and append the file list itself - if the " +
-			"list were built anywhere else, nothing would keep the top-up offer above it")
+		!strings.Contains(build, "this.detailEl.insertBefore(this.files, this.againEl)") {
+		t.Error("run-detail.js does not create the file list itself and insert it before " +
+			".run-again - if the list were built anywhere else, or appended after the " +
+			"offer, the reorder TOR-232 made in the markup would be undone here")
 	}
 }
 

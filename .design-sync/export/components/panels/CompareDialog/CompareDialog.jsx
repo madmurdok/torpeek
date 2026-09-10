@@ -108,6 +108,9 @@ export function CompareDialog({ open = false, infohash, index = 0, onClose }) {
         </p>
         <p id="compare-note" className="compare-note"></p>
         <p className="compare-keys">← → position · space, ↑ ↓ or click flips · 1 2 pick a set · esc closes</p>
+        {/* THE PLATE (TOR-228), last child - see CompareDialog.html's own
+            comment for why. */}
+        <span className="compare-plate" aria-hidden="true"></span>
       </dialog>
     </compare-dialog>
   );
