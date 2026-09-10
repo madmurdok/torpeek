@@ -1219,26 +1219,46 @@ func TestFramePanelPartLookupMatchesMarkup(t *testing.T) {
 	}
 }
 
-// TestFramePanelExportCardIsRenamed is criterion 2's third call site: the
-// design export's own static card (criterion 5) has no script and no
-// frame-panel.js to tie a lookup to, but it still has to carry the same
-// class name as the served page and framepanel.css, or the card stops being
-// a picture of what actually ships.
-func TestFramePanelExportCardIsRenamed(t *testing.T) {
-	const path = "../../.design-sync/export/components/panels/FramePanel/FramePanel.html"
-	b, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("reading %s: %v - criterion 5's own evidence, the export card that has to "+
-			"show the new edge without running any script", path, err)
-	}
-	page := string(b)
-	if !strings.Contains(page, `class="lightbox-plate"`) {
-		t.Errorf("%s has no class=\"lightbox-plate\" - the rename has three call sites "+
-			"(index.html, frame-panel.js's part lookup, and this card) and this is the third", path)
-	}
-	if strings.Contains(page, `class="lightbox-marks"`) {
-		t.Errorf(`%s still carries class="lightbox-marks" - the old name left on the element `+
-			"itself, not just mentioned in a comment explaining the rename", path)
+// TestTheExportCarriesTheRenamedPlate covers the two files under
+// .design-sync/export/ that carry the panel's markup without running
+// frame-panel.js, so no part lookup can tie them to the served page.
+//
+// The handoff named three call sites - index.html, the part lookup in
+// frame-panel.js, FramePanel.html - and that list was wrong twice. The part
+// lookup did not exist (TOR-227 created it, which is what makes the plate a
+// required part), and FramePanel.jsx, the React bridge the export mounts, was
+// missing from it entirely and shipped the old name. Criterion 2 asks for a
+// guard that fails "if any one of them is left behind", so this one is keyed
+// off the FILES that carry the markup rather than off that list: a third
+// export file with a .lightbox-* element joins the table and is covered.
+//
+// Why it matters beyond tidiness: the plate is a required part now, so a
+// bridge still naming .lightbox-marks renders a panel wire() cannot complete.
+// TOR-205 made that failure quiet and late - awaitParts() bails, observes, and
+// throws only at SETTLE_TIMEOUT_MS - which is exactly the kind of breakage a
+// cheap file check should catch instead.
+func TestTheExportCarriesTheRenamedPlate(t *testing.T) {
+	const dir = "../../.design-sync/export/components/panels/FramePanel/"
+	for _, f := range []struct{ name, attr string }{
+		{"FramePanel.html", "class"},    // the static card humans pick from
+		{"FramePanel.jsx", "className"}, // the bridge a design actually mounts
+	} {
+		b, err := os.ReadFile(dir + f.name)
+		if err != nil {
+			t.Fatalf("reading %s%s: %v - one of the two export files that carry the "+
+				"panel's markup", dir, f.name, err)
+		}
+		page := string(b)
+		if want := f.attr + `="lightbox-plate"`; !strings.Contains(page, want) {
+			t.Errorf("%s has no %s - the export still names the part something "+
+				"framepanel.css no longer styles and wire() cannot find", f.name, want)
+		}
+		// Only on the element itself: a comment explaining the rename is the
+		// point of keeping the old name in the file at all.
+		if got := f.attr + `="lightbox-marks"`; strings.Contains(page, got) {
+			t.Errorf("%s still carries %s on an element - the rename was missed here, "+
+				"not merely mentioned in a comment", f.name, got)
+		}
 	}
 }
 

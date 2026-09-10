@@ -94,13 +94,15 @@ export function FramePanel({ src, caption = "", open = false, onClose }) {
           <p id="lightbox-caption" className="lightbox-caption"></p>
         </div>
         <p className="lightbox-keys">click zooms to 100% &middot; &larr; &uarr; &rarr; &darr; or the mouse pans &middot; esc closes</p>
-        {/* The two corners the dialog's own ::before/::after cannot reach: a
-             bottom-left bracket and the stroke along the chamfer. A direct child of
-             the dialog, NOT of the view - every bracket sits in one of the panel's
-             label strips, off the footage, because a hairline in a single colour
-             over arbitrary picture content is TOR-122's problem with no scrim
-             available to solve it. */}
-        <span className="lightbox-marks" aria-hidden="true"></span>
+        {/* THE PLATE (TOR-227), renamed from .lightbox-marks: it used to carry
+             the two bracket corners the dialog's own ::before/::after could not
+             reach; under HUD type A it is the solid panel, 2px inside the
+             dialog's own gradient hairline, behind the bar and the key hints. A
+             direct child of the dialog, NOT of the view - it spans the whole
+             panel, not just the picture's window. frame-panel.js finds it by
+             this class in wire(), so this bridge has to carry the same name the
+             served page does. */}
+        <span className="lightbox-plate" aria-hidden="true"></span>
       </dialog>
     </frame-panel>
   );
