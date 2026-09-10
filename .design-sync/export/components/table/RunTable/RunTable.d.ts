@@ -37,9 +37,11 @@ export interface RunTableProps {
   empty?: boolean;
 
   /**
-   * Rows, placed inside <tbody id="run-list">. <run-table> keeps its markup
-   * declarative and never overwrites its own subtree, so static <tr>s written
-   * in JSX survive - which is how a design draws this table. Copy the five in
+   * Rows, placed inside <div id="run-list">. <run-table> keeps its markup
+   * declarative and never overwrites its own subtree, so static rows written
+   * in JSX survive - which is how a design draws this table. One
+   * `.run-row-group` per entry, holding a `.run-row` and its
+   * `.run-detail-row`; there is no <tr> and no <tbody> since TOR-215. Copy the five in
    * RunTable.html rather than inventing cell values: every one of them is what
    * a state.js derivation writes, and the absences are the point.
    *

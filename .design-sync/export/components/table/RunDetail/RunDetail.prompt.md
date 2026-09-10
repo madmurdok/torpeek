@@ -74,10 +74,16 @@ the run's toggle. A mock that reorders with `order` is not this component.
 
 **So this component cannot be drawn standalone and look right.** Its ground -
 one rung up from the page - and the accent rail continuing from the open row
-above it both come from that cell rule, so a `<run-detail>` with no
-`.run-table` ancestor floats on the page ground with no rail. The card carries
-a one-row `<table class="run-table">` for exactly this reason, and a mock
-should too.
+above it both come from `.run-detail-cell`'s own rule, so a `<run-detail>`
+that is not inside one floats on the page ground with no rail.
+
+That rule needs no ancestor. It used to read `.run-table .run-detail-cell`,
+because `.run-table td` set a shared padding that a bare single class would
+have lost to silently; TOR-215 replaced that with `.run-grid-head, .run-cell`,
+which the detail cell wears neither of. So what a mock has to carry is the
+`.run-detail-row > .run-detail-cell` pair, NOT a `<table class="run-table">` -
+that class has had no rule at all since TOR-215, and wrapping a mock in one
+buys nothing.
 
 - **filelist.css** draws the nested `<file-list>` (see FileList).
 - **intake.css** carries the bare `select, button` and `button:disabled` rules
