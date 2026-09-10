@@ -2134,7 +2134,7 @@ func TestFileDoneNoLongerLinksManifest(t *testing.T) {
 // confirming the PAGE was fine and it was specifically the script-eval
 // bridge that was stuck; what cleared it was closing the tab and opening a
 // fresh one plus a full navigate, not waiting longer. Recorded in
-// RECIPE-194.md's own new correction section rather than re-derived here.
+// docs/acceptance/RECIPE-194.md's own new correction section rather than re-derived here.
 // Nothing below that failed once and passed on a retry or a fresh tab is
 // treated as a finding about the page.
 //
@@ -2171,7 +2171,7 @@ func TestFileDoneNoLongerLinksManifest(t *testing.T) {
 // `label.picker-file` - **read from the SUMMARY, not the container, per
 // TOR-222**: `.picker-item`'s own `dataset.expanded` is `undefined` now, the
 // label's is `"true"`, a spelling TOR-207's and TOR-216's own records used
-// that no longer works and is corrected in RECIPE-194.md. With the file open
+// that no longer works and is corrected in docs/acceptance/RECIPE-194.md. With the file open
 // (`.file-detail` present, not `[hidden]`, rect height 5829.96px), the WHOLE
 // TORRENT ROW was collapsed - the run-detail's own rect read exactly 0x0,
 // confirmed genuinely invisible rather than merely un-flagged - then
@@ -2251,11 +2251,11 @@ func TestFileDoneNoLongerLinksManifest(t *testing.T) {
 // checks show the shipped code doing exactly what its own comments say,
 // through the per-row grids and the wrapper accordion alike. What TOR-223
 // did have to correct going in - not a defect, a stale assumption in this
-// file's and RECIPE-194.md's own prior records - is that `data-expanded`
+// file's and docs/acceptance/RECIPE-194.md's own prior records - is that `data-expanded`
 // moved from `.picker-item` to `label.picker-file` (TOR-222's own change,
 // documented in its section of docs/front-end.md); a script still reading
 // the container's `dataset.expanded` gets `undefined` silently rather than
-// failing loudly. RECIPE-194.md carries the correction. No new defect was
+// failing loudly. docs/acceptance/RECIPE-194.md carries the correction. No new defect was
 // filed.
 
 // TOR-233's browser pass: TOR-207's six checks, a FOURTH time, against the
@@ -2273,7 +2273,7 @@ func TestFileDoneNoLongerLinksManifest(t *testing.T) {
 // 1-minute figure ranged 4.02-51.12 across the pass, with a 117.01 spike at
 // the very end that was `make check`'s own test suite. The browser extension's
 // script bridge (CDP `Runtime.evaluate`) wedged partway through and did NOT
-// recover from what RECIPE-194.md's TOR-223 correction says clears it: a fresh
+// recover from what docs/acceptance/RECIPE-194.md's TOR-223 correction says clears it: a fresh
 // tab, a fresh tab group and a full navigate each still timed out at 45s, and
 // the page-text and screenshot reads timed out with it - so the lighter-read
 // fallback that worked for TOR-223 was gone too. What did work was dropping
@@ -2281,14 +2281,14 @@ func TestFileDoneNoLongerLinksManifest(t *testing.T) {
 // --remote-debugging-port`, a ~130-line stdlib WebSocket client
 // (scratchpad/cdp233.py - no third-party websocket module is installed for
 // this machine's python3), `Runtime.evaluate` with `awaitPromise`. Every
-// reading below came through that. Recorded in RECIPE-194.md rather than
+// reading below came through that. Recorded in docs/acceptance/RECIPE-194.md rather than
 // re-derived here, because it is the third distinct failure mode this bridge
 // has shown across four passes and the first one that waiting does not fix.
 //
 // CHECK 1 - A LIVE ROW'S FIGURES AT FULL STRENGTH. tor233-live1, a fresh
 // payload never seeded before, `-rate-bps 20000` over a 1.98MB clip, POSTed by
 // `.torrent` path from inside the page and read in the SAME script seven
-// seconds later - the ordering RECIPE-194.md's TOR-223 correction insists on,
+// seconds later - the ordering docs/acceptance/RECIPE-194.md's TOR-223 correction insists on,
 // followed here by putting the POST and the read in one call rather than two.
 // `GET /runs` returned
 // `"live":{"peers":1,"seeds":1,"download_bps":19661.43,"upload_bps":0,...}`
@@ -2346,7 +2346,7 @@ func TestFileDoneNoLongerLinksManifest(t *testing.T) {
 // docs/front-end.md's last section says: `.picker-open` is
 // `class="picker-open disclosure-mark"` carrying `aria-expanded="true"`, and
 // `.picker-name` computes `text-decoration-line: underline`. Read the
-// chevron's own aria-expanded. RECIPE-194.md carries the correction.
+// chevron's own aria-expanded. docs/acceptance/RECIPE-194.md carries the correction.
 //
 // TOR-232's `.run-again` IS the fourth disclosure and it works, on the two row
 // shapes that have an offer. On a `partial` row: section not hidden, rect
@@ -2423,7 +2423,7 @@ func TestFileDoneNoLongerLinksManifest(t *testing.T) {
 // 35000}}`), not a sibling of it. TOR-207's, TOR-216's and TOR-223's records
 // all quote it as `"stall":{...}` with no path, which is true of the object
 // and false about where to look for it; a top-level filter finds nothing while
-// the DOM is plainly showing a stall. RECIPE-194.md carries the correction.
+// the DOM is plainly showing a stall. docs/acceptance/RECIPE-194.md carries the correction.
 //
 // CHECK 6 - TOR-197'S FIVE-VERDICT CHAIN AND ITS TWO SENTENCES, ON A REAL
 // QUEUED TORRENT. tor233-multi (a-clip.mkv 653.6KB, b-clip.mkv 1.5MB) was
