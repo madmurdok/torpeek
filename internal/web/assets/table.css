@@ -394,7 +394,19 @@ run-table { display: block; }
    torrent and its own detail would cut that block in half at exactly the
    place it must not be. Transparent rather than `border-bottom: none`, so the
    row keeps the same height open as closed and opening one does not nudge
-   every row below it by a pixel. */
+   every row below it by a pixel.
+
+   NOT LEVEL-SCOPED, DELIBERATELY (TOR-226's own template proposed
+   `[data-accordion-level="1"] > .run-row[data-expanded="true"]` here).
+   .run-row is one of TOR-221's rowParts - a row part may not be reached
+   through ANY combinator, because that says in the selector what `subgrid`
+   used to say in the value: this element only looks right inside that one
+   box (TestNoRowDependsOnItsContainerToFindItsColumns polices exactly this,
+   with no exception for an attribute ancestor, unlike the mark's aria-
+   expanded one in base.css). `.run-row` is also not ambiguous the way the
+   template worried about: it is the only class this rule could ever match,
+   so scoping it to the level buys nothing real here and would cost the row
+   its independence from the box around it. */
 .run-row[data-expanded="true"] {
   background: var(--accent-dim);
   box-shadow: inset 3px 0 0 var(--accent);
