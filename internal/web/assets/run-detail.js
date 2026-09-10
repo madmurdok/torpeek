@@ -586,10 +586,26 @@ class RunDetail extends HTMLElement {
   // (events.js's applyMetadataReady and applyNeedsAction); nothing here
   // chooses between them, which is why a parked row's sentence does not change
   // the instant its first tick moves it out of needs-action.
+  //
+  // TOR-239: a settled run's summaryLine (applyMetadataReady) IS the bare
+  // confirmed name, with nothing appended - TOR-178 took the "N of M
+  // selected" clause back out of it a run ago, on the owner's own call that
+  // the row's badge already says whether the selection came out whole. So
+  // once TOR-232 turned this paragraph into a drawn caption instead of a
+  // line that could sit empty and unnoticed, a settled run had nothing left
+  // to caption WITH except the name detailTitle, four lines up, already
+  // states - the repetition TOR-178 removed from this sentence arriving
+  // again from the heading above it instead. A parked row's sentence still
+  // differs from the heading (the video count, "none captured yet"), which
+  // is the caption doing its actual job, so that case is untouched: the
+  // guard below is "does this line say anything the heading does not",
+  // never "which state is this".
   renderSummaryLine() {
     const entry = this.entry;
-    this.torrentSummary.textContent = entry.summaryLine;
-    this.torrentSummary.hidden = !entry.summaryLine;
+    const line = entry.summaryLine;
+    const caption = line && line !== displayName(entry).text ? line : "";
+    this.torrentSummary.textContent = caption;
+    this.torrentSummary.hidden = !caption;
   }
 
   // refreshAgain asks the server what finishing this row would cost, once per
