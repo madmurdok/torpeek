@@ -66,16 +66,26 @@
    .run-detail-row above it, which is a different element entirely. */
 run-detail { display: block; }
 
-/* Corner brackets instead of a closed border - a border costing four short
-   strokes rather than a rectangle, which is how the HUD vocabulary and
-   "space instead of borders" turn out to agree (TOR-112). They frame the
-   detail, and since TOR-138 there is one detail per open row, so there is one
-   pair of brackets per open row rather than one for the page.
-   The glow is a FILTER, not a box-shadow: box-shadow follows the element's
-   box, so on an L drawn from two borders it paints a glowing rectangle.
-   Positioned INSIDE the container rather than outdented as the pane's were:
-   .run-table-wrap scrolls on overflow-x, and a bracket hanging past the left
-   edge would either be clipped or add a scrollbar. */
+/* NO CORNER BRACKETS ANY MORE (TOR-232, HUD direction B2), and it is the RAIL
+   they lost to rather than a change of taste.
+
+   Two were drawn diagonally here - top-left and bottom-right, TOR-112's
+   "space instead of borders" reading of the HUD vocabulary - and an earlier
+   draft of the patch only restyled them (3px --highlight instead of 2px
+   --accent) to get them off the accent, which .run-detail-cell's rail needs.
+   But the top-left bracket sat a few pixels from that rail, and at 3px the
+   two read as one bent neon shape rather than as a corner and an edge. A
+   bracket that merges with its neighbour has stopped being a bracket.
+
+   Nothing is lost: the detail is already told apart by its own --s1 ground
+   and by the accent rail continuing down from the open row above it, so the
+   frame was a third statement of the same fact - and dropping it settles the
+   three-accent-marks problem outright. The rail keeps the accent alone and
+   the badge keeps table.css's own state palette.
+
+   The technique itself is NOT gone from the page: .drop-overlay (below) and
+   .intake still draw with it, and intake.css's own comment still points here
+   for the reasoning, which is why that comment was left naming this rule. */
 .run-detail {
   min-width: 0;
   /* TOR-174: sticky, not relative. .run-detail sits in a cell that spans
@@ -122,36 +132,17 @@ run-detail { display: block; }
      pane of its own. */
   font-size: var(--text);
 }
-.run-detail::before, .run-detail::after {
-  content: "";
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  pointer-events: none;
-  filter: var(--stroke-glow);
-  opacity: .8;
+.run-detail-header { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
+/* The run's name, in the sans at the one weight above body the family ships a
+   face for - 600, covered by chakra-petch-600 (font_test.go's weight guard).
+   It is an <h2>, so base.css already sizes it 1rem; what is added here is the
+   weight and the family, because the detail sets its own type otherwise. */
+.run-detail-title {
+  overflow-wrap: anywhere;
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 1rem;
 }
-/* The colour goes in the shorthands, and that is the fix rather than the
-   style. `border-color: var(--accent)` on the rule above was silently
-   overridden: `border-top: 2px solid` is a SHORTHAND, so it resets
-   border-top-color to its initial value of currentColor, and it comes later at
-   equal specificity. So these have been painting in --ink since TOR-113 while
-   the comment beside them claimed the accent - every screenshot of them was
-   the wrong colour and nobody could see it from reading the declaration that
-   was meant to set it. */
-.run-detail::before {
-  top: .35rem; left: .35rem;
-  border-top: 2px solid var(--accent);
-  border-left: 2px solid var(--accent);
-}
-.run-detail::after {
-  bottom: .35rem; right: .35rem;
-  border-bottom: 2px solid var(--accent);
-  border-right: 2px solid var(--accent);
-}
-
-.run-detail-header { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
-.run-detail-title { overflow-wrap: anywhere; }
 
 /* Save .torrent and Cancel share this one pinned group rather than each
    pinning itself (TOR-169). They are not the mutually-exclusive pair the
@@ -188,96 +179,297 @@ run-detail { display: block; }
    .run-priority-up/-down (.run-priority above) already follow with
    `disabled` instead of `hidden`, for the same kind of neighbour. */
 .run-detail-cancel[data-idle] { visibility: hidden; }
-.run-detail-error { color: var(--bad); }
+.run-detail-error { color: var(--bad); font-family: var(--mono); font-size: .72rem; letter-spacing: .06em; }
 
-.torrent-summary { opacity: .85; font-weight: 500; }
+/* THE SUMMARY IS THE FILE LIST'S CAPTION NOW (TOR-232), not a line adrift in
+   the middle of the block. It says what the torrent IS - the release title,
+   and for a parked row how many files, how many of them video and the size -
+   which is a heading for the list of those files and nothing else. So DETAIL
+   puts it directly above the list (a real reorder of the markup, not `order`,
+   so a keyboard reaches the caption immediately before the list it captions)
+   and it is set like one: mono, small, wide-tracked, hard against the list.
+   --ink-2, never --ink-3: TOR-158 took that token off text at 3.14-4.14. */
+.torrent-summary {
+  opacity: 1;
+  font-weight: 400;
+  font-family: var(--mono);
+  font-size: .68rem;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin: .6rem 0 .35rem;
+}
 
-/* What's left of the run's own .torrent (TOR-73) once Save .torrent moves
-   into the header above (TOR-169): sending the same file to a watch
-   directory on this host, and the note reporting what a send did. Both
-   stay under the summary rather than following Save up - see app.js's own
-   comment on this block for why - so .torrent-actions is only shown when
-   there is something in it to show (a .torrent AND a watch directory), not
-   whenever the run merely has a .torrent.
+/* THE PINNED GROUP'S THREE CONTROLS, one rule (TOR-232). Save .torrent, Send
+   to my client and Cancel now sit together in .run-detail-header-actions - see
+   DETAIL's own comment in run-detail.js for why Send moved up - and Retry
+   joins them here because it is the same kind of thing: an outline control
+   that raises nothing. Top up is the one filled control in this detail and is
+   drawn separately, below.
 
-   THE FIFTH INSTANCE OF THE [hidden] TRAP, found by TOR-182 the same way
-   .file-links was, one block down: `display: flex` here beat the UA's own
-   `[hidden] { display: none }` at equal specificity, so every one of the
-   three places app.js hides this paragraph (syncEntry, showTorrent,
-   loadDefaults) did nothing and the row kept an empty <p> and its .5rem of
-   margin. The Send button inside it declares no display of its own, so IT
-   was hidden correctly all along - which is exactly why nobody saw this. */
-.torrent-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin: .5rem 0 0; }
-.torrent-actions[hidden] { display: none; }
-/* Chrome matches Cancel's, its neighbour in .run-detail-header-actions
-   above: --edge and a hard corner, not the --rule border and .35rem radius
-   this carried back when it sat alone under the summary rather than beside
-   a button drawn from this file's shared `button` rule. Still styled as a
-   button rather than as text, for the reason it always was: it and Send to
-   my client (below) are two ways of doing the same thing to the same file,
-   and one looking like prose beside a control would read as the lesser of
-   them. */
-.torrent-save {
-  padding: .45rem .7rem;
-  font-size: .85rem;
+   box-sizing: border-box is not tidiness. Save .torrent is an <a> and the
+   other three are <button>s: a button is border-box in every UA stylesheet and
+   an anchor is content-box, so the same `height: 36px` plus the same 1px
+   border comes out 36 on the buttons and 38 on the link - two neighbours in
+   one pinned group, off by two.
+
+   The weight stays at the family's own 400: the mono ships one cut
+   (tokens.css), and internal/web's weight guard fails on a synthesised bold. */
+.torrent-save,
+.torrent-send,
+.run-detail-cancel,
+.run-again-retry {
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 .9rem;
   border: 1px solid var(--edge);
   border-radius: 0;
-  color: inherit;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--mono);
+  font-size: .7rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
   text-decoration: none;
 }
-.torrent-save:hover { background: var(--hover); }
-.torrent-send { font-size: .85rem; }
-/* What happened to the last send, in the one place a person is already
-   looking. It is the only confirmation there can be: nothing here can watch a
-   torrent client pick the file up. */
-.torrent-note { font-size: .8rem; opacity: .75; }
-
-/* RUNNING THIS ROW AGAIN (TOR-152): topping up a run that stopped at a
-   ceiling, or retrying one that produced nothing. It sits in the detail
-   rather than in the row's actions cell, which is 3.8rem and nowrap
-   (.run-cell-actions) and would squeeze the torrent's name to fit a fourth
-   control - and it is where the run's other verbs already are.
-
-   One rung up from the detail's own --s1 ground rather than framed in
-   --warn like the file list below when that list is a BLOCKING state -
-   nothing happens there until somebody ticks a box, which is what earns
-   the amber frame - while this is an offer on a finished row, and framing
-   the two the same way would say this row is waiting for something. Since
-   TOR-180 the list itself is on screen in every state and only wears that
-   frame while parked, for exactly this reason. --ink-2 on --s2 measures
-   6.75, well clear of AA (see :root's ink table). */
-.run-again {
-  margin: .7rem 0 0;
-  border: 1px solid var(--rule);
-  border-radius: .4rem;
-  padding: .55rem .7rem;
-  background: var(--s2);
+/* THE SEVENTH INSTANCE OF THE [hidden] TRAP, avoided rather than paid for.
+   The rule above hands these controls a `display`, and an author declaration
+   beats the UA's own `[hidden] { display: none }` whatever its specificity -
+   so the three that ARE hidden by attribute need this companion or they never
+   leave the screen while every flag says they have. All three are: Save and
+   Send are hidden by renderTorrent (no .torrent, or no watch directory) and
+   Retry by renderAgain. Cancel is deliberately NOT here - it is reserved with
+   `visibility` instead (above), never hidden, so a companion for it would be a
+   rule for a state that cannot happen. */
+.torrent-save[hidden] { display: none; }
+.torrent-send[hidden] { display: none; }
+.run-again-retry[hidden] { display: none; }
+.torrent-save:hover,
+.torrent-send:hover,
+.run-again-retry:hover {
+  background: var(--hover);
+  border-color: var(--accent);
+  color: var(--ink);
 }
-.run-again-line { margin: 0; font-size: .85rem; }
-.run-again-foot { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: .5rem 0 0; }
-.run-again-go, .run-again-retry { font-size: .85rem; }
-/* The traffic this row is about to spend, before it is spent. --warn, not
-   --accent: the accent means "this is live or this is where you are" and
-   wears nothing else (:root), and this is a caution about somebody's
-   allowance - the same thing the picker's --warn frame is saying about the
-   frames a person is picking. Monospace and tabular because it is a figure
-   meant to be compared against the ceiling named in the line above it. */
-.run-again-cost {
+/* Cancel is the destructive one of the four and says so under the pointer. */
+.run-detail-cancel:hover {
+  background: var(--bad-dim);
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+/* WHAT IS LEFT BELOW THE HEADER IS THE NOTE, ALONE (TOR-232). Send to my
+   client moved up into the pinned group with the two controls that act on the
+   same file; this paragraph keeps the sentence reporting what a send did.
+
+   It is a status sentence rather than a control, and it is the only
+   confirmation there can be - nothing on this page can watch a torrent client
+   pick a file up.
+
+   THE FIFTH INSTANCE OF THE [hidden] TRAP was found here by TOR-182, the same
+   way .file-links was one block down: `display: flex` beat the UA's own
+   `[hidden] { display: none }` at equal specificity, so every place the page
+   hid this paragraph did nothing and the row kept an empty <p> and its margin.
+   The companion below is what fixed it and it stays.
+
+   AND IT DISAPPEARS WHEN IT HAS NOTHING TO SAY. The sentence is not standing
+   text - syncDetail() never writes it, sendTorrent() does, after a press - so
+   the fix for "it just takes up space" is the :empty companion, the same
+   device .run-again-line and its siblings already carry, rather than deleting
+   the element: an empty line still costs its margins, but a deleted one costs
+   Send its entire feedback. The second rule takes the paragraph's own margins
+   with it, which the note's own :empty cannot do. Both only ever hide, so
+   neither can resurrect a paragraph the attribute above has taken away. */
+.torrent-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin: .3rem 0 0; }
+.torrent-actions[hidden] { display: none; }
+.torrent-actions:has(.torrent-note:empty) { display: none; }
+.torrent-note { font-family: var(--mono); font-size: .7rem; opacity: 1; color: var(--ink-2); }
+.torrent-note:empty { display: none; }
+
+/* RUNNING THIS ROW AGAIN (TOR-152), AS A LEDGER BEHIND A DISCLOSURE (TOR-232).
+   Topping up a run that stopped at a ceiling, or retrying one that produced
+   nothing. It sits in the detail rather than in the row's actions cell, which
+   is 3.8rem and nowrap (.run-cell-actions) and would squeeze the torrent's
+   name to fit a fourth control - and it is where the run's other verbs already
+   are.
+
+   IT IS LAST IN THE PANE NOW, under the file list rather than above it: the
+   files are what the row is mostly read for, and this is an offer about the
+   run as a whole. That is a real reorder in DETAIL rather than `order` in this
+   file, so DOM order and reading order agree - a keyboard reaches the files
+   before the offer about them, which `order` would not have given.
+
+   THE BOX IS A DISCLOSURE, wired to the shared Accordion (accordion.js) at
+   level 2 - the depth this sits at, one in from the run - so the toggle's
+   aria-expanded, the body's `hidden` and the chevron all come from the one
+   component the page's other disclosures use. No ground and no rail of its
+   own: level 2 dresses nothing, which is exactly what this box wants - it is
+   already inside the detail's --s1 and its accent rail.
+
+   The frame is --rule rather than the --warn the file list wears while it is
+   parked: nothing happens there until somebody ticks a box, which is what
+   earns the amber frame, while this is an offer on a finished row. */
+.run-again {
+  margin: .8rem 0 0;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+}
+/* An <h3> for the same reason .meta-title is one, and stripped of base.css's
+   own heading margins for the same reason: everything this header shows is
+   drawn by the button inside it. */
+.run-again-title { margin: 0; }
+.run-again-toggle {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  width: 100%;
+  box-sizing: border-box;
+  padding: .6rem .75rem;
+  border: 0;
+  background: none;
   font-family: var(--mono);
-  font-size: .82rem;
+  font-size: .7rem;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  cursor: pointer;
+  text-align: left;
+}
+.run-again-toggle:hover { background: var(--hover); color: var(--ink); }
+.run-again-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* THE FIGURE THAT SURVIVES BEING COLLAPSED, and it is the whole reason this
+   block may be collapsed at all: a settled run's only action is behind this
+   toggle, so the toggle has to say what is there. renderAgain() writes it
+   (run-detail.js) - "top up 384.0 MB" when a raise helps, and what is really
+   on offer when there is nothing to top up. Amber, boxed, hard right, because
+   it is the same caution about somebody's allowance .run-again-cost carries. */
+.run-again-teaser {
+  margin-left: auto;
+  border: 1px solid var(--warn);
+  padding: .1rem .45rem;
   color: var(--warn);
+  letter-spacing: .18em;
+}
+.run-again-teaser:empty { display: none; }
+
+/* :not([hidden]) IS LOAD-BEARING, and this rule is where the trap would have
+   struck a seventh time. Collapse on this page is the `hidden` attribute and
+   only that, because an author rule declaring `display` beats the UA's own
+   [hidden] { display: none } whatever the specificity - and the region would
+   then never leave the screen while every state flag said it had. The guard
+   makes the rule simply not match while the region is hidden. */
+.run-again-body { padding: .85rem .75rem; }
+.run-again-body:not([hidden]) { display: flex; flex-direction: column; }
+/* The prose line, which since TOR-232 carries only what the ledger cannot: a
+   refusal's own sentence, or what a retry asks for. The arithmetic moved into
+   .run-ledger below rather than being said twice, once as prose and once as
+   figures. */
+.run-again-line { margin: 0 0 .55rem; font-size: .76rem; line-height: 1.6; }
+/* THE CEILING SENTENCE SITS ABOVE THE ARITHMETIC, not under it, and that is a
+   rule of this component rather than a preference: the figure is a ceiling
+   sized to finish in one press, NOT an estimate of what it will cost, and a
+   ledger that shows the number first and the caveat last reads as a price. It
+   is above because the MARKUP puts it above (run-detail.js's DETAIL), not
+   because of an `order` - the two would disagree for a keyboard.
+
+   --warn, not --accent: the accent means "this is live or this is where you
+   are" and wears nothing else (:root), and this is a caution about somebody's
+   allowance. Tabular, because it is meant to be read against the ceiling the
+   ledger names below it. */
+.run-again-cost {
+  margin: 0 0 .7rem;
+  font-family: var(--mono);
+  font-size: .76rem;
+  line-height: 1.6;
+  color: var(--warn);
+  letter-spacing: .02em;
   font-variant-numeric: tabular-nums;
 }
+/* THE LEDGER. One row per figure, label left, value hard right, a dotted
+   leader between - the same device the file's own specs use, so the two read
+   as one family. `1fr auto` is what lets the label stretch and the leader fill
+   whatever is left. Every figure in it is the SERVER's arithmetic (GET
+   /runs/{ih}/topup), never this page's: TOR-50's trap is that -n is per video
+   file, so the ceiling a person meets is the per-file figure times the files
+   selected, and the "Ceiling asked" row is where that multiplication is
+   stated. A row with no reading is not drawn at all rather than drawn as a
+   zero - a run nothing stopped has no "Stopped by" answer, and 0 is a
+   different fact from no value. */
+.run-ledger {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .4rem .9rem;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: .74rem;
+}
+.run-ledger dt {
+  display: flex;
+  align-items: baseline;
+  gap: .55rem;
+  color: var(--ink-2);
+  font-size: .68rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.run-ledger dt::after {
+  content: "";
+  flex: 1 1 auto;
+  border-bottom: 1px dotted var(--rule);
+  transform: translateY(-.2rem);
+}
+.run-ledger dd { margin: 0; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
 /* The sentence about what a top-up actually re-fetches. Quiet, because it is
    a standing fact about how torpeek works rather than news about this run -
    but present, because a person expecting a download to resume where it
    stopped would be surprised twice (REQUIREMENTS.md 2.9: pieces are
    discarded after every run, so only the frames survive). */
-.run-again-note { margin: .45rem 0 0; font-size: .78rem; color: var(--ink-2); }
-/* An empty line still costs its margins, and this section shows two of the
-   three lines at a time - a refusal has no cost or note, a retry has no cost.
-   Collapsing the empty ones is what keeps the block the same shape either
-   way. */
+.run-again-note {
+  margin: .7rem 0 0;
+  padding-top: .6rem;
+  border-top: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: .68rem;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+.run-again-foot { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: .8rem 0 0; }
+/* TOP UP IS THE BLOCK'S ONE FILLED CONTROL, and it is filled with AMBER rather
+   than the accent: the accent belongs to the open row and the detail's rail,
+   and spending traffic is a decision that wants attention. Retry is drawn with
+   the outline controls above - it raises nothing and must not read as the same
+   weight.
+
+   THE FOCUS RING SITS INSIDE THE CLIP. A ring outside the border box of a
+   clipped element is not drawn AT ALL - measured on .file-regen-go and its two
+   neighbours, not assumed - so the offset is negative and stated rather than
+   defaulted. --plate-ink on --warn is the same pairing the label itself
+   uses. */
+.run-again-go {
+  height: 44px;
+  padding: 0 1.4rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--warn);
+  color: var(--plate-ink);
+  font-family: var(--mono);
+  font-size: .72rem;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+.run-again-go:hover { background: var(--highlight); }
+.run-again-go:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: -4px; }
+/* An empty line still costs its margins, and this section shows some of these
+   at a time - a top-up has a ledger and no prose line, a refusal has a line
+   and neither ledger nor cost, a retry has a line alone. Collapsing the empty
+   ones is what keeps the block the same shape whichever it is. */
 .run-again-line:empty,
 .run-again-cost:empty,
+.run-ledger:empty,
 .run-again-note:empty { display: none; }
