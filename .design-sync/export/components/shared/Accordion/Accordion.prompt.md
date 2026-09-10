@@ -62,30 +62,34 @@ dressed.**
 | | 1 - run | 2 - file | 3 - meta |
 |---|---|---|---|
 | the BOX (carries the level) | `.run-row-group` | `li.picker-item` | `section.meta` |
-| the HEADER, and what carries `data-expanded` | `.run-row` | `label.picker-file` | `h3.meta-title`, **undressed** |
+| the HEADER, and what carries `data-expanded` | `.run-row` | `label.picker-file`, **undressed** | `h3.meta-title`, **undressed** |
 | open ground | `--accent-dim` | none | none |
-| open rail | `inset 3px 0 0 var(--accent)` | `inset 2px 0 0 var(--accent)` | none |
+| open rail | `inset 3px 0 0 var(--accent)` | none | none |
 | toggle type | 13.1px, opacity 1 | 14px, opacity 1 | 12.8px, opacity **.75** |
 | toggle chrome | none | none | `.35rem` radius, `--hover` on hover |
 | region box | none of its own | `1px solid var(--rule)` on the left, 16.8px + 9.6px indent | 4.8px/5.6px padding |
 
-Every figure there was measured in Chrome on the running page, with all three
-open at once. **Nothing about the look was designed for this component**; it is
-what the existing rules already produced, which is why the table reads as a
-scale rather than as three arbitrary treatments: the rail thins 3px -> 2px ->
-none and the one filled ground appears once, at the top.
+Every figure there was measured in Chrome on the running page. **Nothing about
+the look was designed for this component**; levels 1 and 3 are what the
+existing rules already produced, which is why the scale reads 3px -> none ->
+none rather than as three arbitrary treatments, and the one filled ground
+appears once, at the top.
 
-The reason level 3 dresses nothing is worth keeping when composing: its rail
-would sit inside the file's rail, which is inside the torrent's ground, and
-three nested filled grounds read as chrome nobody asked for. **The LEVEL
-decides it, not the caller**: level 3's row in the component's own table
-carries no rail, so `apply()` writes no `data-expanded` there however it is
-called. There is nothing to pass and nothing to forget.
+Level 2's rail (once `inset 2px 0 0 var(--accent)`) came out in TOR-226. It
+used to be a second source for the same fact the chevron already states -
+"this is open" - now identical at every depth and pointing down when open;
+the rail's OTHER job, "this is where you are", was always level 1's alone,
+where the accent fills the ground. The reasoning that already covered level 3
+now covers level 2 too: its rail would have sat inside the ground the torrent
+draws, and a rail nested inside a filled ground reads as chrome nobody asked
+for. **The LEVEL decides it, not the caller**: levels 2 and 3's rows in the
+component's own table carry no rail, so `apply()` writes no `data-expanded`
+at either. There is nothing to pass and nothing to forget.
 
-And the two rails are not prose. A Go test parses the rules that dress an open
+And the rail is not prose. A Go test parses the rules that dress an open
 disclosure out of the served stylesheets and requires the component's table to
-match them - widths, the one ground, and that they thin with the depth - so
-this table cannot drift away from what the CSS draws.
+match them - the one width, the one ground - so this table cannot drift away
+from what the CSS draws.
 
 ## The triangle does NOT vary with the level
 
@@ -190,7 +194,7 @@ So: hide a region with `hidden`, never with a class, and do not give a region a
 |---|---|
 | `.disclosure-mark` - the triangle, all three levels | **base.css** |
 | `.run-row-main`, `.run-row[data-expanded="true"]`, `.run-row` and its ten tracks (`--run-tracks`, from **tokens.css**) | **table.css** |
-| `.picker-open`, `.picker-file[data-expanded="true"]`, `.file-detail`, `.meta-toggle`, `.meta-body` | **filelist.css** |
+| `.picker-open`, `.picker-file`, `.file-detail`, `.meta-toggle`, `.meta-body` | **filelist.css** |
 
 The export's split is by **area**, and this one component reaches into three
 areas including the page shell. A rendered design receives all of

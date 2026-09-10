@@ -404,32 +404,25 @@ file-detail[hidden] { display: none; }
 }
 .file-detail[hidden] { display: none; }
 
-/* AN OPEN ROW, dressed the way an open torrent's row is one level up
-   (.run-row[data-expanded="true"]): the same accent rail, so the row and the
-   detail hanging off it read as one block rather than as a row and a loose
-   panel under it. Quieter than the torrent's - no ground of its own - because
-   this rail is already inside the accented one that frame draws, and two
-   filled grounds nested would read as a third level of chrome nobody asked
-   for.
+/* THE RAIL AT THIS LEVEL IS GONE (TOR-226). This used to draw an inset 2px
+   accent rail on .picker-file, matching table.css's 3px one level up - two
+   sources for one "scale" that the component's own table then had to
+   describe as if it were designed rather than just measured (ON .picker-file
+   ITSELF only since TOR-222; before that the rule named the parent <li> to
+   reach it, `.picker-item[data-expanded="true"] > .picker-file`, the exact
+   coupling TOR-221 took out of the row's columns one level down).
 
-   ON .picker-file ITSELF SINCE TOR-222, and that is the one CSS change that
-   ticket needed. It used to read `.picker-item[data-expanded="true"] >
-   .picker-file`: the attribute sat on the <li> and this rule named the parent
-   in order to reach the child that actually wears the rail. That is the same
-   coupling TOR-221 took out of the row's columns, one level down - a rule that
-   cannot be read without knowing what contains what - and it is now the two
-   dressing levels written the same way, `[data-expanded="true"]` on the
-   element being dressed. accordion.js writes the attribute on its SUMMARY at
-   every level that has a rail, which is .run-row at level 1 and this label at
-   level 2.
+   The rail said "this is open"; the chevron says that now too, identically
+   at every depth and pointing down when open (base.css's .disclosure-mark),
+   so keeping a second rail here was two sources for one fact. The rail's
+   OTHER job - "this is where you are" - stays level 1's alone, where the
+   accent also fills the ground.
 
-   NOTHING ELSE SETS box-shadow ON .picker-file, checked rather than assumed
-   (the other four rules that reach it set cursor, colour and background), so
-   dropping the specificity from 0,3,0 to 0,2,0 changes no computed value -
-   measured at inset 2px 0px 0px rgb(34, 224, 232) before and after. */
-.picker-file[data-expanded="true"] {
-  box-shadow: inset 2px 0 0 var(--accent);
-}
+   NOTHING ELSE EVER SET box-shadow ON .picker-file (checked, not assumed,
+   when TOR-222 moved this rule onto it), so removing it changes exactly the
+   one computed value it drew. accordion.js's LEVELS table and
+   accordion_test.go's TestTheLevelsLooksAreTheStylesheetsOwn are what would
+   catch this rail coming back. */
 
 /* The metadata accordion, one level inside a file's own (TOR-71): resolution,
    codec, tracks - collapsed by default with no auto-expand exception, since
