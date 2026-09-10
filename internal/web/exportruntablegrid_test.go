@@ -23,16 +23,36 @@ import (
 // reaches for a <table> because that is what the old ones showed - is caught
 // by the walk rather than by somebody remembering these two files specifically.
 //
-// SCOPED TO .html. The two React bridges (RunTable.jsx, RunDetail.jsx) carry
-// the identical stale <table id="run-table" className="run-table"> today too
-// - found while writing this guard, not fixed by it: TOR-234 owns the two
-// .html cards the sync actually renders as pictures, and the bridges are a
-// pre-existing defect of their own, left for a follow-up ticket rather than
-// smuggled into this one. Widening this walk to .jsx before that ticket lands
-// would fail on a defect this test was not written to catch yet.
+// IT COVERS THE BRIDGES TOO, and that was a deliberate widening. The walk was
+// first written for .html alone, on the reasoning that TOR-234 owns the cards
+// the sync renders as pictures and the .jsx bridges were a separate defect for
+// a later ticket. That reasoning did not survive the next question: this sync
+// UPLOADS the bridges, and a design that mounts <RunTable> through the React
+// wrapper gets a <table> the grid stylesheet does not style - the same broken
+// render, reached by the other door. Leaving a known-broken file in an upload
+// because a ticket boundary said so would publish the defect knowingly. So the
+// bridges were fixed in the same pass and the walk covers .jsx as well; the
+// attribute differs (className, not class) and both spellings are checked.
+//
+// This is the fourth time an export .jsx has been the file nobody listed -
+// TOR-227's rename missed one, TOR-229's ticket omitted RunDetail.html,
+// TOR-230's walk found seven unmarked disclosures. TOR-236 exists to write
+// that rule down.
 // htmlComment matches an HTML comment, (?s) so it also spans the many
 // multi-line ones these cards carry.
 var htmlComment = regexp.MustCompile(`(?s)<!--.*?-->`)
+
+// jsComment matches a /* ... */ block, which is how a .jsx carries the same
+// prose - both the file's leading banner and JSX's own {/* ... */} form, whose
+// braces leave the inner block intact for this to find.
+//
+// Without it the walk is asymmetric in a way that would eventually get it
+// deleted: a .html card may explain that it used to be a <table> and a .jsx
+// bridge may not, so the first person to document the migration in a bridge
+// gets a red build for writing a true sentence. Measured rather than assumed -
+// adding "this used to be a <table> with a <tbody>" to RunTable.jsx's banner
+// failed this test on both words before this was added.
+var jsComment = regexp.MustCompile(`(?s)/\*.*?\*/`)
 
 func TestTheExportRunTableIsAGridNotATable(t *testing.T) {
 	const root = "../../.design-sync/export"
@@ -45,7 +65,7 @@ func TestTheExportRunTableIsAGridNotATable(t *testing.T) {
 		if d.IsDir() {
 			return nil
 		}
-		if filepath.Ext(path) != ".html" {
+		if ext := filepath.Ext(path); ext != ".html" && ext != ".jsx" {
 			return nil
 		}
 		b, err := os.ReadFile(path)
@@ -58,6 +78,10 @@ func TestTheExportRunTableIsAGridNotATable(t *testing.T) {
 		// kind of history TOR-215/TOR-221's own banners in table.css keep.
 		// Checking the raw bytes would flag that prose as if it were markup.
 		page := htmlComment.ReplaceAllString(string(b), "")
+		if filepath.Ext(path) == ".jsx" {
+			page = jsComment.ReplaceAllString(page, "")
+			page = regexp.MustCompile(`(?m)//[^\n]*`).ReplaceAllString(page, "")
+		}
 
 		// The exact defect TOR-218 recorded, all four gone from the served
 		// page since TOR-215: a <table> wrapper, its <tbody>, a hand-written
@@ -67,7 +91,7 @@ func TestTheExportRunTableIsAGridNotATable(t *testing.T) {
 		// which would also match .run-table-wrap - a wrapper name table.css
 		// keeps on purpose (see that file's own header comment) - and the
 		// <run-table> custom element tag, which is unrelated markup.
-		for _, bad := range []string{"<table", "<tbody", "colspan=", `class="run-table"`} {
+		for _, bad := range []string{"<table", "<tbody", "colspan=", `class="run-table"`, `className="run-table"`} {
 			if strings.Contains(page, bad) {
 				t.Errorf("%s still contains %q - the served page has been a CSS grid "+
 					"(.run-grid, .run-row-group, .run-row) since TOR-215, and this export "+
