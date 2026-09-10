@@ -998,19 +998,32 @@ class RunTable extends HTMLElement {
   // track a border being dragged frame by frame, only (rarely) the moment a
   // scrollbar appears or disappears, which the drag's end already covers.
   //
-  // KNOWN GAP, and it is the cost of hooking three named causes rather than
+  // KNOWN GAP, MEASURED AND KEPT (TOR-217) rather than left as an open
+  // question. It is the cost of hooking three named causes rather than
   // watching the pane itself. The table's wrap does not scroll vertically - the
   // PAGE does (see .run-table-wrap's own comment) - so the page's scrollbar
   // appearing or vanishing changes this pane's clientWidth. During a live run
   // the frame grid grows as frames land, which can bring that scrollbar in
   // without a resize, an expand or a column drag, and the open detail then sits
-  // ~15px wider than the pane until one of the three fires. A ResizeObserver on
-  // the pane would catch every cause instead of these three; it was not used
-  // because the three above are verified live and cannot oscillate, and a
-  // scrollbar-driven feedback path deserves its own browser check rather than
-  // being introduced in review. The 15px is a sliver at the right edge, and the
-  // one thing that must never be off-screen - the top-up figure - is far from
-  // that edge, which is why this is recorded rather than fixed.
+  // stale against the pane until one of the three fires - measured on a fixture
+  // rig at 17px, a real scrollbar's width, matching the sliver this comment
+  // used to guess at rather than confirm.
+  //
+  // A ResizeObserver on the pane was built and measured against that same rig,
+  // not just reasoned about. It does not oscillate: the wrap's own width comes
+  // from its container, never from its scrollable content, so a write here
+  // cannot feed back into what the observer would read. What it costs instead
+  // is watching the wrap's HEIGHT along with its width, and the wrap's height
+  // changes on every frame a live run writes into an open detail - twelve
+  // synthetic frame-height appends with zero width change fired a trial
+  // observer twelve times. The three causes below are rare, deliberate acts; a
+  // ResizeObserver here would run once per frame landing, the single
+  // highest-frequency event this page has, writing a property every open
+  // detail reads on each one. Trading that for a ~17px sliver in the one
+  // unlabelled, right-aligned column nothing else can be affected in was
+  // measured and declined, not merely preferred against - see
+  // .run-table-wrap's own comment for the numbers both ways. The three causes
+  // stay.
   syncRunDetailWidth() {
     // Kept even though connectedCallback throws on a missing wrap: this is the
     // one method reachable from a listener (window's resize), so it is the one

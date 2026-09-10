@@ -112,11 +112,35 @@ run-table { display: block; }
    it closed - identical. With the token left stale at 1168px while the pane
    was 700px, the grid measured 1168px and the actions track 245.61px instead
    of the 60.8px its 3.8rem floor gives. So a stale token widens ONE empty
-   column until syncRunDetailWidth's next run (run-table.js names the three
-   causes and the gap between them); it can never widen a sortable one.
-   Backlogged as TOR-217 rather than fixed here, because the fix is the
-   ResizeObserver that syncRunDetailWidth's own comment declines to add in
-   review.
+   column until syncRunDetailWidth's next run; it can never widen a sortable
+   one. Reconfirmed on a fixture rig (TOR-217): the same 1168px-stale-at-716px
+   pane still measures 1168px/245.66px against the same 983.14px/60.80px
+   closed baseline - unchanged, because nothing below was changed.
+
+   TOR-217 SETTLED WHETHER THAT NEXT RUN COMES SOON ENOUGH, rather than
+   backlogging it further. run-table.js's own comment already named the one
+   case the three causes miss - a page scrollbar appearing or vanishing during
+   a live run, with nothing to hook - and this measured it instead of arguing
+   about it. At a pane just above the nine fixed columns' own floor (1012px,
+   one open detail synced there), shrinking the wrap 17px - a real scrollbar's
+   width, through none of the three named causes - left the actions track
+   89.66px stale against an honest 72.66px once resynced: the missed case is
+   real, and it is exactly the sliver the comment already guessed, not larger.
+   A ResizeObserver on the wrap was built and measured against this same rig
+   rather than assumed either safe or too risky: it cannot oscillate (the
+   wrap's own width comes from its container, never from its scrollable
+   content, so writing --run-detail-w cannot feed back into what the observer
+   reads) - but it is not free. Watching the wrap's box means watching its
+   HEIGHT too, and the wrap's height changes on every frame a live run writes
+   into an open detail: twelve synthetic frame-height appends with zero width
+   change fired it twelve times. The three named causes are rare, deliberate
+   acts - a resize, a row toggle, a drag's end; a ResizeObserver here would
+   fire once per frame landing, the single highest-frequency event this page
+   has, writing a property every open detail reads on each one. Closing a
+   ~17px sliver in the one unlabelled, right-aligned column nothing else can
+   be affected in, at that cost, was measured and declined rather than simply
+   preferred against. The three causes stay, and the gap stays open at the
+   size just measured.
 
    What is still true, and still the reason for all of it: the detail's box
    can be narrower than its content wants, and
