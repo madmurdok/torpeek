@@ -195,7 +195,31 @@
   --edge: #42778D;
 
   /* One accent, and it means "this is live or this is where you are" -
-     nothing decorative wears it. */
+     nothing decorative wears it.
+
+     AND IT HAS A BUDGET (TOR-238): FOUR OBJECTS IN ONE VIEW. The rule above
+     was written first and kept, but for eleven releases nothing counted, and
+     the count is what the rule is worth. Measured on the running page, the
+     page carried nine kinds and 25 painted elements, of which the two marks
+     that say where you are held 8.6% of the accent actually painted while a
+     heading with no state at all held 62%. docs/front-end.md had meanwhile
+     rejected a proposed file plate for putting "four accent objects in one
+     view" - so the standard existed, applied to a patch that never shipped,
+     and not to what had. The four that spend the budget today:
+
+       .run-row[data-expanded="true"]   where you are
+       .run-detail-cell's rail           where you are, continued
+       .status[data-state="live"]        the event stream is live
+       .run-badge running / replaying    this run is live
+
+     Nothing else on a resting page may wear it. HOVER AND FOCUS ARE EXEMPT
+     and always were (intake.css: "Focus is where the accent belongs") - the
+     pointer and the ring ARE where you are, and there is never more than one
+     of either. Adding a fifth means demoting one of the four, and the demoted
+     ones each carry their own note saying what they wear instead: the plate
+     (table.css), the progress bar (table.css), the reach strip
+     (framepanel.css), the tick and both file-detail buttons (filelist.css),
+     Take frames (intake.css). */
   --accent:     #22E0E8;
   --accent-dim: #093A40;
 
