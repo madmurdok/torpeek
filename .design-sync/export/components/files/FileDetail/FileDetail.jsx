@@ -34,8 +34,9 @@
  * IN REAL USE A PARENT MOUNTS THIS. <file-list>'s renderFileList creates one
  * per VIDEO row and appends it as a SIBLING of the row inside the row's <li> -
  * never as its descendant, for the same reason a run's detail is a separate
- * <tr>: a click on a thumbnail or on Regenerate must not close the thing it is
- * being used on.
+ * `.run-detail-row`, sibling of `.run-row` inside `.run-row-group`, rather
+ * than something inside the row: a click on a thumbnail or on Regenerate must
+ * not close the thing it is being used on.
  *
  * AND IT IS HANDED FOUR ELEMENTS OF THAT ROW - the <li>, the disclosure, the
  * name and the summary span - because since TOR-182 THE ROW IS THIS FILE'S

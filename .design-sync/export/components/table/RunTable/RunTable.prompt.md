@@ -14,10 +14,11 @@ that sort, resize, and open.
 **A FIXED SAMPLE OF ROWS, in the card - not an empty shell.**
 
 The table *is* the rows, and the rows do not exist in `index.html`: `newRow()`
-builds both `<tr>`s per torrent and `syncRow()` fills ten cells from state.js
-derivations. An empty shell would be a header row and the sentence "Nothing yet
-- paste a magnet link to start", which is a real state of the page and teaches
-nothing about the component.
+builds one `.run-row-group` per torrent - its `.run-row` and its
+`.run-detail-row`, no `<tr>` since TOR-215 - and `syncRow()` fills ten cells
+from state.js derivations. An empty shell would be a header row and the
+sentence "Nothing yet - paste a magnet link to start", which is a real state
+of the page and teaches nothing about the component.
 
 Example *data* was the other candidate and is not available: an entry is
 assembled out of `newRunState`, this element's own row parts and app.js's
@@ -75,40 +76,50 @@ width has to survive a longer one.
 
 - **table.css** - the table, the sticky header, the nine columns, the badges,
   the drag handles and the segmented bar.
-- **detail.css** - `.run-table .run-detail-cell`, the ground and accent rail
-  of the cell the detail mounts in. The selector *requires* `.run-table`, so
-  this rule is about a cell this element builds even though it lives in the
-  detail's file. **This is one of the three places the area split does not
-  match the element split**; see the export's `styles.css` for the other two.
+- **detail.css** - `.run-detail-cell`, the ground and accent rail of the cell
+  the detail mounts in. The rule is about a cell this element builds even
+  though it lives in the detail's file - it read `.run-table .run-detail-cell`
+  until TOR-215 turned the table into a grid and dropped the `.run-table td`
+  rule it was outranking, so the selector is bare now and needs no ancestor.
+  **This is one of the three places the area split does not match the element
+  split**; see the export's `styles.css` for the other two.
 - **intake.css** - the bare `select, button`, `button:hover:not(:disabled)`
   and `button:disabled` rules, which the two queue arrows and the cancel cross
   inherit. Named for the intake section; reached by every control here.
 - **tokens.css** - and specifically `--col-w-name`, `--col-w-when`,
   `--col-w-status`, `--col-w-peers`, `--col-w-seeds`, `--col-w-download_bps`,
   `--col-w-upload_bps`, `--col-w-availability`, `--col-w-priority`: the nine
-  default column widths, which `table-layout: fixed` reads off each `<th>`'s
-  own inline `width: var(--col-w-KEY)`.
+  default column widths, which `--run-tracks` (tokens.css) reads into the
+  grid's one track list per row. Under the old `<table>` these were read off
+  each `<th>`'s own inline `width: var(--col-w-KEY)` by `table-layout: fixed`;
+  a grid track sizes the column instead since TOR-215, and no header carries a
+  width any more (wireColumnResizers()'s own comment names the line that
+  deleted it).
 
 A rendered design receives only `styles.css`'s transitive `@import` closure,
 and all four are in it.
 
 ## Rules the table obeys, and a design cannot opt out of
 
-1. **Ten `<th>`, and only four of them are in the markup.** Nine sortable and
-   resizable columns plus the unlabelled actions one; the six live columns are
-   built by the element from `LIVE_COLUMNS`, before the actions header. A
-   design that writes them into a live `<run-table>` gets sixteen. **Ten is
-   also the detail row's `colSpan`** - the element reads it off
-   `querySelectorAll("thead th").length` rather than writing a literal,
-   because a short colspan leaves an empty cell at the end of the detail row
-   and narrows the detail by a column. Measured in a browser, not inferred:
-   the card's first draft said nine.
+1. **Ten header cells, and only four of them are in the markup.** Nine
+   sortable and resizable columns plus the unlabelled actions one; the six
+   live columns are built by the element from `LIVE_COLUMNS`, before the
+   actions header. A design that writes them into a live `<run-table>` gets
+   sixteen. **There is no colspan to keep in step with that count any more** -
+   since TOR-215 the detail spans by being a block, and since TOR-221 not even
+   a `grid-column`: the row's own grid ends at the row, so the detail is as
+   wide as the wrapper it sits in and there is nothing to count. (Until
+   TOR-215 this WAS a literal to get right: the element used to read the
+   header count off `querySelectorAll("#run-table thead th").length` for the
+   detail row's `colSpan`, and the card's first draft getting it wrong - nine
+   instead of ten - is what proved a literal could drift. There is no longer a
+   count for a draft to get wrong.)
 2. **Several rows may be open at once.** Closing one to open another would
    destroy work in progress on a live run; a file's own accordion one level in
    makes the opposite choice, deliberately.
-3. **A detail is a second `<tr>`, never something inside the first.** A click
-   on a checkbox or a thumbnail inside a detail must not bubble to the row's
-   own handler and collapse the thing being used.
+3. **A detail is a second element in `.run-row-group`, never something inside
+   the row.** A click on a checkbox or a thumbnail inside a detail must not
+   bubble to the row's own handler and collapse the thing being used.
 4. **The progress bar is not on a finished, failed or disk row.** A full bar on
    a done run tells nobody anything, and an empty one on a failed run reads
    like a second failure.
@@ -118,8 +129,10 @@ and all four are in it.
 ## What a design must not do with it
 
 - **Do not put two live `<run-table>`s on one page.** The markup carries ids.
-- **Do not restyle the `<th>` widths away.** They are the column widths, and
-  `table-layout: fixed` has no other source for them.
+- **Do not restyle a column's width on its cells.** `--col-w-KEY` (tokens.css)
+  sizes the grid track, and that is the column's only source of width now;
+  there is no per-header inline width to override since TOR-215 moved sizing
+  off the (now gone) `<th>` and onto the track.
 - **Do not use a semantic colour for "which row is open".** The accent means
   *this is live, or this is where you are*; an open row wears it, and nothing
   has gone wrong.

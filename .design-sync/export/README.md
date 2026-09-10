@@ -161,13 +161,13 @@ closure would silently break one of them:
 - **framepanel.css is not only the panel's.** `.grid`, `.thumb*`, `.reach*`
   and the `.avail-swarm` chip live there and are built by `<file-detail>`.
 - **detail.css holds `.run-detail-cell`** - a rule about a cell `<run-table>`
-  builds. It read `.run-table .run-detail-cell` when this was written, and
-  `<run-detail>`'s card carries a wrapping table for that reason; TOR-215
-  dropped the ancestor when the table became a grid (the `.run-table td` rule
-  it was outranking went with it), so the selector is bare now and the cell no
-  longer needs a table around it. Corrected here rather than left standing
-  because it is a claim a design consumer would act on; the two cards that
-  still show the old table markup are **TOR-218**'s, not this file's.
+  builds. It read `.run-table .run-detail-cell` when this was first written;
+  TOR-215 dropped the ancestor when the table became a grid (the `.run-table
+  td` rule it was outranking went with it), so the selector is bare now and
+  the cell needs no table, or any other ancestor, around it. `<run-detail>`'s
+  own card carries `.run-row-group` > `.run-detail-row` around it only because
+  that is the real box a mounted detail sits in, not because the rule depends
+  on it (RunDetail.html's own comment says so beside the markup).
 
 So "one stylesheet per component" is not available today. The export ships the
 whole closure and each `.prompt.md` names what its component needs.

@@ -4,9 +4,10 @@
  * The header (badge, name, Save .torrent, Cancel), the error line, the
  * torrent's confirmed name, sending the .torrent to a watch directory on the
  * host, and the top-up/retry offer with the price the server computed. One
- * instance per torrent, mounted in the colspanned cell <run-table> hands out.
- * The behaviour is a custom element, <run-detail>, registered by the bundle;
- * this is the React door onto it.
+ * instance per torrent, mounted in the `.run-detail-cell` <run-table> hands
+ * out - a plain block, not a colspanned cell, since TOR-215. The behaviour is
+ * a custom element, <run-detail>, registered by the bundle; this is the React
+ * door onto it.
  *
  * WHAT A DESIGN IS GIVEN: a fixed sample, in RunDetail.html. Not an empty
  * shell, because an empty shell shows nothing at all - the element writes its
