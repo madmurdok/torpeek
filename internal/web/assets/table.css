@@ -40,15 +40,25 @@ run-table { display: block; }
 /* TOR-137: the torrent table's new home, between the pinned intake above and
    the detail pane below. */
 .runs { margin: 0 0 1.5rem; }
+/* THE PLATE (TOR-231, direction A1): the kit's header strip, filled with the
+   accent, ink in the void so the label clears AA on it (--plate-ink is the
+   ink every filled accent strip on the page already uses). Margin drops to 0
+   - it used to leave a gap before the header band, and a filled plate reads
+   as one continuous header WITH that band rather than as a floating label
+   above it, so the gap goes. It is a heading, so it takes the accent without
+   competing with an open or a live row: it names the panel rather than
+   marking a state inside it. */
 .runs-title {
-  font-size: .72rem;
+  margin: 0;
+  padding: .5rem .85rem;
+  background: var(--accent);
+  color: var(--plate-ink);
   font-family: var(--mono);
   /* 400, not 600: the mono family has one weight (tokens.css). */
   font-weight: 400;
-  color: var(--ink-2);
+  font-size: .68rem;
   text-transform: uppercase;
-  letter-spacing: var(--track);
-  margin: 0 0 .5rem;
+  letter-spacing: .3em;
 }
 
 /* The torrent list: a sortable table (TOR-62) rather than a stack of cards,
@@ -181,6 +191,15 @@ run-table { display: block; }
   position: sticky;
   top: 0;
   z-index: 2;
+  /* TOR-231: the label band under the plate, darker than the rows so the two
+     read as header and body without a border between them - --plate-ground is
+     the type A plate's own near-black (tokens.css), not --bg/--s1, because it
+     sits under this band the same way it sits under a type A plate elsewhere.
+     The bottom edge is the lit rule rather than the near-invisible --rule, so
+     the header/body seam reads as neon like every other row separator now
+     does. */
+  background: var(--plate-ground);
+  border-bottom: 1px solid var(--rule-lit);
 }
 
 /* #run-list, the element rows are appended to (run-table.js's this.list), has
@@ -308,15 +327,20 @@ run-table { display: block; }
      .run-row). See TOR-168's own ticket for the before/after numbers, and
      TOR-164 (not TOR-166, which TOR-168's own text names by mistake -
      TOR-166 is the unrelated top-up pricing ticket) for whatever of the
-     overflow this leaves at a narrower window. */
+     overflow this leaves at a narrower window.
+
+     NO BACKGROUND OF ITS OWN, SINCE TOR-231. It used to paint --s1 per cell;
+     direction A1 puts the ground on the band instead (.run-grid-head-row's
+     own --plate-ground), one fill under all ten headers rather than ten
+     identical ones, and an opaque per-cell fill here would sit on top of it
+     and hide it. */
   position: relative;
-  background: var(--s1);
   font-family: var(--mono);
-  font-size: .66rem;
+  font-size: .62rem;
   /* 400, not 600: the mono family has one weight (tokens.css). */
   font-weight: 400;
   text-transform: uppercase;
-  letter-spacing: var(--track);
+  letter-spacing: .24em;
   color: var(--ink-2);
   white-space: nowrap;
   /* TOR-157: a dragged column can go as narrow as COLUMN_MIN_WIDTH
@@ -381,7 +405,16 @@ run-table { display: block; }
 }
 .col-resizer:hover, .col-resizer.dragging { background: var(--accent-dim); }
 
-.run-row { border-bottom: 1px solid var(--rule); }
+/* THE LIT SEPARATOR (TOR-231). Direction A1 carried both a 28px data-grid
+   ground and a row rule, which drew the same separation twice; only the rule
+   survives, because it marks a ROW rather than a coordinate - and it is now
+   the accent's own hue at low alpha (--rule-lit, tokens.css) rather than
+   --rule, which stays exactly what it always was: the quiet separator under
+   panels and inside the detail, unlit, on purpose (see that token's comment).
+   A glow was considered and rejected - the kit allows one glow layer per
+   element, and a glow on every row rule is one per row, which on a long list
+   smears into fog; a lit hairline reads as neon without it. */
+.run-row { border-bottom: 1px solid var(--rule-lit); }
 .run-row:hover { background: var(--hover); }
 /* An open row wears the accent, which is the design system's own rule for it
    (see :root): "this is live or this is where you are". With the accordion
@@ -412,6 +445,57 @@ run-table { display: block; }
   box-shadow: inset 3px 0 0 var(--accent);
   border-bottom-color: transparent;
 }
+
+/* THE LIVE RUN, heated in acid (TOR-231) - the state this table did not mark
+   at all before (only hover and open were). Selected with :has() rather than
+   a new attribute: the badge is already inside the row and already says
+   which state it is, so no markup and no JS change (see
+   docs/templates/runtable-a1/readme.md, "`:has()` instead of a new
+   attribute" - torpeek's targets (Chrome, Firefox, Edge, Safari) have all
+   shipped :has() since Firefox 121, December 2023, so the data-state-on-
+   .run-row fallback the readme offers is not carried).
+
+   THE HEAT ITSELF IS NOT THE OPEN ROW'S. The mock tinted the running row with
+   --accent-dim plus the accent rail - exactly what .run-row[data-expanded]
+   above already wears, because the accent means "this is live or this is
+   where you are" and an open row is where you are. Two rows tinted alike for
+   two different reasons is worse than no tint, so the live row is heated in
+   --ok (acid, via --ok-wash) instead and the accent stays the open row's
+   alone: the whole :has() clause below sits inside :where(), which is
+   SPECIFICITY ZERO regardless of what it wraps, so this rule alone (0,1,0,
+   .run-row's own class) can never outweigh .run-row[data-expanded="true"]
+   above (0,2,0, a class plus an attribute) - the accent wins whenever both
+   apply, by cascade, with nothing written twice. (The mock's own file
+   reached for a second, redundant `[data-expanded="true"]:has(...)` rule
+   here instead, on the claim the two are equally specific - they are not,
+   :has() takes its argument's specificity, so THAT rule would have been
+   MORE specific than the plain accent one, not equal - but the point is
+   moot: :where() removes the whole question, and folding in a second
+   `[data-expanded="true"]` rule alongside the sole one this stylesheet is
+   meant to carry is exactly what
+   TestTheLevelsLooksAreTheStylesheetsOwn (accordion_test.go) exists to
+   catch, since it counts rules dressing an open disclosure and expects one.)
+
+   .run-row IS THE KEY COMPOUND IN EVERY SELECTOR HERE, never reached through
+   a combinator - the same TOR-221 rule .run-row[data-expanded="true"] above
+   restates, and TestNoRowDependsOnItsContainerToFindItsColumns polices it. */
+.run-row:where(:has(.run-badge[data-state="running"])),
+.run-row:where(:has(.run-badge[data-state="replaying"])) {
+  background: var(--ok-wash);
+  box-shadow: inset 3px 0 0 var(--ok);
+}
+/* A failed run gets the faintest red ground - enough to find in a long list,
+   not enough to read as an alarm. Its error line already carries --bad, so no
+   rail here repeats it. */
+.run-row:where(:has(.run-badge[data-state="failed"])) {
+  background: var(--bad-wash);
+}
+/* Live figures at full ink, dormant ones at --ink-2 (below, .run-cell-metric's
+   own rule) - except an absent one, which keeps its own dimming and its em
+   dash regardless of row state: a running row can still be waiting on its
+   first heartbeat (state.js's waitingForMetadata), so "running" does not by
+   itself mean every cell has a reading. Absent is never zero, in every row. */
+.run-row:has(.run-badge[data-state="running"]) .run-cell-metric:not([data-absent="true"]) { color: var(--ink); }
 
 /* A name is cut off, not shredded. Before TOR-157 this cell needed its own
    `max-width: 0` / `width: 100%` trick to shrink below its content at all -
@@ -460,11 +544,14 @@ run-table { display: block; }
   flex: 1 1 auto;
   min-width: 0;
   font-weight: 500;
+  /* TOR-231: a step larger, to carry the row now that the header band above
+     it is a filled plate rather than a bare label. */
+  font-size: .86rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.run-meta { display: block; font-family: var(--mono); font-size: .64rem; letter-spacing: -.01em; color: var(--ink-2); overflow-wrap: anywhere; white-space: normal; margin-top: .1rem; }
+.run-meta { display: block; font-family: var(--mono); font-size: .62rem; letter-spacing: .06em; color: var(--ink-2); overflow-wrap: anywhere; white-space: normal; margin-top: .1rem; }
 
 /* TOR-141: a run that is going nowhere reads differently from one that is
    merely slow - that distinction is the ticket's own acceptance criterion,
@@ -486,7 +573,7 @@ run-table { display: block; }
    only two places a name is shown. */
 .run-name-provisional { font-style: italic; color: var(--ink-2); }
 
-.run-cell-when { white-space: nowrap; font-family: var(--mono); font-size: .72rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.run-cell-when { white-space: nowrap; font-family: var(--mono); font-size: .68rem; letter-spacing: .08em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .run-cell-status { white-space: nowrap; }
 /* Deliberately NOT nowrap-with-a-max-width, which is what this was first and
    why TOR-121 exists: before TOR-157 an unshrinkable cell here would have
@@ -528,7 +615,13 @@ run-table { display: block; }
   text-align: right;
   font-family: var(--mono);
   font-size: .72rem;
-  color: var(--ink);
+  /* --ink-2, NOT --ink, SINCE TOR-231 - direction A1's own distinction is
+     "live figures at full ink, dormant ones dimmer", and a figure is dormant
+     by default: only a row :has()-selected as running lifts its non-absent
+     cells to full --ink (above, near .run-row's own live-row rules). Before
+     this every figure sat at full --ink regardless of state; see the absent
+     override just below for the ink-2/ink-3 history this base value shares. */
+  color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
 /* ABSENT IS NOT ZERO (app.js's ABSENT constant, and this ticket's own
@@ -540,7 +633,15 @@ run-table { display: block; }
    fixed - so instead the base figure moved up to full --ink and the absent
    state kept --ink-2, the same two tokens, swapped, both already clearing
    AA everywhere. The em dash's own shape still carries the rest of the
-   signal: it cannot be mistaken for a digit regardless of colour. */
+   signal: it cannot be mistaken for a digit regardless of colour.
+
+   SINCE TOR-231 this rule and the base above resolve to the same value for a
+   dormant row - both --ink-2 - and that is fine and left written out rather
+   than deleted: a running row's :not([data-absent="true"]) override (above)
+   still needs an explicit absent exception to not lift an absent cell to
+   full ink, and the patch file this direction came from reached for --ink-3
+   here instead, which TOR-158 already ruled out for text on this page's
+   surfaces. --ink-2 is the correct, deliberate value, not a leftover. */
 .run-cell-metric[data-absent="true"] { color: var(--ink-2); }
 
 /* Two lines, the same shape .run-cell-status gives a badge and its .run-meta
@@ -609,7 +710,12 @@ run-table { display: block; }
   font-size: .55rem;
   font-weight: 400;
   text-transform: none;
-  letter-spacing: 0;
+  /* .12em, not the patch file's 0: direction A1 widens the tracking to match
+     the label above it. The patch's own colour, --ink-3, is NOT taken - TOR-158
+     took --ink-3 off text after measuring 3.14-4.14 contrast against this
+     page's surfaces, and "copies/piece" is text sitting on --plate-ground, a
+     surface --ink-3 was never re-measured against. --ink-2 stays. */
+  letter-spacing: .12em;
   color: var(--ink-2);
   margin-top: .05rem;
 }
@@ -634,10 +740,18 @@ run-table { display: block; }
   font-size: .9rem;
   line-height: 1;
   padding: .3rem .4rem;
-  border-radius: .3rem;
+  /* Hard corners, mono, since TOR-231 - the same quiet hierarchy this rule
+     already gave the two controls (Cancel destroys a run, the arrows only
+     reorder one), squared off and set in the kit's own figure face rather
+     than the page's --sans. */
+  border-radius: 0;
+  font-family: var(--mono);
 }
-.run-cancel:hover,
-.run-priority:hover { opacity: 1; background: var(--hover); }
+/* TOR-231: no longer one shared hover - Cancel's hover reaches for --bad,
+   because it is the one control on this row that destroys a run, and the
+   arrows' hover stays the plain lift every other control on the page uses. */
+.run-cancel:hover { opacity: 1; background: var(--bad-dim); color: var(--bad); }
+.run-priority:hover { opacity: 1; background: var(--s3); }
 /* The queue arrows are a step smaller and a step quieter than Cancel. Cancel
    destroys a run and this only reorders one, and a control that reads as
    equally weighty as the destructive one next to it is a control people
@@ -652,15 +766,21 @@ run-table { display: block; }
 .run-cancel:focus-visible,
 .run-priority:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
+/* TOR-231 changes this chip's SHAPE only - font-size, tracking and padding -
+   and nothing about its colour: every state below keeps exactly the palette
+   it already had (partial still borrows the queue's amber rather than done's
+   green, and so on). A running badge inside this cell already reads "this is
+   live", the accent's documented meaning, and a chip does not compete with a
+   row-wide tint eight columns wide, so there is no clash here to fix. */
 .run-badge {
   display: inline-block;
   font-family: var(--mono);
-  font-size: .64rem;
+  font-size: .6rem;
   /* 400, not 600: the mono family has one weight (tokens.css). */
   font-weight: 400;
   text-transform: uppercase;
-  letter-spacing: var(--track);
-  padding: .12rem .45rem;
+  letter-spacing: .18em;
+  padding: .15rem .45rem;
   border-radius: 0;
   background: var(--s3);
   color: var(--ink-2);
@@ -695,7 +815,9 @@ run-table { display: block; }
    state needing attention - which is why it is not --warn and not --ok. */
 .run-progress {
   display: flex;
-  gap: 1px;
+  /* 2px, not 1px, since TOR-231: the gap opens up so the segments read as
+     discrete steps rather than a near-solid bar. */
+  gap: 2px;
   height: .28rem;
   margin-top: .25rem;
   border-radius: .1rem;
@@ -721,6 +843,10 @@ run-table { display: block; }
 .run-progress-seg {
   flex: 1 1 0;
   min-width: 1px;
+  /* TOR-231: explicit, though it was already the default - every control on
+     this row is squared off now and this says so rather than relying on an
+     unset property to mean it. */
+  border-radius: 0;
   /* to right rather than to top: a segment standing for several frames fills
      along the direction the bar reads in, so a part-done segment looks like
      progress through it and not like a shorter block. */

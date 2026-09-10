@@ -329,6 +329,26 @@
   --data-grid-size: 28px 28px;
   --hatch: repeating-linear-gradient(135deg, #0D1A18 0 10px, #0A1413 10px 20px);
 
+  /* RUNTABLE A1 (TOR-231, docs/templates/runtable-a1/). --rule-lit is the
+     handoff's own new token - the row separator, lit in the accent's hue at
+     low alpha so a long list reads as neon without a glow on every row
+     rule (the kit allows one glow layer per element; a glow on every row
+     rule is one per row, and on a long list they smear into fog). --rule
+     itself is untouched: it still does its quiet job under panels and
+     inside the detail, and lifting it globally would draw bright lines
+     through parts of the page that want none.
+
+     --ok-wash and --bad-wash are NOT in the handoff's own token table - the
+     patch file spent them as bare rgba() literals (rgba(59, 227, 143, .07)
+     for the live row's ground, rgba(255, 122, 69, .05) for the failed row's),
+     which is legal in a standalone patch judged on its own but not here:
+     TestEveryColourComesFromAToken forbids a colour literal anywhere outside
+     this block, and table.css is outside it. Promoted to tokens for the same
+     reason --plate-ink and --data-grid were. */
+  --rule-lit: rgba(34, 224, 232, .22);
+  --ok-wash:  rgba(59, 227, 143, .07);
+  --bad-wash: rgba(255, 122, 69, .05);
+
   /* No webfont, and that is a decision rather than an omission: torpeek is
      one folder that needs no network beyond the torrent, and it also runs
      headless on a seedbox behind somebody's proxy. A typeface fetched from
