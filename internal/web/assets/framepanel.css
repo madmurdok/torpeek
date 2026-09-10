@@ -6,16 +6,41 @@
    captured, as opposed to filelist.css's job of picking which files to
    capture from. */
 
-/* The live frame grid: fills as frame_ready events arrive, click for full size. */
+/* The live frame grid: fills as frame_ready events arrive, click for full size.
+
+   HARD CORNERS SINCE TOR-230 (HUD direction A): the kit's radius is 0 and its
+   chamfer replaces it, but a thumbnail keeps SQUARE corners rather than
+   gaining a cut. Six cut corners in a grid would read as decoration, and the
+   cut is reserved for a panel edge and a control - see .thumb-delete below,
+   which is a control and does get one.
+
+   THE ASPECT STAYS 16/9, and this is the one place the kit is deliberately
+   not followed. HUD's media guidance asks for 16:10; these are video frames
+   at the source's own ratio, and 16:10 would crop them. A design rule that
+   cuts the content is the rule losing, not the content. */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-  gap: .6rem;
+  gap: .7rem;
 }
 .thumb { margin: 0; cursor: pointer; position: relative; }
+/* THE HATCH IS THE GROUND A CELL SHOWS BEFORE ITS PICTURE ARRIVES (TOR-230),
+   so an empty cell reads as a slot rather than as a hole - a flat --s3 fill
+   was indistinguishable from a cell that had failed to draw at all. It sits
+   BEHIND the <img>, which paints over it the moment the frame decodes, so
+   this costs a loaded grid nothing. background-color plus background-image
+   rather than the `background` shorthand, so the two layers are separable:
+   see --hatch's own comment in tokens.css for why it is a token. */
 .thumb img {
   width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block;
-  background: var(--s3); border-radius: .25rem;
+  /* border-box so .thumb-shifted's foot below can be a real border WITHOUT
+     changing the cell's size - see that rule for why it has to be one. With
+     aspect-ratio resolving against the border box, a 3px edge takes 3px off
+     the picture instead of 3px off the grid's regularity. */
+  box-sizing: border-box;
+  border-radius: 0;
+  background-color: var(--s2);
+  background-image: var(--hatch);
   box-shadow: inset 0 0 0 1px var(--rule);
 }
 /* A failed capture point (TOR-118): same box an <img> would take, so the
@@ -70,22 +95,49 @@
    footprint, at the same resolution the ordering density is already shown
    at, not a separate, more precise claim this strip cannot back up once the
    blocks start aggregating past one piece each. */
-.reach { margin: .2rem 0 .8rem; }
+.reach { margin: .8rem 0; }
 .reach-body {
   display: flex;
   align-items: center;
-  gap: .5rem;
+  gap: .6rem;
 }
+/* A SEGMENTED BAR SINCE TOR-230, which is a change of drawing and not of
+   meaning: the blocks were already the reading, and the 1px gap on a --s1
+   ground made twelve of them read as one bar with hairlines through it. 2px
+   of gap and 2px of padding on a ground DARKER than any block turns the same
+   twelve into segments.
+
+   --bg IS THE GROUND, and the accepted patch's --ok-dim is the one value in
+   it that was not folded in. That token is a SEMANTIC green, and it is
+   already spent six millimetres away on this very row: .avail-swarm
+   [data-health="ok"]'s own fill below. A strip whose gaps are the same green
+   as a healthy swarm chip puts "what the swarm holds" and "what this run
+   ordered" into one colour on one row - the exact conflation this file's
+   comment above spends four paragraphs keeping apart, and the one
+   avail_test.go guards. --bg carries no meaning at all, which is what a gap
+   between segments needs to carry.
+
+   The hairline goes with it: at 2px of padding the ground IS the frame, and
+   an inset rule on top of it drew a second edge 2px inside the first. */
 .reach-strip {
   display: flex;
   flex: 1 1 auto;
   min-width: 0;
-  gap: 1px;
+  gap: 2px;
+  padding: 2px;
   height: 1.5rem;
+  /* box-sizing, because the padding above is new and this file has no global
+     reset (base.css sets it per element): without it the strip grows to
+     1.5rem + 4px and stops matching the chip beside it. Not a design change -
+     a consequence of one. */
+  box-sizing: border-box;
+  /* The .2rem radius stays. HUD's radius is 0, but the patch does not ask for
+     this one and at a 3px corner on a 24px bar the difference is not visible;
+     changing it would be a departure with nothing behind it. */
   border-radius: .2rem;
   overflow: hidden;
-  background: var(--s1);
-  box-shadow: inset 0 0 0 1px var(--rule);
+  background: var(--bg);
+  box-shadow: none;
 }
 .reach-strip[data-known="false"] {
   background-image: repeating-linear-gradient(135deg,
@@ -100,6 +152,23 @@
     var(--accent) calc(var(--fill, 0) * 100%),
     var(--s3) 0);
 }
+/* THE CHIP KEEPS ITS SEMANTIC COLOUR AND GAINS A BORDER OF THAT SAME COLOUR
+   (TOR-230), so that against a segmented strip it still reads as ITS OWN BOX
+   rather than as the strip's last segment. That is not decoration: this is a
+   torrent-wide figure on a row whose other occupant is a per-position map of
+   this one file, and the whole of TOR-153's finding is that the two must not
+   look like one reading. An inset --rule hairline said "chip" well enough
+   beside a flat bar; beside blocks on a dark ground it did not.
+
+   THE COLOUR IS NOW CARRIED THREE TIMES on purpose - border, ground, and the
+   dot - and the reading is ALSO printed as text ("2.41x") with the whole
+   sentence in the title. A reader who cannot separate the four hues loses the
+   border and the fill and still has the dot's position, the number, and the
+   sentence; TOR-142's own rule was that colour is never the only carrier.
+
+   THE DOT LOSES ITS RADIUS and keeps everything else. A 50% circle was the
+   one round object left in a panel whose radius is 0, and at 8px square the
+   mark is more legible than the circle was, not less. */
 .avail-swarm {
   flex: 0 0 auto;
   display: flex;
@@ -107,17 +176,33 @@
   gap: .3rem;
   padding: .15rem .5rem;
   border-radius: 1rem;
+  border: 1px solid var(--ink-3);
   background: var(--s1);
-  box-shadow: inset 0 0 0 1px var(--rule);
+  box-shadow: none;
   font-family: var(--mono);
   font-size: .68rem;
-  letter-spacing: .02em;
+  letter-spacing: .12em;
   color: var(--ink-2);
 }
+/* --ink-3 as the neutral edge, and it is legitimate here for the same reason
+   the dot's own fill below is: TOR-158 took this level off TEXT after
+   measuring 3.14-4.14 against the surfaces it was painted on, and a border is
+   a UI part, whose floor is 3.0. Measured against the --s1 this chip sits on:
+   3.87. Nothing in this block puts --ink-3 on a character.
+
+   THE THREE FILLS ARE NEW GROUNDS UNDER EXISTING TEXT, so the chip's own
+   --ink-2 was re-measured against each rather than assumed to travel: 6.00 on
+   --ok-dim, 5.75 on --warn-dim, 6.58 on --bad-dim, against AA's 4.5. It was
+   7.37 on the --s1 it used to sit on, so the reading gets dimmer and stays
+   clear. */
+.avail-swarm[data-health="ok"]   { border-color: var(--ok);   background: var(--ok-dim); }
+.avail-swarm[data-health="warn"] { border-color: var(--warn); background: var(--warn-dim); }
+.avail-swarm[data-health="bad"]  { border-color: var(--bad);  background: var(--bad-dim); }
+.avail-swarm[data-health="unknown"] { border-color: var(--ink-3); }
 .avail-swarm-dot {
   width: .5rem;
   height: .5rem;
-  border-radius: 50%;
+  border-radius: 0;
   background: var(--ink-3);
 }
 .avail-swarm[data-health="ok"]      .avail-swarm-dot { background: var(--ok); }
@@ -125,8 +210,8 @@
 .avail-swarm[data-health="bad"]     .avail-swarm-dot { background: var(--bad); }
 .avail-swarm[data-health="unknown"] .avail-swarm-dot { background: var(--ink-3); }
 .reach-note {
-  font-family: var(--mono); font-size: .68rem; letter-spacing: .02em;
-  color: var(--ink-2); margin-top: .3rem;
+  font-family: var(--mono); font-size: .66rem; letter-spacing: .1em;
+  color: var(--ink-2); margin-top: .45rem;
 }
 
 /* THE GRID'S FOUR STATES (TOR-110). A cell is one capture point, and the
@@ -156,7 +241,7 @@
 .thumb-box {
   width: 100%; aspect-ratio: 16 / 9;
   display: grid; place-content: center;
-  border-radius: .25rem;
+  border-radius: 0;
   box-sizing: border-box;
 }
 .thumb-pending .thumb-box {
@@ -178,28 +263,76 @@
   background: var(--bad-dim);
   border: 1px dashed var(--bad);
 }
+/* Set as a CODE rather than as a sentence (TOR-230): uppercase and tracked,
+   because the text inside a failed cell is a reason token from the engine
+   ("unavailable", "read_stalled"), not prose. The line-height is loose so a
+   two-word reason wrapping inside an 11rem cell stays readable. */
 .thumb-code {
-  font-family: var(--mono); font-size: .68rem; letter-spacing: .02em;
+  font-family: var(--mono); font-size: .62rem; letter-spacing: .16em;
+  text-transform: uppercase; line-height: 1.7;
   color: var(--bad); text-align: center; padding: 0 .4rem;
   overflow-wrap: anywhere;
 }
 
 /* The hairline every frame carries (see .thumb img) plus a foot, so the mark
-   is added to the cell rather than replacing what is already true of it. */
+   is added to the cell rather than replacing what is already true of it.
+
+   THE FOOT IS A BORDER NOW, NOT AN INSET SHADOW (TOR-230), and this is a bug
+   fix rather than a restyle: it had never been drawn. An inner box-shadow is
+   painted above an element's BACKGROUND and below its CONTENT, and an <img>'s
+   content is the picture - so on every cell that actually had a frame in it,
+   the one signal separating `shifted` from `exact` was underneath the
+   photograph. The two states rendered identically, and the only thing telling
+   them apart was the word in the caption.
+
+   Measured rather than reasoned about, with a control that can tell the arms
+   apart: the same two insets on a plain <div> of the same size draw both the
+   hairline and the amber foot, and on an <img> of the same size they draw
+   neither. The computed value was present in both cases, which is why no text
+   check could ever have caught this.
+
+   A border is painted over the content edge, so it draws. box-sizing:
+   border-box on .thumb img above is what keeps the cell the same size - the
+   3px comes off the picture, not off the grid. object-fit: cover crops those
+   3px, which is the correct trade here: a frame is a photograph and losing
+   its bottom 3px costs nothing, where a cell 3px taller than its neighbours
+   would break the one thing this grid is for.
+
+   The hairline stays a box-shadow deliberately. It is not a state and it has
+   a job the foot does not: it frames a cell that has NO picture yet - the
+   hatch behind it - and there it is on the background, where an inner shadow
+   is drawn. Turning it into a border too would put a visible dark frame
+   around every photograph in the sheet, which is a design change nobody
+   asked for; leaving it is the smaller, truer claim. */
 .thumb-shifted img {
-  box-shadow: inset 0 0 0 1px var(--rule), inset 0 -3px 0 var(--warn);
+  box-shadow: inset 0 0 0 1px var(--rule);
+  border-bottom: 3px solid var(--warn);
 }
 
 /* A cell with nothing in it is not a link to anywhere. */
 .thumb-pending, .thumb-failed { cursor: default; }
-.thumb figcaption { font-family: var(--mono); font-size: .7rem; color: var(--ink-2); letter-spacing: .02em; }
-.thumb .shifted { color: var(--warn); }
+/* CAPTIONS STAY TIMECODES, never frame indices - a person looking at a
+   contact sheet is looking for a moment in the film, and "frame 4 of 6" is a
+   fact about this tool's bookkeeping. TOR-230 only changes the setting: the
+   kit's metric size and tracking, with room above so the caption belongs to
+   the picture rather than to the cell below it. */
+.thumb figcaption { font-family: var(--mono); font-size: .66rem; color: var(--ink-2); letter-spacing: .14em; padding-top: .3rem; }
+/* The word beside a shifted cell's timecode, set as a label - the same
+   uppercase-and-tracked treatment the warn foot under the picture is the
+   silent half of. Two carriers, one of them not a colour. */
+.thumb .shifted { color: var(--warn); letter-spacing: .16em; text-transform: uppercase; }
 .thumb:focus-visible img { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* The delete cross. It stays out of the way until the thumbnail is hovered
    or something inside it has focus - a grid of twenty frames each wearing a
    permanent × reads as a row of errors - but it is never display:none, so it
-   stays reachable by keyboard and shows itself the moment it is focused. */
+   stays reachable by keyboard and shows itself the moment it is focused.
+
+   IT IS THE ONE CUT CORNER IN THE GRID (TOR-230). The thumbnails keep square
+   corners - see .grid's own note for why - and the chamfer is reserved for a
+   panel edge and a CONTROL. This is the control, so it wears the cut, at 6px
+   rather than the panel's --cut because the box is a fraction of a panel's
+   size and a 26px cut on a 22px button is the whole button. */
 .thumb-delete {
   position: absolute;
   top: .25rem;
@@ -208,7 +341,8 @@
   height: 1.4rem;
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: 0;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
   background: var(--scrim);
   color: var(--ink);
   font-size: .95rem;
@@ -221,7 +355,15 @@
 .thumb:focus-within .thumb-delete,
 .thumb-delete:focus-visible { opacity: 1; }
 .thumb-delete:hover { background: var(--bad); }
-.thumb-delete:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+/* THE OFFSET IS NEGATIVE BECAUSE THE BUTTON IS CLIPPED (TOR-230). An outline
+   is painted outside the border box, and clip-path clips everything the
+   element paints - so the moment this control gained its chamfer above, a
+   ring at +1px stopped being drawn AT ALL, not merely cut at the corners.
+   Measured in Chrome with a 3px magenta ring on the same polygon: +2 renders
+   nothing, -3 renders a ring the two cuts bite into. -2 puts the whole ring
+   inside the clip, where every pixel of it survives.
+   The same trade is why .lightbox-view uses -2px. */
+.thumb-delete:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 
 /* THE FULL-SIZE VIEW (TOR-172): A HUD PANEL, AND A PICTURE THAT GOES TO 100%
    WITHOUT LEAKING OUT OF IT.

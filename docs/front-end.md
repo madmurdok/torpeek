@@ -1539,3 +1539,54 @@ against the test that owns them.
 - The machine was heavily loaded throughout (`uptime` 1-minute figures between
   3.39 and 15.41, 5-minute as high as 19.59), which is why no timing is
   reported anywhere above. Every figure here is a geometry read or a count.
+
+## The open file row is marked by its chevron, and the question was already settled (TOR-230)
+
+The owner decided this by looking at both readings rendered side by side, which
+is what criterion 1 asked for. **An open file row is marked by its chevron and
+its underline. Not by a filled accent plate, and not by a rail.**
+
+The ticket framed this as a live choice the handoff had left to the owner. That
+framing was stale, and checking it rather than repeating it is what made the
+question cheap to answer: `docs/templates/filelist-c/readme.md` states "The
+open-row question is settled" and settles it exactly this way, and
+`filedetail-plate.css`'s block 3 - the plate - had already been deleted with a
+pointer to that file, which still resolves. So patch 5's readme was written
+before the patch that supersedes it, and the recommendation in `rundetail-b2/`
+had already been taken up.
+
+The code had reached the same place from three directions before this ticket
+opened: TOR-226 removed level 2's rail and stopped `accordion.js` writing
+`data-expanded` on `.picker-file` at all, TOR-229 landed the underline, and
+TOR-229 also wrote `TestTheOpenRowIsMarkedByTheChevronAlone` for the express
+purpose of stopping the plate coming back. Doing nothing was therefore the
+decision, and the two renders exist to show that it was chosen rather than
+inherited.
+
+### Why the chevron, in the terms the renders settled
+
+Rendered, the plate is the loudest object in the frame - louder than the run
+row header that is its own parent, so the child outshouts the box that contains
+it and depth reads louder going in rather than quieter. It also puts four
+accent objects in one view: the tinted run row and its rail, the solid file
+plate, the detail cell's rail, and the reach strip's blocks. With the chevron,
+the accent belongs to the table row and the detail rail only.
+
+And the plate fails criterion 2 as drawn. The chevron does not go away when the
+plate arrives, so two marks sit touching and say the same thing - which is the
+defect the criterion exists to remove, not a side effect of it.
+
+The honest case for the plate, which lost rather than being dismissed: it is
+what was signed off earlier, and it is the only treatment that makes an open
+row read as a *header* rather than as a list row that happens to be marked -
+the whole of direction A - and in a twenty-five file list you cannot lose your
+place. Its ink is legible, `--plate-ink` on `--accent` measuring 12.27.
+
+### What reopening it would cost, if it is ever reopened
+
+Not one line. The attribute the plate keyed on is no longer written, so it
+needs a `:has(.picker-open[aria-expanded="true"])` hook; the guard above has to
+be deleted or rewritten; and the two-marks reading has to be accepted. That is
+why the switch used for the comparison lives in a throwaway harness rather than
+in a served stylesheet - in the stylesheet it would be either dead code or a
+defeated guard.
