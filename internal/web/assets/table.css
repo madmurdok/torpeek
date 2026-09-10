@@ -568,6 +568,32 @@ run-table { display: block; }
   color: inherit;
   cursor: pointer;
 }
+/* TOR-220: the level-1 disclosure was the one of the three that never got a
+   :focus-visible rule, so a keyboard arrival wore the UA's own ring
+   (rgb(153,200,255) auto 1px) where levels 2 and 3 wear the accent - a
+   consistency gap, not an operability one (docs/front-end.md's TOR-212
+   section measured and filed it rather than fixing it there, since criterion
+   4 of that ticket took appearance from what existed, and no ring existed).
+   var(--accent) is the token every other :focus-visible rule in this file
+   already uses - not a new accent object against tokens.css's four-object
+   budget, since that budget's own comment exempts focus (and hover) outright.
+
+   -2px, NOT .run-grid-head's neighbouring rule copied blind - checked against
+   what makes THIS control different: an OPEN row (.run-row[data-expanded])
+   above paints a 3px accent rail at its own left edge (inset 3px 0 0
+   --accent), and .run-row-main sits 220.7969px from that same edge (row.left
+   216px, button.left 220.7969px, measured live). At `outline-offset: 0` the
+   ring's outer edge lands at 218.7969px - INSIDE the rail's 216-219px band,
+   overlapping it by ~0.2px; at `+1px` (.picker-open's own offset, the other
+   real candidate here since it is this rule's closest sibling one level
+   down) the ring reaches 217.7969px, overlapping the rail by ~1.2px - both
+   read as a thicker rail, not a second, separate mark of focus. `-2px` draws
+   the ring from 220.7969px to 222.7969px, entirely inside the button and a
+   clear 1.7969px short of the rail on an open row, with nothing to clip
+   against on a closed one either (.run-row-main carries no clip-path). That
+   this also matches .run-grid-head/.run-cancel/.run-priority's own -2px is
+   what made it worth checking first, not why it was picked. */
+.run-row-main:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* The disclosure triangle is NOT DRAWN HERE ANY MORE (TOR-212). It was
    deliberately the same object as .picker-open one level down (TOR-182 moved
