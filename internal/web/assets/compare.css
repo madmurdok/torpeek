@@ -285,7 +285,7 @@
   border-color: var(--highlight);
   color: var(--highlight);
 }
-.compare-step:focus-visible, .compare-flip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.compare-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .compare-step:disabled, .compare-flip:disabled {
   opacity: .4;
   cursor: default;
@@ -302,6 +302,16 @@
   padding: 0 1.2rem;
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
 }
+/* SPLIT OUT OF THE SHARED :focus-visible RULE ABOVE (TOR-245). Flip is the
+   one of these two controls that carries the cut, and the cut is why it
+   cannot keep sharing .compare-step's +1px ring: an outline is painted
+   outside the border box, and clip-path clips everything the element
+   paints, so the shared rule's positive offset was never drawn on this
+   control at all - not cut at the corners, simply absent. -2px is the same
+   inset the panel's other clipped controls use (.file-regen-go and
+   .file-compare's own comment measures it); .compare-step keeps the +1px
+   above since it wears no chamfer and never lost its ring. */
+.compare-flip:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 .compare-place {
   flex: 0 0 auto;
