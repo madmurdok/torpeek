@@ -1,9 +1,10 @@
 /* THE FRAME PANEL (TOR-190).
    Split out of app.css: the live frame grid and its four cell states
    (TOR-110), the piece-coverage strip and swarm chip (TOR-111/142/153),
-   and the full-size lightbox view (TOR-172/176/177) it opens into -
-   everything about SEEING the frames a run captured, as opposed to
-   filelist.css's job of picking which files to capture from. */
+   and the full-size lightbox view (TOR-172/176/177, redrawn as HUD type A
+   by TOR-227) it opens into - everything about SEEING the frames a run
+   captured, as opposed to filelist.css's job of picking which files to
+   capture from. */
 
 /* The live frame grid: fills as frame_ready events arrive, click for full size. */
 .grid {
@@ -225,63 +226,53 @@
 /* THE FULL-SIZE VIEW (TOR-172): A HUD PANEL, AND A PICTURE THAT GOES TO 100%
    WITHOUT LEAKING OUT OF IT.
 
-   WHAT CAME FROM THE REFERENCE SHEET, and what did not. Used: hard corners
-   with L-shaped brackets set just inside three of them; one NOTCHED
-   (chamfered) corner with a stroke along the cut; an uppercase, letter-spaced
-   monospace LABEL TAB riding the panel's top strip, with a chevron marker and
-   a filled state pill; a faint dashed TICK RUN along that same strip; a
-   filled label bar over the bottom of the picture. Left behind deliberately:
-   the barcode block, the dotted matrix, the giant numeral, the dot-leader
-   key/value column, and the accent-on-everything colouring - see the palette
-   note below.
+   REDRAWN AS HUD TYPE A (TOR-227), from the accepted design in
+   docs/templates/framepanel-hud-a/. TOR-176's three loud corner brackets and
+   the chamfer stroke are gone - type A's edge IS the frame, and brackets
+   drawn over a gradient hairline would read as a second frame around the
+   first. In their place: the top-left and bottom-right corners chamfered
+   at var(--cut), a 2px gradient hairline (--accent -> --ok -> --highlight,
+   115deg, --edge-gradient) carried on the dialog's own background, a
+   scanline wash under the chrome, and the glow carried by
+   filter: var(--frame-glow) rather than box-shadow, because a box-shadow is
+   clipped away by clip-path (the same trade tokens.css's own --glow/
+   --stroke-glow pair already documents for a stroke-drawn shape).
 
-   THE PALETTE (TOR-176 revises this from TOR-172's original call). TOR-172
-   read :root's "nothing decorative wears --accent" rule as binding here too,
-   and built the whole resting chrome from --edge - a correct, restrained
-   dialog that then sat next to the owner's HUD reference and was, in their
-   words, "вообще не похож на референс". The reference's whole character is
-   that its chrome is LOUD: brackets a quarter of the edge long, doubled
-   strokes with a gap, visible glow, saturated colour as the frame rather than
-   as a marker. Three treatments were built side by side on a real frame with
-   the live tokens; VARIANT B, WITH VARIANT A'S HINT COLOUR, is what is here.
+   THE TWO-LAYER CONSTRUCTION, WITHOUT TOUCHING THE MARKUP. Type A is
+   ordinarily two nested elements: a gradient layer with 2px of padding, and
+   a solid panel clipped 2px smaller inside it. <dialog class="lightbox"> has
+   no such wrapper - the bar, the view and the key hints are its direct
+   children - so the dialog ITSELF becomes the gradient layer (its
+   background is the hairline, clipped to the chamfered polygon), and
+   .lightbox-plate - an inset, pointer-events: none span that until this
+   ticket carried the two bracket corners the dialog's own pseudo-elements
+   could not reach - becomes the SOLID PANEL, at inset: 2px, behind the
+   content. Its old job left with the brackets and its shape fits the new one
+   exactly, so no markup changed; only its name did (.lightbox-marks ->
+   .lightbox-plate, TOR-227 - "marks" no longer describes what it carries).
+   Three call sites name it: this file, index.html, and the design export's
+   FramePanel.html.
 
-   The accent is now spent on three things, not one: the three corner
-   brackets (34px at 2px, glowing, at rest - no longer gated on the zoom
-   state), the zoom-state pill, and the key-hint line. Edges, the FRAME label
-   tab and the dashed tick run stay on ink and --edge - the panel does not
-   become accent-coloured throughout, and the chamfer stroke (below) is left
-   off the accent list on purpose, same as the label and the ticks.
+   --lb-pad RISES .65rem -> 1.15rem because the chamfers eat into the label
+   strips. Safe by construction, not by luck, and checked rather than taken
+   on the patch's own word: .lightbox-view's max-width/max-height below
+   subtract exactly var(--lb-pad) (and --lb-bar/--lb-keys/--lb-gap) from
+   92vw/92vh, so raising the token moves the panel's own padding and its
+   picture's ceiling together - and frame-panel.js's availableBox() reads the
+   resolved box back off .lightbox-view with getBoundingClientRect() rather
+   than keeping a copy of these numbers, so the arithmetic has exactly one
+   home whatever --lb-pad is set to. Verified in a real browser at both zoom
+   states after the change, not only read off the CSS.
 
-   This does trade something away: :root's "nothing decorative wears --accent"
-   rule exists because before TOR-113 one green served as both the accent and
-   "done", and an always-accent hint line spends the token on instruction
-   rather than state. That is accepted here as the owner's call, made with
-   both variants in front of them, for a MODAL panel over a scrim - there are
-   no neighbours in this view whose attention the loud chrome could steal,
-   which is not true of the rest of the page and is not an argument for
-   spending --accent more freely there. What it obliges: THE ZOOM STATE - the
-   only thing in this panel that actually changes - has to stay distinguishable
-   now that it is no longer the only accent on the surface. It still is: the
-   pill is a FILLED box with a glow at 100%, not just another accent stroke
-   among several, so the state reads from its shape and not merely its colour.
-   Checked in a browser at both zoom states, not only against this claim.
-
-   THE GLOWS, both of them, and the difference is the trap .run-detail::before
-   records: box-shadow follows an element's BOX, so on an L drawn from two
-   borders it paints a glowing rectangle over the shape. The brackets are
-   stroke-drawn, so their glow is filter: var(--stroke-glow); the state pill
-   is a filled box, so its glow is box-shadow: var(--glow). The chamfer stroke
-   stays --edge and unglowed, along with the label and the ticks.
-
-   WHAT SITS OVER THE PICTURE, and why it carries its own ground. The close
-   control and the caption are on the picture by design: the close belongs at
-   the picture's corner (TOR-122 put it there) and the caption names what you
-   are looking at. TOR-122 measured that no single colour is legible against
-   every frame - the close sat near-invisible on a snow shot - so both bring
-   an opaque ground with them, and that only got more necessary once the
-   picture can pan beneath them. Everything that has to be READ rather than
-   hit - the label tab, the key hints - sits on the panel's own --s1 strips
-   instead, where its contrast is a number this file can be held to. */
+   THE PALETTE. --highlight is the one colour HUD has that torpeek did not -
+   the gradient's third stop and a filled control's hover state, never a
+   fourth semantic. --plate-ink (tokens.css) is the dark ink a filled accent
+   control wears, on the zoom pill at 100% and now on the close control too.
+   --lb-pad and its siblings keep living here, unpromoted: TOR-206 already
+   found this "theme scope" a false positive for --lb-view-w/--lb-view-h (see
+   docs/templates/readme.md), and --lb-pad is the same kind of thing - a
+   local layout variable, not a design-system token, so it is not one of the
+   new tokens tokens.css declares for this ticket. */
 .lightbox {
   /* The panel's arithmetic, as tokens rather than as four numbers repeated in
      three places: the ring of ground around the picture, the two label
@@ -290,13 +281,14 @@
      92vh when the picture is as tall as it may be - and app.js reads the
      resolved maximum back off the element (availableBox) rather than keeping
      its own copy of these numbers, so this arithmetic has one home. */
-  --lb-pad: .65rem;
+  --lb-pad: 1.15rem;
   --lb-bar: 1.2rem;
   --lb-keys: 1.2rem;
   --lb-gap: .3rem;
   border: none;
-  /* Hard corners. The reference sheet has no radii anywhere, and the notch
-     below is what a panel there has instead of a rounded corner. */
+  /* Hard corners still - the reference sheet has no radii anywhere - but the
+     notch below is now the two-corner chamfer type A cuts rather than
+     TOR-172's single one. */
   border-radius: 0;
   padding: var(--lb-pad);
   box-sizing: border-box;
@@ -306,222 +298,150 @@
   min-width: min(21rem, 92vw);
   max-width: 92vw;
   max-height: 92vh;
-  background: var(--s1);
+  /* The dialog IS the gradient layer now (see the block above): its
+     background is the hairline, not a flat surface. */
+  background: var(--edge-gradient);
   color: var(--ink);
-  /* THE NOTCH: one chamfered corner. It cuts the panel's own ground only -
-     the picture's bottom edge is a whole key-hint strip above this corner -
-     so nothing of the frame is ever lost to it, and no backdrop shows through
-     anywhere the picture reaches. */
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  /* THE CUT: two chamfered corners, top-left and bottom-right, the pair type
+     A's name comes from - not TOR-172's single notch. Nothing of the frame
+     is ever lost to it: the picture's own edges sit a whole label strip
+     inside this line on both corners. */
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  /* filter, not box-shadow: box-shadow follows the dialog's BOX, and
+     clip-path has already cut two corners off that box, so a box-shadow
+     glow would draw square corners past the cut. drop-shadow follows the
+     painted (clipped) pixels instead. */
+  filter: var(--frame-glow);
+  /* .lightbox-plate sits at z-index: 0 behind the content below; isolation
+     keeps that stacking contained to this panel rather than leaking into
+     whatever the page around the dialog does with z-index. */
+  isolation: isolate;
   /* TOR-177: a <dialog> defaults to overflow: auto, and nobody had put
      anything on the PANEL itself - TOR-172's overflow: hidden below is on
      .lightbox-view, the picture's own window, one level in. Left at the
-     default, a feedback loop follows: the panel's true content (714px tall
-     on the measuring frame) came out 1px wider and 13px taller than the
-     panel's own client box for reasons that have nothing to do with real
-     overflow (see .lightbox-marks::after below for the 1px), scrollbars
-     appeared, each ate 15px of client box, and the now-smaller client box
-     made the same content overflow even more - so the bars, once summoned,
-     had no way to go away on their own. overflow: hidden makes "nothing
-     leaves the panel" (rule 4, TOR-172) structurally true at this level too,
-     the same way .lightbox-view's own overflow: hidden makes it true for the
-     picture - and it also stops that feedback loop from ever being able to
-     start, which matters beyond cosmetics: app.js's availableBox() reads its
-     maximum off .lightbox-view's resolved box, and a scrollbar-narrowed
-     ancestor is exactly the kind of thing that number must never depend on. */
+     default, a feedback loop follows: the panel's true content came out a
+     little wider and taller than the panel's own client box for reasons
+     that have nothing to do with real overflow, scrollbars appeared, each
+     ate space, and the now-smaller client box made the same content
+     overflow even more - so the bars, once summoned, had no way to go away
+     on their own. overflow: hidden makes "nothing leaves the panel"
+     (rule 4, TOR-172) structurally true at this level too, and it also stops
+     that feedback loop from ever being able to start, which matters beyond
+     cosmetics: app.js's availableBox() reads its maximum off
+     .lightbox-view's resolved box, and a scrollbar-narrowed ancestor is
+     exactly the kind of thing that number must never depend on. */
   overflow: hidden;
 }
 .lightbox::backdrop { background: var(--scrim-strong); }
 
-/* THREE CORNER BRACKETS AND A CHAMFER STROKE, the reference's frame
-   vocabulary, drawn the way .run-detail::before draws its own: two borders
-   per corner, so each is an L rather than a rectangle. TOR-176 (variant B)
-   makes the three brackets loud rather than restrained: 34px, a quarter of
-   the panel's own edge, at 2px, permanently in --accent with a stroke glow -
-   no longer gated on the zoom state, because the reference's whole character
-   comes from the chrome being loud everywhere, and a modal panel over a
-   scrim has no neighbours whose attention that could steal. They still sit
-   inside the panel's top and bottom label strips, clear of the picture
-   itself - a hairline in one colour over arbitrary footage is TOR-122's
-   problem all over again, and a bracket cannot carry a scrim.
-   .lightbox-marks exists because a corner needs a pseudo-element of its own
-   and one element has two.
-
-   TOR-177 asked, while fixing the panel's own scrolling, whether this still
-   needs to span the WHOLE panel (inset: 0 below) rather than sit as a 34px
-   box at its one corner the way .lightbox::before/::after do. Measured
-   (not guessed): a bare .lightbox-marks with both its pseudo-elements
-   suppressed contributes zero scrollable overflow of its own - inset: 0
-   lands it exactly on the panel's padding box, flush. So spanning the panel
-   is not what needed fixing (.lightbox's own overflow: hidden above is), and
-   there is a real reason to leave it spanning: it is the one host for TWO
-   pseudo-elements that reach two different corners - ::before bottom-left,
-   ::after (the chamfer stroke, further down) bottom-right - and shrinking
-   the host to 34px at one corner would leave the other with no box to
-   measure its offsets from, forcing it to depend on the panel's own
-   dimensions by hand instead of by "the far edge of my own containing
-   block" - exactly the kind of fragile-by-construction arithmetic that
-   pseudo-element's own comment (below) describes moving away from once
-   already. Left spanning, on purpose. */
-.lightbox::before, .lightbox::after, .lightbox-marks::before {
-  content: "";
+/* THE PLATE (TOR-227) - .lightbox-plate, renamed from .lightbox-marks (see
+   the block above for why). Type A's SOLID layer, 2px inside the dialog's
+   own gradient hairline - inset: 2px is exactly the hairline's width - with
+   its own polygon 2px tighter than the dialog's own cut so the hairline
+   keeps an even width all the way around the corner rather than pinching.
+   A near-black ground under a scanline wash, behind every direct child of
+   the dialog (z-index: 0 against the panel's isolate above), so the bar and
+   the key hints - both otherwise sitting straight on the gradient - read
+   against a settled dark ground instead of the hairline's own colour. */
+.lightbox-plate {
   position: absolute;
-  width: 34px;
-  height: 34px;
-  pointer-events: none;
-}
-.lightbox::before {
-  top: 4px; left: 4px;
-  border-top: 2px solid var(--accent);
-  border-left: 2px solid var(--accent);
-  filter: var(--stroke-glow);
-}
-.lightbox::after {
-  top: 4px; right: 4px;
-  border-top: 2px solid var(--accent);
-  border-right: 2px solid var(--accent);
-  filter: var(--stroke-glow);
-}
-.lightbox-marks {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.lightbox-marks::before {
-  bottom: 4px; left: 4px;
-  border-bottom: 2px solid var(--accent);
-  border-left: 2px solid var(--accent);
-  filter: var(--stroke-glow);
-}
-/* The stroke along the chamfer, without which the cut reads as a rendering
-   fault rather than as a corner somebody drew. Left on --edge, unglowed, on
-   purpose: TOR-176 spends --accent on exactly three things (the brackets
-   above, the state pill below, and the key-hint line further down) and the
-   chamfer is not one of them, same as the label tab and the tick run.
-
-   Positioned so its whole THICKNESS lands on the panel's side of the cut,
-   rather than straddling the cut as it did before TOR-176. Not "fully inside
-   the panel", which is what this comment claimed until TOR-177 measured it:
-   the bar's rotated bounding box still pokes about 0.7px past the panel's
-   right edge, and that 0.7px WAS the 1px horizontal overflow TOR-177 was sent
-   to explain. The arithmetic, so nobody has to re-measure: right -2.5px on a
-   17px box puts the centre 6px inside, and a 17x2 bar rotated -45 degrees has
-   an axis-aligned width of (17+2)/sqrt(2) = 13.4px, so it reaches 6.7px each
-   way from that centre - 0.7px of it beyond the edge. Harmless now only
-   because .lightbox itself clips (see its own overflow rule); do not read this
-   as the stroke being contained. The notch's own
-   diagonal (two 10px legs) is ~14.14px; this bar is 17px so it overhangs
-   both ends slightly for a flush join, and its centre sits 1px further into
-   the panel than the cut line itself (bottom-right in un-rotated space:
-   right -2.5px, bottom 5px puts the rotated bar's centre at (6, 6) rather
-   than the line's own midpoint at (5, 5)), so the whole 2px thickness lands
-   on the panel's own side. Previously it was centred ON the cut and relied
-   on .lightbox's clip-path to trim whichever half fell outside - correct in
-   the result, but a stroke depending on being cut in half by an unrelated
-   property is fragile in a way this avoids.
-
-   TOR-177: this is THE SOURCE of the panel's 1px horizontal overflow (882
-   against 881 on the measuring frame), confirmed by counterfactual in a real
-   browser rather than assumed - hiding only this pseudo-element (not the
-   other two brackets, not .lightbox-marks itself) took the panel's
-   scrollWidth-clientWidth from 1 to 0, and zeroing just its `right` offset
-   (rotation kept) did the same, while un-rotating it (offset kept) made the
-   overflow WORSE (1px to 2px). The `right: -2.5px` above is deliberately
-   outside .lightbox-marks's own box - that is what lets the un-rotated bar
-   overhang the cut for a flush join, per this comment's own math - and the
-   -45deg rotation shrinks that box's horizontal extent (a 17x2 rectangle
-   rotated 45 degrees bounds to roughly 13.4x13.4) without shrinking it to
-   zero, so about a pixel still pokes past the panel's right edge after
-   rounding. Neither .lightbox-marks's own inset: 0 nor the fitted picture's
-   rounded width contributes anything here (both measured at exactly 0).
-   Harmless now that .lightbox carries its own overflow: hidden (above,
-   TOR-177) - the stroke still draws exactly where this comment says, just
-   clipped a pixel short of AN ancestor's edge nobody will ever see - but
-   worth naming so the next person does not mistake .lightbox-marks's SPAN
-   for the cause, the way it looks like it should be. */
-.lightbox-marks::after {
-  content: "";
-  position: absolute;
-  right: -2.5px;
-  bottom: 5px;
-  width: 17px;
-  height: 2px;
-  background: var(--edge);
-  transform: rotate(-45deg);
+  inset: 2px;
+  z-index: 0;
+  background-color: var(--plate-ground);
+  background-image: var(--scanlines);
+  clip-path: polygon(var(--cut-in) 0, 100% 0, 100% calc(100% - var(--cut-in)), calc(100% - var(--cut-in)) 100%, 0 100%, 0 var(--cut-in));
   pointer-events: none;
 }
 
-/* The panel's top strip: the label tab, then a dashed tick run filling
-   whatever is left of the line. The side margins clear the two corner
-   brackets that live in this strip. A fixed height, like .compare-note's, so
-   .lightbox-view's max-height arithmetic above stays true whatever the tab
-   ends up containing. */
+/* The panel's top strip: the label tab, then a dotted tick run filling
+   whatever is left of the line. The left margin clears the top-left
+   chamfer - z-index: 1 sits it above .lightbox-plate. */
 .lightbox-bar {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: .5rem;
   height: var(--lb-bar);
-  margin: 0 1.1rem var(--lb-gap);
+  margin: 0 1.1rem var(--lb-gap) calc(var(--cut) - var(--lb-pad) + .5rem);
 }
+/* Bare label, no plate of its own: TOR-172 drew the tab as its own bordered
+   strip, which inside a gradient hairline would read as a second frame
+   around the first, the same reason the brackets are gone. --accent carries
+   it now instead of --ink-2. */
 .lightbox-tab {
   display: flex;
   align-items: center;
-  gap: .35rem;
+  gap: .55rem;
   flex: 0 0 auto;
   margin: 0;
-  padding: 0 .3rem;
+  padding: 0;
   font-family: var(--mono);
   font-size: .68rem;
   /* 400, not 600: the mono family has one weight (tokens.css). */
   font-weight: 400;
   line-height: 1.35;
-  letter-spacing: var(--track);
+  letter-spacing: .3em;
   text-transform: uppercase;
   white-space: nowrap;
-  color: var(--ink-2);
-  background: var(--s2);
-  border: 1px solid var(--edge);
+  color: var(--accent);
+  background: none;
+  border: 0;
 }
-/* The reference's chevron marker, in the chrome's own --edge. It is
-   aria-hidden decoration rather than text, which is why it is held to the
-   3.0 floor a UI part answers to and not text's 4.5. */
-.lightbox-chev { color: var(--edge); }
+/* TOR-172's chevron marker is gone with the tab's own border; type A opens
+   on a live dot instead, HUD's own signal for "this panel is current". Its
+   own text (the aria-hidden glyph the markup still carries) is hidden by
+   color: transparent so only the dot box shows. */
+.lightbox-chev {
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  color: transparent;
+  overflow: hidden;
+  flex: 0 0 auto;
+  box-shadow: 0 0 8px currentColor;
+}
+/* A dotted rule rather than TOR-172's dashed gradient bar, riding just above
+   the tab's own baseline. */
+.lightbox-ticks {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 0;
+  border-bottom: 1px dotted var(--rule);
+  transform: translateY(-.2rem);
+}
 /* The state pill, and the readout the whole panel exists to give: "fit" or
    "100%". Filled with the accent at 100% (a filled box, so box-shadow is the
-   right glow for it - see :root's two glow tokens), --bg text on it, which is
-   the reference's own filled-label-with-dark-text motif and measures 12.4
-   against --accent. Unchanged by TOR-176, and now doing a heavier job than it
-   was: with the brackets and the key-hint line both accent too, the pill's
+   right glow for it - see :root's two glow tokens), --plate-ink text on it,
+   which is the reference's own filled-label-with-dark-text motif. Unchanged
+   in job by TOR-227, and still doing the same heavier job it did under
+   TOR-176: with the tab and the key-hint line both accent too, the pill's
    FILLED box at 100% versus its outline at rest is what still marks the zoom
    state as its own fact rather than one more accent stroke among several -
    checked in a browser at both states, not only asserted here. */
 .lightbox-zoom {
-  padding: 0 .25rem;
+  padding: .05rem .4rem;
   border: 1px solid var(--edge);
+  border-radius: 0;
+  font-family: var(--mono);
+  letter-spacing: .18em;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
 .lightbox[data-zoom="full"] .lightbox-zoom {
-  border-color: var(--accent);
+  border-color: transparent;
   background: var(--accent);
-  color: var(--bg);
-  box-shadow: var(--glow);
-}
-.lightbox-ticks {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 1px;
-  background-image: repeating-linear-gradient(90deg,
-    var(--edge) 0 4px, transparent 4px 10px);
+  color: var(--plate-ink);
+  box-shadow: none;
 }
 
 /* Only the state pill still changes with the zoom state, so it is the only
    thing left in this list to animate - the brackets were the other member
-   before TOR-176 made them unconditionally accent, and a transition with
-   nothing to cross-fade is just dead declarations. The reduced-motion block
-   comes after it rather than before: a media query adds no specificity, so
-   with the two the other way round the transition would win and the
-   preference would do nothing. */
+   before TOR-176 made them unconditionally accent, and TOR-227 removed them
+   outright; a transition with nothing to cross-fade is just dead
+   declarations. The reduced-motion block comes after it rather than before:
+   a media query adds no specificity, so with the two the other way round the
+   transition would win and the preference would do nothing. */
 .lightbox-zoom {
   transition: border-color .12s ease-in-out, background-color .12s ease-in-out,
     color .12s ease-in-out, filter .12s ease-in-out;
@@ -547,16 +467,26 @@
    The maximum is stated here, in CSS, and read back from the element by
    app.js: 92vw and 92vh less the panel's ring, its two strips and their gaps
    (and 2px of slack, so a rounding pixel cannot push the panel past its own
-   max-height and spill a strip onto the backdrop). */
+   max-height and spill a strip onto the backdrop). Untouched by TOR-227's
+   redraw - see the block above .lightbox for why raising --lb-pad stays safe
+   against this arithmetic rather than drifting from it.
+
+   z-index: 1 and the panel's own opaque ground (TOR-227: var(--plate-ink),
+   not --s1) sit the window above .lightbox-plate and give the picture its
+   own settled backdrop rather than the scanline wash showing through
+   wherever the picture has not loaded yet. */
 .lightbox-view {
   position: relative;
+  z-index: 1;
   overflow: hidden;
   margin: 0 auto;
   max-width: calc(92vw - 2 * var(--lb-pad));
   max-height: calc(92vh - 2 * var(--lb-pad) - var(--lb-bar) - var(--lb-keys) - 2 * var(--lb-gap) - 2px);
   width: var(--lb-view-w, auto);
   height: var(--lb-view-h, auto);
-  background: var(--s1);
+  background: var(--plate-ink);
+  outline: 1px solid var(--rule);
+  outline-offset: 0;
 }
 /* The picture. app.js sets width/height in whole pixels (its drawn size, fit
    or 1:1) and pans it with a whole-pixel transform, so the fit case lands
@@ -578,15 +508,16 @@
 /* Inside the clip, so the ring is not swallowed by overflow: hidden. */
 .lightbox-view:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
-/* The caption, as the reference's filled label bar along the bottom of the
-   picture rather than as a line of prose under it. It is over arbitrary
-   footage, so it carries the same ground the close control does (TOR-122) -
-   --scrim-strong composites to 10.7 against --ink over even a blown-out white
-   frame, which is the number no flat colour could give.
-   No opacity on top of that: .compare-keys' own comment records why - opacity
+/* THE CAPTION, in the display face - type A's one piece of Chakra Petch,
+   and the one control that stays over arbitrary picture content rather than
+   moving onto the panel's own plate. It is over the picture by design (it
+   names what you are looking at) so it still carries its own ground
+   (TOR-122): --caption-fade fades from transparent to var(--caption-ground)
+   so the picture shows through near the top of the window and the text sits
+   on the opaque part of the fade lower down, at full opacity - no opacity on
+   top of that, same reasoning as .lightbox-close's own comment below: opacity
    multiplies against whatever the token already measures, and the pair reads
-   dimmer than either, which is the invisible-failure shape TOR-158 warned
-   about. This rule used to carry opacity: .8. */
+   dimmer than either (TOR-158). */
 .lightbox-caption {
   position: absolute;
   left: 0;
@@ -594,22 +525,21 @@
   bottom: 0;
   box-sizing: border-box;
   margin: 0;
-  padding: .25rem .5rem;
-  font-family: var(--mono);
-  font-size: .72rem;
-  letter-spacing: .02em;
+  padding: 1.4rem .9rem .5rem;
+  font-family: "Chakra Petch", var(--sans);
+  font-weight: 600;
+  font-size: .9rem;
+  letter-spacing: .01em;
   text-align: center;
   color: var(--ink);
-  background: var(--scrim-strong);
+  background: var(--caption-fade);
 }
-/* Over arbitrary picture content, so it carries its own ground: no single
-   colour is legible against every frame, and this one sat as near-white on
-   the bright top edge of a snow shot with almost no contrast at all
-   (TOR-122). It was already invisible for anyone on a dark system before
-   TOR-113; committing the UI to one dark theme made it invisible for
-   everybody.
-   Deliberately the same object as .thumb-delete above - both are controls
-   laid over a frame, and they should read as one idea rather than two. */
+/* THE CLOSE CONTROL, wearing the same mirrored cut every HUD button has, and
+   the same filled-accent/dark-ink motif as the zoom pill at 100% - TOR-227
+   moves it off TOR-122's translucent scrim onto an OPAQUE fill, which does
+   its own job the scrim used to (nothing of the picture shows through it,
+   whatever the frame), plus reads as the panel's one other HUD-style
+   control. */
 .lightbox-close {
   position: absolute;
   top: .4rem;
@@ -618,46 +548,39 @@
   height: 1.9rem;
   display: grid;
   place-content: center;
-  border: none;
-  border-radius: 50%;
-  background: var(--scrim);
-  color: var(--ink);
+  border: 0;
+  border-radius: 0;
+  background: var(--accent);
+  color: var(--plate-ink);
   font-size: 1.15rem;
   line-height: 1;
   cursor: pointer;
   padding: 0;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
 }
-.lightbox-close:hover { background: var(--bad); }
-.lightbox-close:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.lightbox-close:hover { background: var(--highlight); }
+.lightbox-close:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
 
 /* The keys, in the panel's bottom strip. Same shape as .compare-keys, for the
    same reason: one line, fixed height, nowrap, so nothing it says can change
-   the panel's height. The side margins clear the bottom-left bracket and the
-   chamfer.
+   the panel's height. The right margin clears the bottom-right chamfer.
 
-   Colour is TOR-176 (variant B, with variant A's own contribution): full-
-   strength --accent, the owner's specific request after seeing the three
-   treatments side by side, in place of TOR-172's --ink-2. --accent on --s1
-   measures 11.60:1, so nothing here needs weakening - variant A's rule
-   carried opacity: .85 on top of the same colour, and that is deliberately
-   NOT repeated: opacity multiplies against whatever the token already
-   measures, which is exactly the invisible-failure shape TOR-158 removed
-   from this file (.lightbox-close/.lightbox-caption's own comment, and
-   TestLightboxControlsOverThePictureCarryTheirOwnGround, record the same
-   trap for this dialog already). This does spend the accent on instruction
-   rather than state, which is a real trade against :root's "nothing
-   decorative wears --accent" rule - see the palette comment above .lightbox
-   for why that is accepted here. */
+   Colour moves from TOR-176's full-strength --accent to --ink-2: with the
+   tab and the state pill both carrying the accent under type A's gradient
+   frame, a third accent line read as one loud surface too many next to the
+   HUD reference - checked side by side in a browser, not only asserted. */
 .lightbox-keys {
+  position: relative;
+  z-index: 1;
   height: var(--lb-keys);
-  margin: var(--lb-gap) 1.1rem 0;
+  margin: var(--lb-gap) calc(var(--cut) - var(--lb-pad) + .5rem) 0 1.1rem;
   font-family: var(--mono);
-  font-size: .72rem;
+  font-size: .68rem;
   line-height: 1.2rem;
-  letter-spacing: .02em;
+  letter-spacing: .14em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-align: center;
-  color: var(--accent);
+  text-align: right;
+  color: var(--ink-2);
 }

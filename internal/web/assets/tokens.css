@@ -222,6 +222,48 @@
   --glow:        0 0 10px rgba(34, 224, 232, .55);
   --stroke-glow: drop-shadow(0 0 4px rgba(34, 224, 232, .7));
 
+  /* HUD TYPE A (TOR-227), the redrawn frame panel, and shared with the
+     compare dialog's own type A (docs/templates/readme.md: "shared by
+     2 and 3"). --highlight is the one colour HUD has that torpeek did not -
+     the gradient's third stop and a filled control's hover state, never a
+     fourth semantic on top of --accent/--ok/--warn/--bad. --edge-gradient is
+     the hairline itself, as one value so a second panel drawn to match
+     wants the same three stops. --cut/--cut-in are the chamfer pair: the
+     dialog's own clip-path and the plate's, 2px tighter so the hairline
+     keeps an even width around the corner instead of pinching.
+     --frame-glow is the edge's own glow, filter rather than box-shadow
+     because clip-path clips a box-shadow away (see --glow/--stroke-glow's
+     own comment above for the general case). --scanlines is the wash under
+     the plate's ground. */
+  --highlight:     #E8FF52;
+  --edge-gradient: linear-gradient(115deg, var(--accent) 0%, var(--ok) 55%, var(--highlight) 100%);
+  --cut:    26px;
+  --cut-in: 24px;
+  --frame-glow: drop-shadow(0 0 18px rgba(34, 224, 232, .34));
+  --scanlines:  repeating-linear-gradient(180deg, rgba(34, 224, 232, .035) 0 1px, transparent 1px 4px);
+
+  /* THREE MORE, load-bearing for TOR-227 but not named in the type A
+     patch's own :root - that file judges itself standalone and spends
+     these as bare literals instead (#06090A, #08110F, and the caption's
+     rgba(6, 9, 10, ...) pair, all the same near-black). Folded into the
+     repo they have to be tokens instead: TestEveryColourComesFromAToken
+     forbids a colour literal anywhere outside this block, and framepanel.css
+     is outside it. --plate-ink is the one the master handoff (readme.md's
+     own token table) already reserves this name and value for - "ink on a
+     filled accent strip" - so the frame panel's close control and its zoom
+     pill at 100% use it, and a later patch reaching for the same ink has
+     one name to reuse rather than a second literal to keep in step with
+     this one by hand. --plate-ground is the type A plate's own near-black,
+     distinct from --bg/--s1 (neither matches it) because it sits under a
+     scanline wash rather than as the page's or a panel's own surface.
+     --caption-ground is --plate-ink's alpha, for the one control that stays
+     translucent over arbitrary picture content (TOR-122) rather than moving
+     onto the plate; --caption-fade is the gradient built from it. */
+  --plate-ink:     #06090A;
+  --plate-ground:  #08110F;
+  --caption-ground: rgba(6, 9, 10, .92);
+  --caption-fade: linear-gradient(180deg, rgba(6, 9, 10, 0) 0%, var(--caption-ground) 42%);
+
   /* No webfont, and that is a decision rather than an omission: torpeek is
      one folder that needs no network beyond the torrent, and it also runs
      headless on a seedbox behind somebody's proxy. A typeface fetched from
