@@ -152,12 +152,19 @@ class CompareDialog extends HTMLElement {
     this.place = this.querySelector(".compare-place");
     this.times = this.querySelector(".compare-times");
     this.note = this.querySelector(".compare-note");
+    // .compare-plate (TOR-228, the frame panel's own .lightbox-plate under a
+    // matching name): the solid inner panel under HUD type A, required here
+    // like every part above so a copy of the markup that leaves the span out
+    // fails through the SAME mechanism the other parts already do, rather
+    // than silently drawing a panel with no ground behind its bar and key
+    // hints. No listener: it is pointer-events: none.
+    this.plate = this.querySelector(".compare-plate");
 
     const missing = Object.entries({
       dialog: this.dialog, stage: this.stage, pickerA: this.pickerA, pickerB: this.pickerB,
       shotA: this.shotA, shotB: this.shotB, gapCode: this.gapCode, prevButton: this.prevButton,
       nextButton: this.nextButton, flipButton: this.flipButton, closeButton: this.closeButton,
-      place: this.place, times: this.times, note: this.note,
+      place: this.place, times: this.times, note: this.note, plate: this.plate,
     }).filter(([, node]) => !node).map(([name]) => name);
 
     if (missing.length) {
@@ -222,6 +229,7 @@ class CompareDialog extends HTMLElement {
       place: this.querySelector(".compare-place"),
       times: this.querySelector(".compare-times"),
       note: this.querySelector(".compare-note"),
+      plate: this.querySelector(".compare-plate"),
     }).filter(([, node]) => !node).map(([name]) => name);
     this.stopAwaitingParts();
     const message = "compare-dialog: no " + missing.join(", ") + " inside the element, " +
