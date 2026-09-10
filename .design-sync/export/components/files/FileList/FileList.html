@@ -52,10 +52,22 @@
 <file-list>
 <section class="picker" data-parked="false">
   <p class="picker-head">
+    <!-- THE STRIP'S FIGURE IS EMPTY HERE, and :empty is what takes the box
+         away: it states what a press of Select all would spend, and Select
+         all is parked-only. A row already fetching has no such press to
+         price. -->
+    <span class="picker-total" aria-hidden="true"></span>
     <!-- The suffix is TOR-184's on-screen half, said once for the ROW rather
          than once per file: the scope of the stop is the run, and a season
-         pack would otherwise carry twenty copies of one sentence. -->
-    <span class="picker-title">5 file(s), 4 video — un-ticking a file it is fetching stops this torrent's fetch; frames already taken stay</span>
+         pack would otherwise carry twenty copies of one sentence.
+
+         AND THE PER-TICK UNIT AFTER IT, which is what lets this direction
+         hide the per-row figure at all: `-n` is frames PER VIDEO FILE, so
+         every tickable row's price is the same number and a column of them
+         is one sentence printed once per row. This row is the case that
+         proves the clause cannot be gated on the parked state - nothing else
+         on this list says what a tick costs. -->
+    <span class="picker-title">5 file(s), 4 video — un-ticking a file it is fetching stops this torrent's fetch; frames already taken stay · each tick takes 8 frames</span>
     <button type="button" class="picker-all" hidden>Select all</button>
     <span class="picker-armed" role="status"></span>
   </p>
@@ -66,7 +78,7 @@
          per file, which is the whole of TOR-50's trap. -->
     <li class="picker-item" data-video="true" data-tick="open">
       <label class="picker-file" for="file-tick-2" title="tick to start this file's frames now — 8 frames for this one file, and the count is per file">
-        <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-3" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for sintel-2160p.mkv"></button>
+        <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-3" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for sintel-2160p.mkv"></button>
         <input type="checkbox" value="0" id="file-tick-2">
         <span class="picker-name" title="Sintel/sintel-2160p.mkv">sintel-2160p.mkv</span>
         <span class="picker-size">4.2 GB</span>
@@ -86,7 +98,7 @@
          it: every other ticked box says "in this run" by being ticked. -->
     <li class="picker-item" data-video="true" data-tick="asked">
       <label class="picker-file" for="file-tick-4" title="ticked while this torrent was already fetching - the engine works from a plan it was handed, so this file starts the moment that pass ends, on this same row. Un-tick to drop it before it starts: nothing has been asked of the swarm for it, so that stops this file alone and costs nothing">
-        <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-5" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for sintel-1080p.mkv"></button>
+        <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-5" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for sintel-1080p.mkv"></button>
         <input type="checkbox" value="1" id="file-tick-4" checked>
         <span class="picker-name" title="Sintel/sintel-1080p.mkv">sintel-1080p.mkv</span>
         <span class="picker-size">1.1 GB</span>
@@ -107,7 +119,7 @@
          and that nothing on disk is lost. -->
     <li class="picker-item" data-video="true" data-tick="asked" data-detail="true" data-expanded="false">
       <label class="picker-file" for="file-tick-6" title="this file is being fetched now — un-ticking it STOPS THIS TORRENT'S FETCH. The engine works from the plan it was handed, so one file of it cannot be stopped on its own. Nothing is deleted: the frames already written stay on disk, and a later run reuses them">
-        <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-7" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for sintel-720p.mkv"></button>
+        <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-7" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for sintel-720p.mkv"></button>
         <input type="checkbox" value="2" id="file-tick-6" checked>
         <span class="picker-name" title="Sintel/sintel-720p.mkv">sintel-720p.mkv</span>
         <span class="picker-size">512.0 MB</span>
@@ -127,7 +139,7 @@
          otherwise look arbitrary. -->
     <li class="picker-item" data-video="true" data-tick="asked" data-detail="true" data-expanded="false">
       <label class="picker-file" for="file-tick-8" title="this row has asked for this file and nothing is fetching it now - an earlier pass took it, so stopping this run would stop the wrong file, and its frames can be cleared once the row has finished">
-        <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-9" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for sintel-480p.mkv"></button>
+        <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-9" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for sintel-480p.mkv"></button>
         <input type="checkbox" value="3" id="file-tick-8" checked disabled>
         <span class="picker-name" title="Sintel/sintel-480p.mkv">sintel-480p.mkv</span>
         <span class="picker-size">256.0 MB</span>
@@ -147,7 +159,7 @@
          tell them apart and must not guess. -->
     <li class="picker-item" data-video="false">
       <span class="picker-file" title="torpeek takes no frames from this file — either its extension is not one it opens, or it is a sample or trailer beside a much larger video">
-        <span class="picker-open" aria-hidden="true"></span>
+        <span class="picker-open disclosure-mark" aria-hidden="true"></span>
         <span class="picker-mark" aria-hidden="true">—</span>
         <span class="picker-name" title="Sintel/poster.jpg">poster.jpg</span>
         <span class="picker-size">256.0 KB</span>
@@ -161,9 +173,11 @@
 <file-list>
 <section class="picker" data-parked="false">
   <p class="picker-head">
+    <span class="picker-total" aria-hidden="true"></span>
     <!-- No suffix: nothing is being fetched on a queued row, so the stop
-         sentence would be a false alarm. -->
-    <span class="picker-title">3 file(s), 3 video</span>
+         sentence would be a false alarm. The unit is still here, because the
+         third row below has never been asked for and can be ticked. -->
+    <span class="picker-title">3 file(s), 3 video · each tick takes 8 frames</span>
     <button type="button" class="picker-all" hidden>Select all</button>
     <span class="picker-armed" role="status"></span>
   </p>
@@ -178,7 +192,7 @@
          read. -->
     <li class="picker-item" data-video="true" data-tick="asked">
       <label class="picker-file" for="file-tick-10" title="this torrent is waiting to start and has not been handed to the engine yet - un-tick to take this file out of the pass it will start with. The other 1 stay, and nothing has been fetched or deleted">
-        <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-11" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for bbb-1080p.mkv"></button>
+        <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-11" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for bbb-1080p.mkv"></button>
         <input type="checkbox" value="0" id="file-tick-10" checked>
         <span class="picker-name" title="Big.Buck.Bunny/bbb-1080p.mkv">bbb-1080p.mkv</span>
         <span class="picker-size">1.1 GB</span>
@@ -192,7 +206,7 @@
     </li>
     <li class="picker-item" data-video="true" data-tick="asked">
       <label class="picker-file" for="file-tick-12" title="this torrent is waiting to start and has not been handed to the engine yet - un-tick to take this file out of the pass it will start with. The other 1 stay, and nothing has been fetched or deleted">
-        <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-13" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for bbb-720p.mkv"></button>
+        <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-13" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for bbb-720p.mkv"></button>
         <input type="checkbox" value="1" id="file-tick-12" checked>
         <span class="picker-name" title="Big.Buck.Bunny/bbb-720p.mkv">bbb-720p.mkv</span>
         <span class="picker-size">512.0 MB</span>
@@ -206,7 +220,7 @@
     </li>
     <li class="picker-item" data-video="true" data-tick="open">
       <label class="picker-file" for="file-tick-14" title="tick to start this file's frames now — 8 frames for this one file, and the count is per file">
-        <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-15" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for bbb-480p.mkv"></button>
+        <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-15" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for bbb-480p.mkv"></button>
         <input type="checkbox" value="2" id="file-tick-14">
         <span class="picker-name" title="Big.Buck.Bunny/bbb-480p.mkv">bbb-480p.mkv</span>
         <span class="picker-size">256.0 MB</span>
@@ -232,7 +246,14 @@
      careless click away. -->
 <section class="picker" data-parked="true">
   <p class="picker-head">
-    <span class="picker-title">2 file(s), 2 video — tick a file to start it</span>
+    <!-- THE FIGURE, and it is what makes this a cost strip rather than a
+         tinted head: what the armed press would spend, said once for the
+         whole list. It is written from the same arithmetic as the sentence
+         two lines down, so the two cannot disagree. aria-hidden because a
+         screen reader reading "16" learns nothing - that sentence is where
+         the number is said in words. -->
+    <span class="picker-total" aria-hidden="true">16</span>
+    <span class="picker-title">2 file(s), 2 video — tick a file to start it · each tick takes 8 frames</span>
     <!-- SELECT ALL IS THE MOST EXPENSIVE CLICK ON THE PAGE, and this is its
          SECOND state: the first press ARMS it and states what it is about to
          cost, the second press starts them. Three carriers say it is armed and
@@ -247,7 +268,7 @@
   <ul class="picker-list">
     <li class="picker-item" data-video="true" data-tick="open">
       <label class="picker-file" for="file-tick-16" title="tick to start this file's frames now — 8 frames for this one file, and the count is per file">
-        <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-17" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for cosmos-2160p.mkv"></button>
+        <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-17" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for cosmos-2160p.mkv"></button>
         <input type="checkbox" value="0" id="file-tick-16">
         <span class="picker-name" title="Cosmos.Laundromat/cosmos-2160p.mkv">cosmos-2160p.mkv</span>
         <span class="picker-size">4.2 GB</span>
@@ -261,7 +282,7 @@
     </li>
     <li class="picker-item" data-video="true" data-tick="open">
       <label class="picker-file" for="file-tick-18" title="tick to start this file's frames now — 8 frames for this one file, and the count is per file">
-        <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-19" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for cosmos-1080p.mkv"></button>
+        <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-19" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for cosmos-1080p.mkv"></button>
         <input type="checkbox" value="1" id="file-tick-18">
         <span class="picker-name" title="Cosmos.Laundromat/cosmos-1080p.mkv">cosmos-1080p.mkv</span>
         <span class="picker-size">1.1 GB</span>
@@ -281,6 +302,12 @@
 <file-list>
 <section class="picker" data-parked="false">
   <p class="picker-head">
+    <!-- NOTHING IS LOST BY THE UNIT BEING ABSENT HERE. The server has closed
+         this row to ticks (the third row's own sentence says so in full), so
+         there is no tick left for a price to be about - and the strip's
+         figure is empty for the same reason. A list that can spend nothing
+         states no price. -->
+    <span class="picker-total" aria-hidden="true"></span>
     <span class="picker-title">4 file(s), 3 video</span>
     <button type="button" class="picker-all" hidden>Select all</button>
     <span class="picker-armed" role="status"></span>
@@ -293,7 +320,7 @@
          takes the button away. -->
     <li class="picker-item" data-video="true" data-tick="asked" data-detail="true" data-expanded="false">
       <label class="picker-file" for="file-tick-20" title="this row captured this file - un-tick it to be offered a clear, which deletes its frames from disk; un-ticking by itself changes nothing">
-        <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-21" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for ed-1080p.mkv"></button>
+        <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-21" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for ed-1080p.mkv"></button>
         <input type="checkbox" value="0" id="file-tick-20" checked>
         <span class="picker-name" title="Elephants.Dream/ed-1080p.mkv">ed-1080p.mkv</span>
         <span class="picker-size">1.1 GB</span>
@@ -319,7 +346,7 @@
          leaves the button too, with a second press worth making. -->
     <li class="picker-item" data-video="true" data-tick="asked" data-detail="true" data-expanded="false">
       <label class="picker-file" for="file-tick-22" title="this row captured this file - un-tick it to be offered a clear, which deletes its frames from disk; un-ticking by itself changes nothing">
-        <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-23" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for ed-720p.mkv"></button>
+        <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-23" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for ed-720p.mkv"></button>
         <input type="checkbox" value="1" id="file-tick-22">
         <span class="picker-name" title="Elephants.Dream/ed-720p.mkv">ed-720p.mkv</span>
         <span class="picker-size">512.0 MB</span>
@@ -338,7 +365,7 @@
          what the POST would have said. -->
     <li class="picker-item" data-video="true" data-tick="closed">
       <label class="picker-file" for="file-tick-24" title="run 9c1f4a2e is done, so there is no run left for a tick to grow - one more file now is a new run with a new traffic ceiling, which is the intake line's job, or Regenerate's for a file already taken">
-        <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-25" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for ed-480p.mkv"></button>
+        <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-25" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for ed-480p.mkv"></button>
         <input type="checkbox" value="2" id="file-tick-24" disabled>
         <span class="picker-name" title="Elephants.Dream/ed-480p.mkv">ed-480p.mkv</span>
         <span class="picker-size">256.0 MB</span>
@@ -352,7 +379,7 @@
     </li>
     <li class="picker-item" data-video="false">
       <span class="picker-file" title="torpeek takes no frames from this file — either its extension is not one it opens, or it is a sample or trailer beside a much larger video">
-        <span class="picker-open" aria-hidden="true"></span>
+        <span class="picker-open disclosure-mark" aria-hidden="true"></span>
         <span class="picker-mark" aria-hidden="true">—</span>
         <span class="picker-name" title="Elephants.Dream/elephants-dream.nfo">elephants-dream.nfo</span>
         <span class="picker-size">3.0 KB</span>

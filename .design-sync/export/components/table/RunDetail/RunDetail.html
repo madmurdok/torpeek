@@ -126,6 +126,10 @@
   <file-list>
   <section class="picker" data-parked="false">
     <p class="picker-head">
+      <!-- The strip's figure, empty on a settled run: it states what a press
+           of Select all would spend, and there is no such press here. :empty
+           takes the box away. -->
+      <span class="picker-total" aria-hidden="true"></span>
       <span class="picker-title">4 file(s), 3 video</span>
       <!-- Parked rows only: "all of it" is the answer to a torrent whose whole
            list is undecided. On a row already fetching, the files left are the
@@ -136,7 +140,7 @@
     <ul class="picker-list">
       <li class="picker-item" data-video="true" data-tick="asked" data-detail="true" data-expanded="false">
         <label class="picker-file" for="file-tick-2" title="this row captured this file - un-tick it to be offered a clear, which deletes its frames from disk; un-ticking by itself changes nothing">
-          <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-3" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for 01-tears-of-steel-1080p.mkv"></button>
+          <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-3" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for 01-tears-of-steel-1080p.mkv"></button>
           <input type="checkbox" value="1" id="file-tick-2" checked>
           <span class="picker-name" title="Tears.of.Steel/01-tears-of-steel-1080p.mkv">01-tears-of-steel-1080p.mkv</span>
           <span class="picker-size">1.1 GB</span>
@@ -150,7 +154,7 @@
       </li>
       <li class="picker-item" data-video="true" data-tick="asked" data-detail="true" data-expanded="false">
         <label class="picker-file" for="file-tick-4" title="this row captured this file - un-tick it to be offered a clear, which deletes its frames from disk; un-ticking by itself changes nothing">
-          <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-5" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for 02-behind-the-scenes.mkv"></button>
+          <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-5" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for 02-behind-the-scenes.mkv"></button>
           <input type="checkbox" value="2" id="file-tick-4" checked>
           <span class="picker-name" title="Tears.of.Steel/02-behind-the-scenes.mkv">02-behind-the-scenes.mkv</span>
           <span class="picker-size">256.0 MB</span>
@@ -167,7 +171,7 @@
       </li>
       <li class="picker-item" data-video="true" data-tick="asked" data-detail="true" data-expanded="false">
         <label class="picker-file" for="file-tick-6" title="this row captured this file - un-tick it to be offered a clear, which deletes its frames from disk; un-ticking by itself changes nothing">
-          <button type="button" class="picker-open" aria-expanded="false" aria-controls="file-detail-7" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for 03-vfx-breakdown.mkv"></button>
+          <button type="button" class="picker-open disclosure-mark" aria-expanded="false" aria-controls="file-detail-7" title="this file's frames, metadata and buttons" aria-label="Frames and metadata for 03-vfx-breakdown.mkv"></button>
           <input type="checkbox" value="3" id="file-tick-6" checked>
           <span class="picker-name" title="Tears.of.Steel/03-vfx-breakdown.mkv">03-vfx-breakdown.mkv</span>
           <span class="picker-size">150.0 MB</span>
@@ -184,7 +188,7 @@
            "you cannot tick this" and only one of them is a colour. -->
       <li class="picker-item" data-video="false">
         <span class="picker-file" title="torpeek takes no frames from this file — either its extension is not one it opens, or it is a sample or trailer beside a much larger video">
-          <span class="picker-open" aria-hidden="true"></span>
+          <span class="picker-open disclosure-mark" aria-hidden="true"></span>
           <span class="picker-mark" aria-hidden="true">—</span>
           <span class="picker-name" title="Tears.of.Steel/tears-of-steel.nfo">tears-of-steel.nfo</span>
           <span class="picker-size">3.0 KB</span>

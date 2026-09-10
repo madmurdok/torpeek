@@ -144,9 +144,24 @@ function setServices(services) {
 // fetch has started - so a control that unticks boxes would say it can stop
 // something it cannot. TOR-184 is the ticket that gives un-ticking a real
 // meaning (cancel these), and it did not bring the control back with it.
+//
+// THE HEAD IS A COST STRIP SINCE TOR-229, which cost it one element and the
+// title one clause. .picker-total is the strip's own figure - what a press of
+// Select all would spend, said once for the whole list - and without it this
+// is a tinted head rather than a cost strip, because the per-row figure is no
+// longer drawn (filelist.css hides .picker-cost). It is written by
+// syncSelectAll out of the same `total` that fills .picker-armed beside it, so
+// there is one arithmetic and two registers, never two sums.
+//
+// aria-hidden, and it is the same decision .picker-mark's em dash records one
+// function down: a screen reader reading "16" learns nothing. The words are
+// already on the strip - .picker-armed states the multiplication in full while
+// the button is armed, and Select all's own title states it before that - so
+// hiding the figure hides a restatement rather than a fact.
 const LIST =
   '<section class="picker" hidden>' +
     '<p class="picker-head">' +
+      '<span class="picker-total" aria-hidden="true"></span>' +
       '<span class="picker-title"></span>' +
       '<button type="button" class="picker-all" hidden>Select all</button>' +
       // The armed note: what Select all is about to spend, and the ask for
@@ -266,6 +281,7 @@ class FileList extends HTMLElement {
     // list cannot pick up another's parts - which is the whole reason the page
     // can hold several open at once.
     this.pickerEl = this.querySelector(".picker");
+    this.pickerTotal = this.querySelector(".picker-total");
     this.pickerTitle = this.querySelector(".picker-title");
     this.pickerList = this.querySelector(".picker-list");
     this.pickerAll = this.querySelector(".picker-all");
@@ -278,6 +294,7 @@ class FileList extends HTMLElement {
     // and not here is exactly the typo it catches.
     for (const [name, node] of Object.entries({
       pickerEl: this.pickerEl,
+      pickerTotal: this.pickerTotal,
       pickerTitle: this.pickerTitle,
       pickerList: this.pickerList,
       pickerAll: this.pickerAll,
@@ -733,11 +750,18 @@ class FileList extends HTMLElement {
     // (entry.tickable), because the rule has a case this page cannot see.
     const parked = entry.state === "needs-action";
     this.pickerEl.dataset.parked = String(parked);
-    this.pickerTitle.textContent = this.fileListTitle(parked);
 
-    // Every box's state, every price, and Select all's own label and total.
-    // One function, and it has to run here as well as on each tick: a row that
-    // has just reached the parked state has boxes that have never been priced.
+    // Every box's state, every price, the list's own title and Select all's
+    // label and total. One function, and it has to run here as well as on each
+    // tick: a row that has just reached the parked state has boxes that have
+    // never been priced.
+    //
+    // THE TITLE IS WRITTEN IN THERE RATHER THAN HERE SINCE TOR-229, and the
+    // reason is the per-tick unit it now carries: that figure follows the
+    // intake count live, and reprice() calls updateFileCosts and nothing else.
+    // A title written here would be correct until somebody retyped the count
+    // and then quietly stale - which is exactly the failure a price shown in
+    // advance exists to avoid.
     this.updateFileCosts();
   }
 
@@ -750,7 +774,7 @@ class FileList extends HTMLElement {
   // list that stood in: a message with no "files" key cannot say how many
   // files the torrent holds, and claiming the video count as the total would
   // be the same misreport in a place a reader could not check.
-  fileListTitle(parked) {
+  fileListTitle(parked, n) {
     const entry = this.entry;
     // "tick a file to start it", not "pick what to capture": since TOR-181
     // there is nothing to pick and then confirm, and a sentence that says
@@ -778,10 +802,40 @@ class FileList extends HTMLElement {
       : entry.fetching.size > 0
         ? " — un-ticking a file it is fetching stops this torrent's fetch; frames already taken stay"
         : "";
+
+    // WHAT ONE TICK COSTS, AND THIS CLAUSE IS WHAT MAKES DIRECTION C LEGAL
+    // (TOR-229). The rule this page keeps is that a tick's price sits where
+    // the box that spends it is, so nobody ticks something expensive without
+    // having read the cost - and until TOR-229 the per-row figure was how it
+    // was kept.
+    //
+    // The figure came off the row because -n is frames PER VIDEO FILE: every
+    // tickable row's price is THE SAME NUMBER, differing never, so a column of
+    // them is one sentence printed once per row rather than a price at the
+    // point of spending. What actually differs between a 4.2 GB 2160p and a
+    // 256 MB 480p is traffic, which that figure does not report and never did.
+    // Said once here it is true of every row at once, and on screen without
+    // anything being hovered.
+    //
+    // SO IF THIS CLAUSE GOES, THE PER-ROW FIGURE HAS TO COME BACK - one
+    // deleted declaration in filelist.css - because then nothing on screen
+    // would say what a tick costs at all.
+    //
+    // GATED ON THERE BEING A TICK LEFT TO SPEND, not on the parked state: a
+    // row already fetching still offers its untaken files, and that is
+    // precisely the case where Select all is gone and the strip's own figure
+    // is blank, so this clause is the only carrier left there. Three
+    // conditions, and each is a case where the sentence would otherwise be
+    // false - the server refusing ticks on this row, nothing left to tick, or
+    // a count this page cannot yet name (passCount answers 0 for "the
+    // server's own -n", and "each tick takes server default" states nothing).
+    const spendable = n > 0 && entry.tickable && untickedVideos(entry).length > 0;
+    const unit = spendable ? " · each tick takes " + framesLabel(n) : "";
+
     if (!entry.fileListKnown) {
-      return entry.videos.length + " video file(s)" + suffix;
+      return entry.videos.length + " video file(s)" + suffix + unit;
     }
-    return entry.fileList.length + " file(s), " + entry.videos.length + " video" + suffix;
+    return entry.fileList.length + " file(s), " + entry.videos.length + " video" + suffix + unit;
   }
 
   // updateFileCosts re-states every row: whether its box may be clicked, what
@@ -795,6 +849,13 @@ class FileList extends HTMLElement {
   updateFileCosts() {
     const entry = this.entry;
     const n = passCount(entry, count());
+
+    // The head's own sentence, from the same n every row below is priced at -
+    // so the unit in the title and the figure a row would have shown cannot
+    // disagree, and both follow the intake count as it is typed. See
+    // syncFileList for why this is written here rather than there.
+    this.pickerTitle.textContent =
+      this.fileListTitle(entry.state === "needs-action", n);
 
     for (const [index, row] of this.rows) {
       const asked = entry.picked.has(index);
@@ -1063,6 +1124,14 @@ class FileList extends HTMLElement {
       this.pickerAll.textContent = "Select all";
       this.pickerAll.title = "";
       this.pickerArmed.textContent = "";
+      // AND THE STRIP'S FIGURE GOES WITH IT (TOR-229). There is nothing on
+      // offer here - a settled list, or one the server has closed - so there
+      // is nothing a press would spend, and a figure standing over a list
+      // that cannot spend it would be a price for a gesture nobody has.
+      // Written as "" rather than hidden: filelist.css takes the box away
+      // with :empty, so nothing in this file can beat the UA's [hidden] rule
+      // by declaring display on the class.
+      this.pickerTotal.textContent = "";
       return;
     }
 
@@ -1071,6 +1140,19 @@ class FileList extends HTMLElement {
     const sum = total
       ? remaining.length + " file(s) × " + n + " = " + total + " frames"
       : remaining.length + " file(s) at the server's own frame count";
+
+    // THE STRIP'S FIGURE, from the arithmetic just above and from nothing
+    // else (TOR-229) - the same `total` the armed sentence states in words a
+    // few lines down, so the number on the strip and the sentence beside it
+    // cannot be two answers to one question. It is written here, before the
+    // armed/unarmed branch, because it is a fact about the LIST rather than
+    // about the button's state: what one press would spend is the same
+    // number whether or not that press has been asked for yet.
+    //
+    // Empty when the total is 0, which is "the server's own -n": the page
+    // does not know the figure, and the sentence beside it says so in words
+    // rather than showing a nought.
+    this.pickerTotal.textContent = total ? String(total) : "";
 
     if (!entry.armed) {
       this.pickerAll.removeAttribute("data-armed");
