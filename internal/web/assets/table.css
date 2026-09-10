@@ -40,19 +40,37 @@ run-table { display: block; }
 /* TOR-137: the torrent table's new home, between the pinned intake above and
    the detail pane below. */
 .runs { margin: 0 0 1.5rem; }
-/* THE PLATE (TOR-231, direction A1): the kit's header strip, filled with the
-   accent, ink in the void so the label clears AA on it (--plate-ink is the
-   ink every filled accent strip on the page already uses). Margin drops to 0
-   - it used to leave a gap before the header band, and a filled plate reads
+/* THE PLATE (TOR-231, direction A1): the kit's header strip. Margin drops to
+   0 - it used to leave a gap before the header band, and a filled plate reads
    as one continuous header WITH that band rather than as a floating label
-   above it, so the gap goes. It is a heading, so it takes the accent without
-   competing with an open or a live row: it names the panel rather than
-   marking a state inside it. */
+   above it, so the gap goes.
+
+   IT IS NO LONGER FILLED WITH THE ACCENT (TOR-238), and the sentence that
+   changed is this rule's own. TOR-231 wrote that a heading "takes the accent
+   without competing with an open or a live row: it names the panel rather
+   than marking a state inside it". Measured on the running page rather than
+   reasoned about: this one element painted 37,741 px2 of accent - 62% of all
+   the accent on a page holding two open run rows and two open file details -
+   against 5,213 px2 for the four marks that do say where you are. It did not
+   compete with them; it buried them. --accent's own rule in tokens.css is
+   "this is live or this is where you are - nothing decorative wears it", and
+   a heading naming a panel is neither, so the fill went rather than the rule.
+   docs/front-end.md rejected the file plate in these exact terms - "the
+   loudest object in the frame", "four accent objects in one view" - while
+   this plate, which is the same object one level up, kept its fill; TOR-238
+   is that argument applied where it was already true.
+
+   IT IS STILL A PLATE. Only the two colours move: the strip, the zero margin,
+   the mono, the uppercase and the .3em tracking are all TOR-231's and all
+   still say "header band". --s3 is the top rung of the surface ladder, one
+   step above the band's own --plate-ground directly below it, so the strip
+   still reads as a lifted strip rather than merging into the band; --ink on
+   --s3 measures 12.91 (:root's own ink table) against text's 4.5 floor. */
 .runs-title {
   margin: 0;
   padding: .5rem .85rem;
-  background: var(--accent);
-  color: var(--plate-ink);
+  background: var(--s3);
+  color: var(--ink);
   font-family: var(--mono);
   /* 400, not 600: the mono family has one weight (tokens.css). */
   font-weight: 400;
@@ -810,9 +828,25 @@ run-table { display: block; }
    moved for twenty seconds legible as a slow frame rather than as a bar
    measuring the wrong thing.
 
-   Deliberately thin and deliberately accent-coloured: it is the one thing in
-   the panel that moves, and it must read as the tool working rather than as a
-   state needing attention - which is why it is not --warn and not --ok. */
+   Deliberately thin, and it must read as the tool working rather than as a
+   state needing attention - which is why it is not --warn and not --ok.
+
+   IT IS NO LONGER ACCENT-COLOURED (TOR-238), and this is the one demotion in
+   that ticket whose object had a real claim on it: the bar is the one thing
+   in the row that MOVES, and movement is as literal a reading of "this is
+   live" as the page has. It lost on the budget rather than on the meaning.
+   Its own row already says live twice - the RUNNING badge below keeps the
+   accent, and it says so in a word as well as a colour - and a row saying one
+   thing with two accent marks is exactly the duplication docs/front-end.md
+   rejected the file plate for ("two marks sit touching and say the same
+   thing"). With the badge kept and this demoted, a page holding open rows and
+   a live run carries four accent kinds, which is that document's own budget;
+   with both, five.
+   --ink puts it in the same light-on-dark as the reach strip below it
+   (framepanel.css), which is the right family for it anyway: both are
+   segmented bars of what has been taken, one across a file's pieces and one
+   across a file's capture points. Measured facts are light; state is
+   coloured. */
 .run-progress {
   display: flex;
   /* 2px, not 1px, since TOR-231: the gap opens up so the segments read as
@@ -851,6 +885,6 @@ run-table { display: block; }
      along the direction the bar reads in, so a part-done segment looks like
      progress through it and not like a shorter block. */
   background: linear-gradient(to right,
-    var(--accent) calc(var(--fill, 0) * 100%),
+    var(--ink) calc(var(--fill, 0) * 100%),
     var(--s3) 0);
 }

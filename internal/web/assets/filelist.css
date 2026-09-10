@@ -213,9 +213,24 @@ file-detail[hidden] { display: none; }
   clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
   cursor: pointer;
 }
+/* A TICKED BOX IS LIGHT, NOT ACCENT (TOR-238). It was --accent, ground and
+   border both, and the accent means "this is live or this is where you are"
+   (tokens.css). A tick is neither: on a run still being chosen it says "this
+   file is asked for", and on a finished one it says "this file was taken" -
+   a selection and a record, both facts about intent rather than about state.
+   And it is the accent object that multiplies worst: one per ticked file, so
+   a twenty-five file season pack ticked whole puts twenty-five of them in a
+   view whose budget is four (docs/front-end.md).
+   --ink FILLED, and the mark keeps working unchanged: --tick-mark's ink is
+   --plate-ink's value written out (see its own comment in tokens.css), which
+   measures 16.82 against --ink - where it measured 12.27 against the accent,
+   so the tick is now MORE legible than it was. The box against its own
+   surroundings is --ink on --s1, 15.91. Light-on-dark is this page's new
+   affirmative: the two primary buttons wear the same fill, so "I chose this"
+   and "press this" read as one vocabulary and neither borrows the accent's. */
 .picker input[type="checkbox"]:checked {
-  border-color: var(--accent);
-  background-color: var(--accent);
+  border-color: var(--ink);
+  background-color: var(--ink);
   background-image: var(--tick-mark);
   background-repeat: no-repeat;
   background-position: center;
@@ -982,18 +997,38 @@ file-detail[hidden] { display: none; }
   box-shadow: none;
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }
+/* NEITHER BUTTON WEARS THE ACCENT AT REST ANY MORE (TOR-238), and the pair's
+   own sentence above survives it intact: filled versus outlined is still what
+   says which is which, still without a third colour. What changes is which
+   colour, because the one they shared was the accent and a button is not a
+   state. intake.css already draws this line for the controls one panel up -
+   "an idle input is decorative furniture, not live or where you are", with
+   --edge for the resting edge and the accent kept for focus - and these two
+   were the exception to it. Rested: filled --ink for the primary, --edge and
+   --ink-2 for the secondary, which is exactly .picker-all's own resting
+   treatment one level up, so the page now has ONE secondary-button look.
+
+   THE ACCENT COMES BACK ON HOVER AND FOCUS, and that is not a loophole: the
+   pointer or the ring IS where you are, which is the accent's own second
+   meaning. button:hover:not(:disabled) in intake.css (0,2,1) already lights
+   every button's border, these two included, so the hover rules below only
+   have to move the ground.
+
+   Measured for the fill: --plate-ink on --ink is 16.82 (it was 12.27 on the
+   accent), and --ink-2 on --s1, the panel the outlined one sits on, is 7.37 -
+   both over text's 4.5. */
 .file-regen-go {
   border: 0;
-  background: var(--accent);
+  background: var(--ink);
   color: var(--plate-ink);
 }
 .file-regen-go:hover { background: var(--highlight); }
 .file-compare {
-  border: 1px solid var(--accent);
+  border: 1px solid var(--edge);
   background: transparent;
-  color: var(--accent);
+  color: var(--ink-2);
 }
-.file-compare:hover { background: var(--accent-dim); }
+.file-compare:hover { background: var(--hover); color: var(--ink); }
 /* AN INSET RING, AND THE CHAMFER IS THE WHOLE REASON. Neither button declared
    a focus style before this ticket, so both took the UA's own ring - which is
    an OUTLINE, painted outside the border box. clip-path clips everything an
@@ -1002,8 +1037,14 @@ file-detail[hidden] { display: none; }
    nothing and -3px renders a ring the two cuts bite into. So the moment these
    two gained their cut they would have become keyboard-invisible, which is
    the kind of thing a screenshot of a mouse user never shows.
-   -2px puts every pixel of the ring inside the clip. --highlight on the
-   filled button, because the accent IS its ground and a cyan ring on cyan is
-   no ring; the accent on the outlined one, whose ground is the panel. */
-.file-regen-go:focus-visible { outline: 2px solid var(--highlight); outline-offset: -2px; }
+   -2px puts every pixel of the ring inside the clip. The offsets stay exactly
+   where TOR-230 measured them; only the filled button's ring COLOUR moves
+   (TOR-238), for the same reason it was --highlight rather than the accent in
+   the first place. That reason was "the accent IS its ground and a cyan ring
+   on cyan is no ring"; the ground is --ink now, and --highlight on --ink
+   measures 1.07 - an acid ring on near-white is no ring either. --plate-ink,
+   the ink already on that button, measures 16.82 against it and is the
+   darkest thing the token set has. The outlined one keeps the accent: its
+   ground is still the panel, where the accent measures 11.6 against --s1. */
+.file-regen-go:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: -2px; }
 .file-compare:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

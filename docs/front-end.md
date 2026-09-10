@@ -1666,3 +1666,91 @@ focus ring and `:not([hidden])` are all techniques already on the page.
 - **`.torrent-note` is legible where it landed.** With a sentence in it
   ("sent to /srv/watch") it renders in the mono at `--ink-2` directly under the
   header, above the caption; empty, both it and its paragraph's margins are gone.
+
+## The accent has a budget now, and it was applied to what shipped (TOR-238)
+
+`--accent` has meant "this is live or this is where you are - nothing
+decorative wears it" since TOR-113, and for eleven releases **nothing counted**.
+The rule was written, quoted in review, and never once turned into a number.
+
+This document is where that failure is visible, which is why the fix is
+recorded here rather than only beside the token. Two sections up, the file
+plate was rejected for putting "four accent objects in one view" and for being
+"the loudest object in the frame, louder than the run row header that is its
+own parent". Both sentences were true, unchanged, **of what had already
+shipped** - and the plate, which never shipped, is the only object the argument
+was ever applied to.
+
+### What was measured, and how
+
+Measured in Chrome on a page holding two open run rows and two open file
+details - served by an untracked harness (`.tor238/harness.go`, a measuring
+rig, not something the project ships) over a fixture results tree, so no
+torrent had to be seeded to reach that state. Every figure below is a painted
+area or a count, not a timing.
+
+| | before | after |
+|---|---|---|
+| accent kinds in one view | 9 | 4 |
+| accent elements | 25 | 5 |
+| share of painted accent held by the marks that say *where you are* | 8.6% | 93.6% |
+
+`.runs-title` alone painted 37,741 px2 - **62% of all the accent on the page** -
+against 5,213 px2 for the four elements that mark a location. A heading
+naming a panel is neither live nor where you are. It did not compete with the
+marks; it buried them.
+
+### The four that spend the budget
+
+    .run-row[data-expanded="true"]    where you are
+    .run-detail-cell's rail           where you are, continued
+    .status[data-state="live"]        the event stream is live
+    .run-badge running / replaying    this run is live
+
+Nothing else on a resting page may wear it. **Hover and focus are exempt and
+always were** - `intake.css` has said "Focus is where the accent belongs" since
+it was written, and the pointer and the ring *are* where you are, with never
+more than one of either on screen. Adding a fifth means demoting one of these
+four.
+
+### What was demoted, and what it wears instead
+
+The demotions are not an absence. They are one new vocabulary: **light-on-dark
+for what was measured and for what acts, colour for state.** No token was
+added and nothing moved off a token.
+
+| object | file | why it lost |
+|---|---|---|
+| the runs plate | `table.css` | a heading is furniture |
+| the row's progress bar | `table.css` | its own row already says live in the badge, in a word as well as a colour |
+| the reach strip's blocks | `framepanel.css` | a measurement, past tense - and 96 blocks per strip |
+| a ticked checkbox | `filelist.css` | a selection, and one per ticked file |
+| Regenerate and Compare | `filelist.css` | a button is not a state |
+| Take frames | `intake.css` | four accent-tinted layers on one resting control |
+
+Each rule carries its own reasoning at its own site, which is where the next
+person editing it will be looking. The progress bar is the one demotion whose
+object had a real claim: it is the one thing in the row that *moves*, and
+movement is as literal a reading of "this is live" as the page has. It lost on
+the budget, not on the meaning.
+
+Contrasts checked wherever ink changed: `--plate-ink` on `--ink` 16.82 (the
+tick was 12.27 on the accent, so it is *more* legible now), `--ink` on `--s3`
+12.91, `--ink-2` on `--s1` 7.37, `--ink` on `--bg` 17.02. The filled button's
+focus ring moved to `--plate-ink` because `--highlight` on `--ink` is **1.07** -
+an acid ring on near-white is no ring, the same defect `--highlight` was chosen
+to avoid back when the ground was cyan.
+
+### What was deliberately not counted, and not reopened
+
+- **The lightbox and the compare dialog keep their accent.** Both are overlays
+  drawn over the page, not objects in it, and each is its own view with its own
+  count (the lightbox carries four: the tab label, the live dot, the zoom pill
+  at full, and Close). The budget is per view; extending it over them is a
+  separate ticket, not a silent sweep.
+- **`base.css`'s drop zone** is a drag-over state - live by definition, and
+  transient.
+- **1.5.0's open-row decision is untouched.** The owner took it from two
+  renders and the section above records the cost of reversing it. This ticket
+  changes what *competes* with those marks, never what they are, and
+  `TestTheOpenRowIsMarkedByTheChevronAlone` still passes.

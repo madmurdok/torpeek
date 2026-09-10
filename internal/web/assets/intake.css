@@ -165,19 +165,46 @@ select, button {
   border: 1px solid var(--edge);
 }
 /* Take frames is the one filled control on the page: it is the thing that
-   spends traffic, and it should look like it. */
+   spends traffic, and it should look like it.
+
+   IT IS LOUD IN INK NOW, NOT IN THE ACCENT (TOR-238). It used to be
+   --accent-dim ground, accent text, accent border and --glow, which is four
+   accent-tinted layers on one resting control - and this file's own two
+   neighbouring comments already said why that was wrong: "--accent is
+   reserved for 'this is live or this is where you are'; a permanently
+   accented intake would be exactly the furniture-spending that rule exists to
+   prevent", and "Focus is where the accent belongs". A button that has not
+   been pressed is not live and is not where you are; it is the loudest piece
+   of furniture on the page, which is a different thing and now has a
+   different colour. The glow goes with the fill: it is cyan too
+   (--glow's own rgba is the accent's), so keeping it would have kept the
+   accent on the control while claiming to have taken it off.
+
+   LIGHT-ON-DARK IS THE PAGE'S AFFIRMATIVE since TOR-238 - the same fill a
+   ticked checkbox and Regenerate wear (filelist.css) - so "the control that
+   acts" reads as one vocabulary across three panels and none of it borrows a
+   state colour. --plate-ink on --ink measures 16.82.
+
+   HOVER HAS TO BE STATED HERE, and the specificity is why: the shared
+   button:hover rule below only lights a border, which on a filled control is
+   a cyan hairline against near-white at 1.07 - invisible, and pointless even
+   if it were not. --highlight is the kit's own filled-control hover
+   (tokens.css), the same one Regenerate takes, and (0,3,1) beats it. */
 button[type="submit"] {
   font-family: var(--mono);
   /* 400, not 600: the mono family has one weight (tokens.css). The filled
-     ground and the accent are what make this the loud control, not the
-     weight. */
+     ground is what makes this the loud control, not the weight. */
   font-weight: 400;
   text-transform: uppercase;
   letter-spacing: var(--track);
-  background: var(--accent-dim);
-  color: var(--accent);
-  border-color: var(--accent);
-  box-shadow: var(--glow);
+  background: var(--ink);
+  color: var(--plate-ink);
+  border-color: var(--ink);
+  box-shadow: none;
+}
+button[type="submit"]:hover:not(:disabled) {
+  background: var(--highlight);
+  border-color: var(--highlight);
 }
 button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { opacity: .5; }
