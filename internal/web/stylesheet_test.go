@@ -136,7 +136,6 @@ func TestTheStylesheetIsWellFormed(t *testing.T) {
 //     absence would silently remove a
 //     control rather than a decoration
 //   - .thumb-pending, .thumb-failed        the thumbnail cell states (TOR-110)
-//   - .run-detail::before                  the detail panel's corner brackets
 //   - .lightbox-view                        the full-size panel's clipped
 //     window (TOR-172), added here because
 //     it is the one selector in that block
@@ -146,11 +145,20 @@ func TestTheStylesheetIsWellFormed(t *testing.T) {
 //     decide the fit, so losing it loses
 //     both halves at once
 //
-// This is a presence check, not a rule-by-rule one: .thumb-pending,
-// .thumb-failed and .run-detail::before each appear in more than one
-// selector list in app.css, so this only notices if every one of a class's
-// occurrences is gone, not a single swallowed rule that leaves the name
-// intact elsewhere. .intake, .run-progress, .run-progress-seg and
+// .run-detail::before WAS ON THIS LIST AND CAME OFF WITH THE RULE (TOR-232).
+// The detail's two corner brackets are gone - HUD direction B2 takes them off
+// because the top-left one sat a few pixels from the detail cell's accent rail
+// and at any weight that got it off the accent the two read as one bent shape
+// rather than as a corner and an edge (detail.css carries the full reasoning).
+// A name left on this list after its rule is deliberately deleted fails on the
+// decision rather than on a mistake, which is the worst way to find out about
+// one; TestTheDetailHasNoCornerBracketsLeft (rundetailb2_test.go) is what
+// guards the removal from the other side, so re-adding the rule is caught too.
+//
+// This is a presence check, not a rule-by-rule one: .thumb-pending and
+// .thumb-failed each appear in more than one selector list in app.css, so for
+// those this only notices if every one of a class's occurrences is gone, not a
+// single swallowed rule that leaves the name intact elsewhere. .intake, .run-progress, .run-progress-seg and
 // .reach-block each occur exactly once, so for those the check is exact -
 // which is why .intake, extending the comment already sitting right above it
 // over the whole rule, is the shape used below to verify this test can fail
@@ -169,7 +177,6 @@ func TestTheLoadBearingSelectorsSurvive(t *testing.T) {
 		".run-again",
 		".thumb-pending",
 		".thumb-failed",
-		".run-detail::before",
 		".lightbox-view",
 	} {
 		if !hasSelector(live, sel) {
@@ -1305,20 +1312,29 @@ func TestSaveTorrentSitsInTheHeaderBesideCancel(t *testing.T) {
 
 	actionsIdx := strings.Index(headerBlock, `class="run-detail-header-actions"`)
 	saveIdx := strings.Index(headerBlock, `class="torrent-save"`)
+	sendIdx := strings.Index(headerBlock, `class="torrent-send"`)
 	cancelIdx := strings.Index(headerBlock, `class="run-detail-cancel"`)
 	if actionsIdx < 0 {
-		t.Fatal("the header template has no .run-detail-header-actions group - Save .torrent and " +
-			"Cancel each need a fixed slot in it, not their own separate pinning")
+		t.Fatal("the header template has no .run-detail-header-actions group - Save .torrent, " +
+			"Send to my client and Cancel each need a fixed slot in it, not their own " +
+			"separate pinning")
 	}
-	if saveIdx < 0 || cancelIdx < 0 {
-		t.Fatalf("the header template is missing torrent-save (index %d) or run-detail-cancel "+
-			"(index %d)", saveIdx, cancelIdx)
+	if saveIdx < 0 || sendIdx < 0 || cancelIdx < 0 {
+		t.Fatalf("the header template is missing torrent-save (index %d), torrent-send (index "+
+			"%d) or run-detail-cancel (index %d)", saveIdx, sendIdx, cancelIdx)
 	}
-	if !(actionsIdx < saveIdx && saveIdx < cancelIdx) {
+	// SEND JOINED THE GROUP IN TOR-232 and sits between the two, which is
+	// where the two things you can do WITH the .torrent end up adjacent.
+	// Cancel is still last, and that half is unchanged rather than merely
+	// still true: it is flush against the header's own right edge, and the
+	// group is `position: sticky` there, so anything after it would move the
+	// one control whose position TOR-169 fixed.
+	if !(actionsIdx < saveIdx && saveIdx < sendIdx && sendIdx < cancelIdx) {
 		t.Errorf("the header's controls are not in the order .run-detail-header-actions, "+
-			"torrent-save, run-detail-cancel (actions=%d save=%d cancel=%d) - Cancel has to come "+
-			"last so it stays flush against the header's own right edge regardless of Save",
-			actionsIdx, saveIdx, cancelIdx)
+			"torrent-save, torrent-send, run-detail-cancel (actions=%d save=%d send=%d "+
+			"cancel=%d) - Cancel has to come last so it stays flush against the header's "+
+			"own right edge regardless of the two beside it",
+			actionsIdx, saveIdx, sendIdx, cancelIdx)
 	}
 	if !strings.Contains(headerBlock, `class="run-detail-cancel" type="button" data-idle>`) {
 		t.Error(`Cancel's template markup does not start with data-idle - it must not start ` +
@@ -1335,13 +1351,21 @@ func TestSaveTorrentSitsInTheHeaderBesideCancel(t *testing.T) {
 		t.Fatal("the .torrent-actions template is never closed")
 	}
 	actionsBlock := live[actionsBlockStart : actionsBlockStart+actionsBlockEnd]
-	if strings.Contains(actionsBlock, "torrent-save") {
-		t.Error(".torrent-actions still contains torrent-save - Save .torrent moved into the " +
-			"header (TOR-169) and must not also render here, or the same control shows twice")
+	// BOTH CONTROLS ARE IN THE HEADER NOW, and neither may also render here:
+	// Save moved up in TOR-169 and Send followed in TOR-232, so a copy left
+	// behind is the same control on screen twice. What is left in this
+	// paragraph is the note and only the note.
+	for _, moved := range []string{"torrent-save", "torrent-send"} {
+		if strings.Contains(actionsBlock, moved) {
+			t.Errorf(".torrent-actions still contains %s - it moved into the pinned header "+
+				"group and must not also render here, or the same control shows twice", moved)
+		}
 	}
-	if !strings.Contains(actionsBlock, "torrent-send") {
-		t.Error(".torrent-actions lost torrent-send along with torrent-save - only the save " +
-			"link was meant to move, not the whole group")
+	if !strings.Contains(actionsBlock, "torrent-note") {
+		t.Error(".torrent-actions has lost torrent-note. The note is the whole of what is " +
+			"left below the header - the one confirmation a send can have, since nothing " +
+			"here can watch a torrent client pick a file up - so an empty paragraph is " +
+			"not what this move was supposed to leave behind")
 	}
 }
 

@@ -379,7 +379,10 @@ func TestAClippedControlKeepsItsFocusRingInsideTheClip(t *testing.T) {
 			"this scan broke rather than that the chamfers went", len(clipped), clipped)
 	}
 
-	for _, sel := range []string{".file-regen-go", ".file-compare", ".thumb-delete"} {
+	// .run-again-go joined the three in TOR-232: HUD direction B2 gives Top up
+	// the same chamfer, and it is the one filled control in the run's detail -
+	// so the same measurement applies to it and the same offset is required.
+	for _, sel := range []string{".file-regen-go", ".file-compare", ".thumb-delete", ".run-again-go"} {
 		if !clipped[sel] {
 			t.Errorf("%s no longer carries a clip-path of its own. If the chamfer went, "+
 				"the negative focus offset below is no longer required and this check "+
@@ -441,9 +444,14 @@ func TestAClippedControlKeepsItsFocusRingInsideTheClip(t *testing.T) {
 func TestTheExportDrawsAChevronOnEveryDisclosureItNames(t *testing.T) {
 	const root = "../../.design-sync/export"
 
-	// The three parts, which is the whole set: one per nesting level, named in
-	// base.css's own .disclosure-mark comment.
-	parts := map[string]bool{"run-toggle-icon": true, "picker-open": true, "meta-toggle-icon": true}
+	// The four parts, which is the whole set: one per disclosure the page has -
+	// the three nesting levels named in base.css's own .disclosure-mark comment,
+	// plus the run's own ledger inside the detail (TOR-232), which sits at the
+	// same depth as a file's block and wears the same mark.
+	parts := map[string]bool{
+		"run-toggle-icon": true, "picker-open": true, "meta-toggle-icon": true,
+		"run-again-mark": true,
+	}
 	attr := regexp.MustCompile(`\b(?:class|className)="([^"]*)"`)
 
 	type miss struct{ path, value string }

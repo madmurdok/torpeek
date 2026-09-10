@@ -447,11 +447,22 @@ func TestEverythingHiddenFromJSCanActuallyBeHidden(t *testing.T) {
 		"pickerEl":    {".picker"},
 		"pickerAll":   {".picker-all"},
 		"pickerArmed": {".picker-armed"},
-		// The three disclosure regions, hidden by accordion.js and nothing
-		// else: a torrent's detail row, a video file's own slot, and the
-		// Metadata block inside that. .file-detail is the one of the three
-		// that has ever needed its own [hidden] rule, and it still has one.
-		"region": {".run-detail-row", ".file-detail", ".meta-body"},
+		// The FOUR disclosure regions, hidden by accordion.js and nothing
+		// else: a torrent's detail row, a video file's own slot, the Metadata
+		// block inside that, and - since TOR-232 - the run's own ledger inside
+		// the detail. .file-detail is the one of the four that has ever needed
+		// its own [hidden] rule, and it still has one.
+		//
+		// .run-again-body IS THE ONE THAT DECLARES A DISPLAY AND STILL NEEDS
+		// NO COMPANION, which is the other honest way out of this trap and the
+		// only one on the page: its rule is `.run-again-body:not([hidden])`,
+		// so it does not MATCH while the region is hidden and there is nothing
+		// for the UA's rule to lose to. ruleBodiesNaming cannot see that form
+		// (the selector is not followed by `,` or `{`), so this entry passes
+		// by declaring nothing - and the moment somebody writes the bare
+		// `.run-again-body { display: flex }` the first draft of that patch
+		// had, this line is what fails.
+		"region": {".run-detail-row", ".file-detail", ".meta-body", ".run-again-body"},
 		// The table's own empty-state paragraph, which came into this scan
 		// with TOR-195 only because the receiver widened to `this` - it was
 		// always hidden the same way, through a part the element found inside

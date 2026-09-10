@@ -1,7 +1,19 @@
 // THE DISCLOSURE (TOR-212, reworked into a WRAPPER by TOR-222), and it is the
-// page's most characteristic interaction: three places open and close, at
-// three depths, nested inside each other, and before TOR-212 they were three
-// copies of the same three DOM writes.
+// page's most characteristic interaction: places open and close, at three
+// depths, nested inside each other, and before TOR-212 they were three copies
+// of the same three DOM writes.
+//
+// FOUR PLACES SINCE TOR-232, at the same three depths. The run's own top-up
+// offer inside a detail became a disclosure too, at LEVEL 2 - the depth it
+// sits at, one in from the run, the same as a video file's block - and it is
+// this class's first use outside the three it was built from, which is the
+// claim TOR-222 made when it turned the component into a wrapper over a box
+// the caller provides. Nothing had to be arranged for it: <section
+// class="run-again"> was already the box, its <h3> the header and the body its
+// sibling. A LEVEL IS A DEPTH, not a component name - what it decides is how
+// loudly the open state is dressed - so level 2's name below is still "file",
+// after the first thing that sat at this depth rather than as a claim that
+// nothing else may.
 //
 // WHAT WAS ALREADY THERE, so this is a consolidation rather than an invention:
 //

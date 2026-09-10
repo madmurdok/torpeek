@@ -1114,6 +1114,15 @@ function newRunState(id) {
     // this run may open or close it, so a person's click cannot be undone
     // from under them by a frame landing.
     expanded: false,
+    // And whether the run's own ledger inside that detail is open (TOR-232) -
+    // the fourth disclosure on the page and the fourth flag on a record rather
+    // than inside a component. Changed only inside run-detail.js's
+    // setAgainExpanded, under exactly the rule above.
+    //
+    // IT IS NOT CLEARED BY resetRunState, deliberately and for the same reason
+    // `expanded` is not: both are a person's choice about what they are
+    // looking at, not something the replayed history is about to state again.
+    againExpanded: false,
   };
 }
 
