@@ -74,19 +74,17 @@ export function RunTable({ hostRef, empty = true, children }) {
       <section id="runs" className="runs">
         <h2 className="runs-title">Torrents</h2>
         <div className="run-table-wrap">
-          <table id="run-table" className="run-table">
-            <thead>
-              <tr>
-                <th scope="col" data-sort="name" tabIndex={0} role="button" aria-sort="none">Name</th>
-                <th scope="col" data-sort="when" tabIndex={0} role="button" aria-sort="descending">Added</th>
-                <th scope="col" data-sort="status" tabIndex={0} role="button" aria-sort="none">Status</th>
-                {/* The six live columns are inserted between these two by
-                    buildLiveColumnHeaders() - see this file's own heading. */}
-                <th scope="col" className="run-actions-header" aria-hidden="true"></th>
-              </tr>
-            </thead>
-            <tbody id="run-list">{children}</tbody>
-          </table>
+        <div id="run-table" className="run-grid">
+          <div className="run-grid-head-row">
+          <div className="run-grid-head" scope="col" data-sort="name" tabIndex={0} role="button" aria-sort="none"><span className="run-th-label">Name</span><span className="col-resizer" aria-hidden="true"></span></div>
+          <div className="run-grid-head" scope="col" data-sort="when" tabIndex={0} role="button" aria-sort="descending"><span className="run-th-label">Added</span><span className="col-resizer" aria-hidden="true"></span></div>
+          <div className="run-grid-head" scope="col" data-sort="status" tabIndex={0} role="button" aria-sort="none"><span className="run-th-label">Status</span><span className="col-resizer" aria-hidden="true"></span></div>
+            {/* The six live columns are inserted between these two by
+                buildLiveColumnHeaders() - see this file's own heading. */}
+            <div className="run-grid-head run-actions-header" scope="col" aria-hidden="true"></div>
+          </div>
+          <div id="run-list">{children}</div>
+        </div>
         </div>
         {/* The one genuinely empty state: no torrents at all. The element
             hides it the moment newRow() appends a first row. */}

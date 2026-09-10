@@ -31,10 +31,12 @@
  * fixed sample of what it fills itself with is RunDetail.html beside this
  * file - which is also the markup a design should copy.
  *
- * IN REAL USE A PARENT MOUNTS THIS. <run-table>'s newRow() hands out a
- * colspanned `detailCell` and app.js mounts one of these in it; nothing on
- * the page puts a <run-detail> anywhere else. Rendered on its own it is a
- * detail with no row above it and no table around it - which also costs it
+ * IN REAL USE A PARENT MOUNTS THIS. <run-table>'s newRow() hands out the
+ * `.run-detail-row`'s own `.run-detail-cell` and app.js mounts one of these
+ * in it; nothing on the page puts a <run-detail> anywhere else. There is no
+ * colspan any more - TOR-215 replaced the table with a grid and the detail
+ * spans it with `grid-column: 1 / -1`. Rendered on its own it is a
+ * detail with no row above it and no grid around it - which also costs it
  * its own ground and accent rail, since those come from
  * `.run-table .run-detail-cell`, a selector that requires the table's class.
  * The card carries that ancestry for exactly this reason.
