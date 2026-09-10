@@ -1469,6 +1469,107 @@ func TestTheConcatenationOrderIsThePagesOwn(t *testing.T) {
 	}
 }
 
+// exportStylesheetPath is .design-sync/export/styles.css, relative to this
+// package's directory (internal/web). It is read from DISK rather than
+// through embedded.ReadFile, on purpose: internal/web's //go:embed directive
+// only reaches internal/web/assets (assets.go), and .design-sync/export
+// sits outside that tree entirely - it is never compiled into the binary at
+// all. So there is no embedded copy this test could reach for even if it
+// wanted to; reading the repo-root-relative path is not a shortcut around
+// the embedded FS, it is the only FS this file is ever on.
+const exportStylesheetPath = "../../.design-sync/export/styles.css"
+
+// TestExportStylesheetOrderMatchesThePage is TestTheConcatenationOrderIsThePagesOwn's
+// argument, one hop further out.
+//
+// That test holds stylesheetFiles - the Go test helper's idea of the load
+// order - to index.html, because a hand-written list silently disagreeing
+// with the page would leave every CSS test green while comparing a
+// concatenation the browser never builds. .design-sync/export/styles.css's
+// @import list is a THIRD copy of that same order, and it answers to a
+// stricter reader than either: a rendered design receives ONLY this file's
+// transitive @import closure and nothing else torpeek ships - not
+// index.html, not stylesheetFiles, not the four rule pairs' own comments
+// explaining why order matters. If this list drops a file or reorders one,
+// the design agent building against it never sees the file this repo's own
+// tests keep green, and never sees the cascade this repo's own tests defend
+// - not because the design is wrong, but because it was handed a stylesheet
+// this project never actually serves. TOR-208 grew the export from three
+// files to eight and left this exact gap open (recorded in
+// .design-sync/NOTES.md as "A GAP WORTH KNOWING"); this closes it the same
+// way TestTheConcatenationOrderIsThePagesOwn closed the first one - by
+// reading the order back from its source rather than hoping a second list
+// kept up with it.
+func TestExportStylesheetOrderMatchesThePage(t *testing.T) {
+	html, err := embedded.ReadFile("assets/index.html")
+	if err != nil {
+		t.Fatalf("reading the embedded index.html: %v", err)
+	}
+
+	re := regexp.MustCompile(`<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"`)
+	var linked []string
+	for _, m := range re.FindAllStringSubmatch(string(html), -1) {
+		linked = append(linked, m[1])
+	}
+	if len(linked) == 0 {
+		t.Fatal("index.html links no stylesheet at all - either the page stopped " +
+			"styling itself or this test's regex stopped matching the markup; " +
+			"both are failures, and a silent pass here would hide either")
+	}
+
+	css, err := os.ReadFile(exportStylesheetPath)
+	if err != nil {
+		t.Fatalf("reading %s from disk: %v - this file is NOT embedded "+
+			"(internal/web's //go:embed directive only reaches internal/web/assets), "+
+			"so there is no embedded.ReadFile call that could ever reach it; a design "+
+			"gets it by whatever uploads .design-sync/export, never by anything this "+
+			"binary serves", exportStylesheetPath, err)
+	}
+
+	importRe := regexp.MustCompile(`@import\s+url\("([^"]+)"\)`)
+	var imported []string
+	for _, m := range importRe.FindAllStringSubmatch(string(css), -1) {
+		imported = append(imported, m[1])
+	}
+	if len(imported) == 0 {
+		t.Fatalf("%s has no @import at all - either the export stopped shipping "+
+			"styles or this test's regex stopped matching its own @import lines",
+			exportStylesheetPath)
+	}
+
+	if len(imported) != len(linked) {
+		importedSet := make(map[string]bool, len(imported))
+		for _, name := range imported {
+			importedSet[name] = true
+		}
+		var missing []string
+		for i, href := range linked {
+			if !importedSet[href] {
+				missing = append(missing, fmt.Sprintf("%q at position %d", href, i))
+			}
+		}
+		t.Fatalf("index.html links %d stylesheets %v, %s @imports %d %v; missing "+
+			"from the export: %v - a rendered design receives ONLY this file's "+
+			"transitive @import closure, so a file the page loads and the export's "+
+			"list omits ships with its rules simply absent from every design - "+
+			"silently, because nothing that renders a design lives in this repo to "+
+			"notice",
+			len(linked), linked, exportStylesheetPath, len(imported), imported, missing)
+	}
+
+	for i, href := range linked {
+		if imported[i] != href {
+			t.Errorf("index.html loads %q at position %d, %s @imports %q there; "+
+				"at equal specificity the later FILE wins, so an @import list in a "+
+				"different order than the page builds a cascade no rendered design "+
+				"ever gets right - one of the four order-decided rule pairs this "+
+				"repo defends would resolve backwards in every design and nothing "+
+				"here would know\nlinked:   %v\nimported: %v",
+				href, i, exportStylesheetPath, imported[i], linked, imported)
+		}
+	}
+}
+
 // positionDecidedPairs are the rule pairs whose winner is decided by POSITION
 // rather than specificity. Each follows the same shape: a GROUPED rule sets a
 // value for several controls at once, and a later STANDALONE rule overrides it
