@@ -2,6 +2,7 @@ package web
 
 import (
 	"regexp"
+	"sort"
 	"strings"
 	"testing"
 )
@@ -354,7 +355,28 @@ func TestTheSwarmChipStaysItsOwnBoxAgainstASegmentedStrip(t *testing.T) {
 // renders a ring the two cuts bite into, and the control at rest looks
 // identical in every case. A keyboard user simply loses the control.
 //
-// TOR-230 adds a chamfer to three controls, so all three are checked here.
+// TOR-230 hand-listed the three controls it added, and TOR-232 hand-added a
+// fourth. TOR-245 found four MORE, pre-existing ones the same defect had
+// already reached - by reading every clip-path in the served sheets one at a
+// time, which is exactly the kind of check a hand-written list quietly stops
+// covering the moment the next control gains a chamfer. So this walks the
+// served stylesheets instead of naming controls:
+//
+//  1. every selector some rule attaches a clip-path to is a CANDIDATE;
+//  2. a candidate counts as a CONTROL - something a person operates, as
+//     opposed to a dialog or its backdrop plate, which are clipped too but
+//     are never themselves focused - when some OTHER rule dresses that exact
+//     selector for :hover, :disabled, :checked or :active: the conventional
+//     marks of an interactive element. .lightbox/.compare (the two dialogs)
+//     and .lightbox-plate/.compare-plate (their backdrops) carry a clip-path
+//     and NONE of those four pseudo-classes anywhere, so the walk correctly
+//     leaves them out rather than demanding a ring on a shape a keyboard
+//     can never land the browser's focus on;
+//  3. every control found that way must carry a :focus-visible rule of its
+//     own, with a negative outline-offset. Having NO rule at all - which is
+//     exactly .picker-all[data-armed="true"]'s case, since it started with no
+//     focus-visible rule whatsoever - is a failure here, not something the
+//     walk is allowed to skip past.
 func TestAClippedControlKeepsItsFocusRingInsideTheClip(t *testing.T) {
 	css := stylesheet(t)
 	rules := splitRules(regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(css, ""))
@@ -369,37 +391,59 @@ func TestAClippedControlKeepsItsFocusRingInsideTheClip(t *testing.T) {
 		}
 	}
 	// The floor, so a broken scan cannot pass as nothing-to-check - the
-	// failure mode TOR-227 paid for. The chamfer is type A's replacement for a
-	// radius and several controls and both panels wear one.
-	if len(clipped) < 5 {
+	// failure mode TOR-227 paid for. Two dialogs, their two backdrop plates
+	// and eight controls carry the chamfer today.
+	if len(clipped) < 10 {
 		t.Fatalf("only %d clipped selectors found in the served stylesheet: %v. Both "+
 			"panels and several controls carry a chamfer, so a shorter answer means "+
 			"this scan broke rather than that the chamfers went", len(clipped), clipped)
 	}
 
-	// .run-again-go joined the three in TOR-232: HUD direction B2 gives Top up
-	// the same chamfer, and it is the one filled control in the run's detail -
-	// so the same measurement applies to it and the same offset is required.
-	for _, sel := range []string{".file-regen-go", ".file-compare", ".thumb-delete", ".run-again-go"} {
-		if !clipped[sel] {
-			t.Errorf("%s no longer carries a clip-path of its own. If the chamfer went, "+
-				"the negative focus offset below is no longer required and this check "+
-				"should go with it rather than be relaxed", sel)
-			continue
+	// Which of the clipped selectors are CONTROLS - see the function comment
+	// for why :hover/:disabled/:checked/:active elsewhere is the signal,
+	// rather than a list of names. Anchored at the selector's START so a
+	// different, longer selector that merely CONTAINS this one as a substring
+	// cannot false-match (".compare-flip:hover" must not count for base
+	// ".compare"; requiring the pseudo-class immediately after the exact
+	// selector text rules that out).
+	isControl := map[string]bool{}
+	for sel := range clipped {
+		marker := regexp.MustCompile(`^` + regexp.QuoteMeta(sel) + `:(hover|disabled|checked|active)\b`)
+		for _, r := range rules {
+			for _, s := range strings.Split(r.selector, ",") {
+				if marker.MatchString(strings.TrimSpace(s)) {
+					isControl[sel] = true
+				}
+			}
 		}
+	}
+	var controls []string
+	for sel := range isControl {
+		controls = append(controls, sel)
+	}
+	sort.Strings(controls)
+	// The other half of the floor: TOR-230's three, TOR-232's one and
+	// TOR-245's four, found by the walk rather than named here.
+	if len(controls) < 6 {
+		t.Fatalf("the walk found only %d clipped controls: %v. Several buttons and one "+
+			"checkbox carry a chamfer, so a shorter answer means the control/panel split "+
+			"broke rather than that the controls went", len(controls), controls)
+	}
+
+	offsetRe := regexp.MustCompile(`outline-offset:\s*(-?[\d.]+)px`)
+	for _, sel := range controls {
 		// EVERY rule that dresses this control's focus, not the first one whose
 		// text matches. .thumb-delete:focus-visible appears twice - once in the
 		// group that reveals the control (`opacity: 1`, shared with :hover and
 		// :focus-within) and once on its own with the ring - so a first-match
 		// helper reads the wrong one and reports a ring that is right there.
-		offset := regexp.MustCompile(`outline-offset:\s*(-?[\d.]+)px`)
 		var found []string
 		for _, r := range rules {
 			for _, s := range strings.Split(r.selector, ",") {
 				if strings.TrimSpace(s) != sel+":focus-visible" {
 					continue
 				}
-				if m := offset.FindStringSubmatch(r.body); m != nil {
+				if m := offsetRe.FindStringSubmatch(r.body); m != nil {
 					found = append(found, m[1])
 				}
 			}
@@ -407,7 +451,8 @@ func TestAClippedControlKeepsItsFocusRingInsideTheClip(t *testing.T) {
 		if len(found) == 0 {
 			t.Errorf("no rule sets an outline-offset on %s:focus-visible. On a clipped "+
 				"control 0 is the largest offset that survives, and anything above it "+
-				"vanishes entirely - so the offset has to be stated, not defaulted", sel)
+				"vanishes entirely - and having NO rule is no safer than a wrong one, "+
+				"since the UA's own default ring is exactly as clipped as a declared one", sel)
 			continue
 		}
 		for _, off := range found {

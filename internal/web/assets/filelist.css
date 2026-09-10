@@ -241,7 +241,14 @@ file-detail[hidden] { display: none; }
    nothing to stop and nothing yet to clear. It has to read as "this was
    taken" rather than as a dead control, so the dimming is light. */
 .picker input[type="checkbox"]:disabled { opacity: .7; cursor: default; }
-.picker input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* THE OFFSET IS NEGATIVE BECAUSE THE BOX IS CLIPPED (TOR-245): the 4px
+   chamfer at the top of this rule clips everything the box paints, and an
+   outline is painted OUTSIDE the border box - so the +2px this rule shipped
+   with was never drawn at all, on any of the several hundred checkboxes a
+   season pack can put on screen. -2px is the same inset every other clipped
+   control on this page uses (.file-regen-go and .file-compare's own comment
+   below measures it). */
+.picker input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* A FILE NO FRAME CAN BE TAKEN FROM: the .nfo, the artwork, the subtitles,
    and the sample swarm.SelectVideos drops on purpose. Listed because that is
@@ -620,6 +627,19 @@ file-detail[hidden] { display: none; }
   background: var(--highlight);
   color: var(--plate-ink);
 }
+/* A RULE OF ITS OWN, WHERE THERE WAS NONE (TOR-245). At rest this button is
+   square and took the UA's own outline for free; armed it gains the clip-path
+   above, and clip-path clips everything the element paints - including a ring
+   that was never declared, so the browser's own default focus indicator went
+   with it. That made this the worst of the four clipped-and-unringed controls
+   TOR-245 found: the other three had a rule that was merely wrong, this one
+   had nothing on screen at all saying the control still had focus.
+   --plate-ink on --warn is the ring's own ground's pairing, not the border's:
+   the fill above is --warn, so a --warn ring would sit on a --warn ground and
+   disappear - detail.css's .run-again-go is the same fill and wears the same
+   pairing for the same reason. -2px is the inset every other clipped control
+   on this page uses. */
+.picker-all[data-armed="true"]:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: -2px; }
 /* The sentence: what the second press starts, and how to back out. It is the
    new information, so it is not quiet - and since TOR-229 it takes a whole
    line of the strip to itself (flex-basis 100% in a wrapping head), amber

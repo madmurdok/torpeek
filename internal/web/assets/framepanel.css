@@ -726,7 +726,14 @@
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
 }
 .lightbox-close:hover { background: var(--highlight); }
-.lightbox-close:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
+/* THE OFFSET IS NEGATIVE BECAUSE THE BUTTON IS CLIPPED (TOR-245, the same
+   trade .thumb-delete's own comment above measures). TOR-227 gave this
+   control both the chamfer above and a +2px ring in the same patch, and the
+   two do not coexist: an outline is painted outside the border box, and
+   clip-path clips everything the element paints, so the ring was never
+   drawn at all, not merely cut at the corners. -2px puts it back inside the
+   clip. */
+.lightbox-close:focus-visible { outline: 2px solid var(--highlight); outline-offset: -2px; }
 
 /* The keys, in the panel's bottom strip. Same shape as .compare-keys, for the
    same reason: one line, fixed height, nowrap, so nothing it says can change
