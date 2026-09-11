@@ -773,7 +773,7 @@ fonts.googleapis.com - which is exactly what every design patch in
 that fails: torpeek's own headless mode, serving the UI from a seedbox behind
 somebody's reverse proxy. There the request either never resolves or is
 blocked, silently, and the design becomes a suggestion that renders differently
-on every host. At 223592 bytes (218.4 KB) against the ~110 MiB of ffmpeg each
+on every host. At 198964 bytes (194.3 KB) against the ~110 MiB of ffmpeg each
 archive already carries - two thousandths of the download - buying certainty
 outright was not a close call.
 
@@ -794,7 +794,7 @@ analogy.
 
 A subset **is** a Modified Version - the OFL's definition covers any derivative
 made by "deleting... any of the components of the Original Version", which is
-precisely what subsetting to a few scripts does, and all 18 files here are
+precisely what subsetting to a few scripts does, and all 15 files here are
 subsets. OFL clause 3 then says:
 
 > No Modified Version of the Font Software may use the Reserved Font Name(s)
@@ -887,7 +887,7 @@ OpenAL, Vulkan with libplacebo, chromaprint, libvmaf, zimg, and the AMF, QSV
 and NVENC hardware paths - and torpeek asks for none of it beyond five
 decoders and two image encoders.
 
-The embedded typefaces add 223592 bytes (218.4 KB) to the `torpeek`
+The embedded typefaces add 198964 bytes (194.3 KB) to the `torpeek`
 column and nothing to the others. It does not appear as a row because it is
 inside the executable, which is also why its licence has to be in
 `licenses/fonts/` rather than inferable from the folder listing.
