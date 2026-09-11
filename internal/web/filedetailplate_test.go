@@ -632,3 +632,61 @@ func TestTheExportDrawsAChevronOnEveryDisclosureItNames(t *testing.T) {
 			"at all, in any state", m.path, m.value)
 	}
 }
+
+// TestTheTickedCheckboxStaysOnTheAccent is TOR-252's guard.
+//
+// TOR-238 demoted the ticked checkbox off --accent onto --ink, and its
+// strongest argument was MULTIPLICATION: one accent object per ticked file,
+// a twenty-five file season pack ticked whole putting twenty-five of them on
+// screen. That argument is real and unrefuted - TOR-252 measured it again on
+// a harness-built list (25 real, selected video entries, not a cloned row)
+// and got the same number - but the owner overruled it anyway, shown that
+// exact view in both treatments: "так чекбоксы у нас тоже белые а в дизайне -
+// циановые! всё делай как по дизайну" (his words, verbatim). The design's
+// colour, unconditionally - not the conditional third option (accent while
+// parked, quiet once running, or a count threshold) TOR-252's own
+// description put on the table.
+//
+// A later budget sweep re-reading "no fifth accent object" could rediscover
+// TOR-238's argument, not read its own rule's correction, and demote the
+// tick a second time - exactly the outcome that rule's own comment warns
+// against. This test is the tripwire: it checks the accepted template's
+// colours literally, so a reversion fails the build instead of only reading
+// wrong in a browser nobody opened that day.
+func TestTheTickedCheckboxStaysOnTheAccent(t *testing.T) {
+	css := stylesheet(t)
+
+	checked := block(t, css, `.picker input[type="checkbox"]:checked {`)
+	if checked["border-color"] != "var(--accent)" {
+		t.Errorf(`.picker input[type="checkbox"]:checked border-color is %q, want `+
+			"var(--accent) - the accepted template's colour, restored by TOR-252 over "+
+			"TOR-238's --ink demotion", checked["border-color"])
+	}
+	if checked["background-color"] != "var(--accent)" {
+		t.Errorf(`.picker input[type="checkbox"]:checked background-color is %q, want `+
+			"var(--accent) - restored by TOR-252 over TOR-238's --ink demotion",
+			checked["background-color"])
+	}
+	if checked["background-image"] != "var(--tick-mark)" {
+		t.Errorf(`.picker input[type="checkbox"]:checked background-image is %q, want `+
+			"var(--tick-mark) - the mark itself is unchanged by TOR-252, only its "+
+			"ground moved", checked["background-image"])
+	}
+
+	// THE FOCUS RING, RECOMPUTED FOR THE RESTORED GROUND (TOR-252). The
+	// unconditional ring at .picker input[type="checkbox"]:focus-visible
+	// (TestAClippedControlKeepsItsFocusRingInsideTheClip covers its negative
+	// offset, unaffected by this ticket) stays var(--accent) - fine for an
+	// UNCHECKED box resting on --s2 - but a CHECKED, FOCUSED box needs its
+	// own colour now that its ground is --accent again: measured directly
+	// in Chrome (focus a checked box, read computed outlineColor against
+	// backgroundColor and borderColor), all three came back identical before
+	// this rule existed - an outline painted but not seen.
+	checkedFocus := cssRule(t, css, `.picker input[type="checkbox"]:checked:focus-visible {`)
+	if !strings.Contains(checkedFocus, "outline-color: var(--plate-ink)") {
+		t.Errorf(`.picker input[type="checkbox"]:checked:focus-visible is %q, want `+
+			"outline-color: var(--plate-ink) - --plate-ink on --accent measures 12.27, "+
+			"the same figure already carried at the :checked rule above for the tick "+
+			"mark's own ink", checkedFocus)
+	}
+}
