@@ -114,10 +114,23 @@ file-detail[hidden] { display: none; }
    and the glow is --warn-glow, a text-shadow rather than a box-shadow
    because what it has to follow is the digits and not their box.
 
-   :empty IS THE WHOLE OF ITS LIFECYCLE, and deliberately not the `hidden`
-   attribute: nothing in file-list.js hides this element, it writes "" when
-   there is nothing to spend, so there is no class-beats-[hidden] trap here to
-   pay for a seventh time. A settled list spends nothing and shows nothing. */
+   :empty IS STILL THE WHOLE OF ITS LIFECYCLE, DELIBERATELY LEFT THAT WAY BY
+   TOR-247, which is the ticket that animated .picker-all two rules down and
+   is worth explaining why it stopped here rather than one element short.
+   syncSelectAll's one `offer` gates both controls, and TOR-248's own report
+   is right that they blank on the same synchronous frame - but that frame
+   was never what made .picker-head's own height jump. This figure's box is
+   26.40625px tall at most (font-size × line-height: 1, measured) against
+   .picker-all's 36px, in every state this list can be in - a shorter,
+   fixed-size sibling in a flex row (align-items: flex-start) never sets the
+   row's own height while the taller one is still standing, and .picker-all
+   is what TOR-247's own timing keeps standing until its transition actually
+   ends. So this figure's disappearance was already invisible to the row's
+   height before this ticket and stays that way after it: nothing here would
+   move if it were animated too, and it has no border or fill of its own to
+   watch shrink either - an empty, borderless box collapsing is nothing (see
+   file-list.js's setSelectAllOffered for the other half of this argument,
+   about why its TEXT clears on the same synchronous frame regardless). */
 .picker-total {
   flex: 0 0 auto;
   align-self: center;
@@ -586,10 +599,32 @@ file-detail[hidden] { display: none; }
 /* SELECT ALL, at rest: a square outline control in the strip's own type, sized
    by a declared height rather than by the shared `select, button` padding, so
    that a head holding a wrapping sentence still has one button-shaped thing
-   in it. No `display` here or below, deliberately: syncSelectAll takes this
-   button off screen with the `hidden` attribute, and a class declaring
-   display would beat the UA's rule for it - the trap this file has paid for
-   six times. */
+   in it. No `display` here or below, deliberately: syncSelectAll still takes
+   this button fully off screen with the `hidden` attribute in its settled
+   collapsed state (setSelectAllOffered, file-list.js), and a rule declaring
+   display would beat the UA's [hidden] rule for it - the trap this file has
+   paid for six times. [data-collapsed="true"] below only ever sets height and
+   border-width, which is what stays true of it under this ticket too.
+
+   height: 36px IS WHAT TOR-247 TRANSITIONS, not a wrapper's grid-template-rows
+   (contrast table.css's .run-cell-status) - this button's label is either
+   "Select all" or, briefly while armed, "Start all N — M frames", and
+   NEITHER wraps: nothing constrains this button's own width, so it grows to
+   fit one line of text rather than breaking it, the way a plain <button>
+   with no width or flex-basis always does. A control whose height is
+   already a real, already-declared number has nothing an "auto" CSS cannot
+   transition would still be hiding, so there is no wrapper element to add
+   here - and this is also why .picker-total two rules up stays untouched:
+   its own height is smaller than this one's in every state, so it never
+   once decides .picker-head's own row height (see that rule's own comment).
+
+   border-width JOINS THE TRANSITION FOR A REASON THE FIGURE DID NOT NEED:
+   box-sizing: border-box means this rule's own border is drawn AT the 36px
+   edge, and height alone reaching 0 does not un-draw it - checked on a real
+   render, a 2px --edge line was still sitting where the button used to be,
+   forever, once `height` finished animating and JS deferred `hidden` past
+   it (see setSelectAllOffered, file-list.js). Both properties reach 0
+   together so nothing is left standing once the button is gone. */
 .picker-all {
   box-sizing: border-box;
   height: 36px;
@@ -602,8 +637,23 @@ file-detail[hidden] { display: none; }
   letter-spacing: .16em;
   text-transform: uppercase;
   cursor: pointer;
+  overflow: hidden;
+  transition: height .2s ease, border-width .2s ease;
 }
+.picker-all[data-collapsed="true"] { height: 0; border-width: 0; }
 .picker-all:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+
+/* A person who asked the OS for less motion gets today's instant change,
+   same as table.css's own rule for the same media feature: not a
+   regression, since this button simply had no transition to skip before
+   TOR-247 added one. Verified by toggling the emulated media feature, not
+   by reading the query - and file-list.js's setSelectAllOffered reads this
+   same computed duration back (it does not special-case reduced motion
+   itself), so `hidden` lands on the same synchronous turn the tick does
+   whenever this rule is in force. */
+@media (prefers-reduced-motion: reduce) {
+  .picker-all { transition: none; }
+}
 
 /* SELECT ALL, ARMED: it has been pressed once, it is saying what it would
    cost, and it is waiting for the press that spends it (armSelectAll). --warn
