@@ -135,7 +135,8 @@ file-detail[hidden] { display: none; }
    deliberately not followed. The kit's LABEL setting is 11px caps at .28em,
    and what this line carries is a ninety-character sentence: the stop
    verdict's single on-screen statement (TOR-184 - a hover title cannot be
-   read on a touch screen), and since TOR-229 the per-tick unit as well.
+   read on a touch screen), the per-tick unit since TOR-229, and since
+   TOR-241 the pass's own total once nothing is left to tick.
 
    THE UNIT IS WHY DIRECTION C IS ALLOWED TO HIDE THE PER-ROW FIGURE. The
    rule is that a tick's price sits where the box that spends it is; -n is
@@ -143,7 +144,15 @@ file-detail[hidden] { display: none; }
    and a column of identical numbers is one sentence printed N times rather
    than a price at the point of spending. Stating the unit here puts the cost
    of one gesture on screen for every row at once. Delete it and the per-row
-   figure has to come back - which is one deleted line, further down. */
+   figure has to come back - which is one deleted line, further down.
+
+   AND THE PASS TOTAL IS WHY EVERY FILE TICKED DOES NOT GO SILENT (TOR-241).
+   The unit prices ONE tick and has nothing to be about once every video is
+   picked; the strip's own figure prices what Select all would spend and is
+   blank the same moment, one level up. Both stay exactly as gated - this is
+   a third clause, not a loosened one - stating what the whole pass, already
+   fully asked for, will spend at its own locked count. No new element: the
+   same line that already carries a price carries this one too. */
 .picker-title {
   flex: 1 1 16rem;
   margin-right: auto;
