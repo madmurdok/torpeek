@@ -1171,6 +1171,32 @@ file-detail[hidden] { display: none; }
   color: var(--ink-2);
 }
 .file-compare:hover { background: var(--hover); color: var(--ink); }
+/* TOR-249 CHECKED THIS HOVER AGAINST THE DESIGN AND LEFT IT AS IS. The
+   accepted template (docs/templates/filedetail-plate/, "FileDetail direction
+   A") predates TOR-238 above and still says `background: var(--accent-dim)`
+   on hover, ink left at the resting --accent it never moved off - because in
+   that template .file-compare was accent border/accent text AT REST too, so
+   its hover only had to add a wash to an already-accent control.
+
+   TOR-238 changed the premise the design's hover was answering: once rest
+   moved to --edge/--ink-2 - "exactly .picker-all's own resting treatment...
+   so the page now has ONE secondary-button look" (this rule's own comment,
+   two sections up) - a hover that kept the old accent-dim wash would have
+   been the one secondary control still answering to the accent's old
+   vocabulary while every sibling around it (.picker-all, .meta-toggle)
+   answers to --hover/--ink instead. The border still does what the design's
+   hover wanted: `button:hover:not(:disabled)` (intake.css) turns it to
+   --accent regardless, unrestated here because nothing more specific
+   competes for border-color on this rule - so "the accent comes back on
+   hover" (TOR-238's own words) still holds for the one carrier the design's
+   ring depended on. What moved is the fill and the ink, onto the same
+   --hover/--ink the rest of the unified secondary-button family already
+   wears.
+
+   Contrast computed, not recalled: --ink on --hover (this rule) is 13.51,
+   clear of the design's own --accent on --accent-dim (7.63) it superseded
+   and of text's 4.5 floor either way. Design stale against TOR-238; code
+   stands, no colour changed by this ticket. */
 /* AN INSET RING, AND THE CHAMFER IS THE WHOLE REASON. Neither button declared
    a focus style before this ticket, so both took the UA's own ring - which is
    an OUTLINE, painted outside the border box. clip-path clips everything an
