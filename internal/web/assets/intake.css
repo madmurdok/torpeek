@@ -206,6 +206,16 @@ button[type="submit"]:hover:not(:disabled) {
   background: var(--highlight);
   border-color: var(--highlight);
 }
+/* TOR-249: THE INTAKE BAR IS OUTSIDE EVERY ACCEPTED DESIGN TEMPLATE. The
+   seven patches templates/readme.md lists target base.css, tokens.css,
+   framepanel.css, compare.css, filelist.css, table.css and detail.css -
+   intake.css appears in none of their file tables, and none of the eight
+   authored templates (or their variants) draws this bar. So Take frames'
+   --ink/--highlight vocabulary above is TOR-238's own invention, borrowed
+   from the kit's --highlight convention rather than handed down by a
+   designer - correct by the same reasoning the rest of TOR-238 used, but
+   there is no design row to check it against, and TOR-249 records that
+   rather than guessing at one. */
 button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { opacity: .5; }
 
