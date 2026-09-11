@@ -190,17 +190,49 @@ function stallPhrase(stall, now) {
   return (STALL_REASON[stall.code] || stall.code) + " for " + stallDuration(liveMS);
 }
 
-// waitingForMetadata is true for the one stall-shaped state the engine
-// cannot yet report a Stall reading for at all (TOR-141's own scope note):
-// the run is running, but no client has spoken - not even once, per hasLive
-// - and no name has been confirmed either. There is no torrent object to
-// read peers from during this phase (pool.Attach is still resolving it), so
-// this is computed here, client-side, from what the row already carries
-// rather than invented on the wire - and it clears itself the instant either
-// a name or a live reading arrives, which is the same run_state/progress
-// traffic that already flows regardless.
-function waitingForMetadata(entry) {
-  return entry.state === "running" && !entry.name && !hasLive(entry) && !entry.stall;
+// startupWait names which half of a pass's silent opening this row is in, or
+// "" for neither. It is the one stall-shaped stretch the engine cannot report
+// a Stall reading for at all (TOR-141's own scope note): there is no torrent
+// object yet to read peers from, so this is computed here, client-side, from
+// what the row already carries rather than invented on the wire.
+//
+// TWO PHASES RATHER THAN ONE, and they are not a subdivision for its own
+// sake: each is bounded by a different deadline, and which one is running
+// down is the thing a person watching actually wants to know. "metadata" is
+// core.Engine.run's own pool.Attach, bounded by swarm.Config.MetadataTimeout
+// (60s, session.go). "opening" is everything from MetadataReady to the first
+// word the engine says about a file, whose own ceiling is
+// bridge.Config.RequestTimeout over probe.Inspect - also 60s, and TOR-219 and
+// TOR-243's whole subject. One phrase spanning both would count up to two
+// minutes while naming neither of them.
+//
+// TOR-248 REPLACED `!entry.name` HERE, AND THAT ONE SUBSTITUTION IS THE
+// TICKET. The old rule read a confirmed name as proof this run's own metadata
+// had landed. For a run started from the intake line that holds: the name and
+// the metadata arrive in the same event, so the phase ends when the name
+// appears. For a row somebody TICKED it is false, and always was.
+// needs_action gave that row its name out of the LISTING's metadata
+// (core.Engine.List), and List lets go of it again - Attachment.Detach drops
+// the torrent from the client and discards its pieces - so the run a tick
+// starts fetches the metadata over, from scratch, however many minutes after
+// the picker was drawn the person took to decide. The name is therefore on
+// screen for the whole of a phase it says nothing about, and the one line
+// that would have spoken was switched off on exactly the path that needed it.
+//
+// Measured rather than reasoned, on a real magnet through the real page: the
+// picker at 08:55:17.638, the tick at 08:56:07.964, the run's own tracker
+// announce 6ms after that (a second announce - the listing's was fifty
+// seconds earlier), and then sixty seconds in which this page changed not one
+// character, ending on `no_metadata: metadata not received after 1m0s`.
+//
+// Both phases stand down the instant the swarm itself reports - hasLive, or a
+// Stall reading, each of which says more than either phrase could - and
+// neither is claimed without runningSince, so a row whose clock this page
+// never saw start says nothing at all rather than counting from the epoch.
+function startupWait(entry) {
+  if (entry.state !== "running" || entry.runningSince <= 0) return "";
+  if (hasLive(entry) || entry.stall) return "";
+  return entry.metadataAt > 0 ? "opening" : "metadata";
 }
 
 // A run can still be cancelled while it is queued, running, or parked
@@ -277,18 +309,28 @@ function badgeLabel(entry) {
 // you how incomplete - and metaTitle below keeps the full sentence for the
 // tooltip, so nothing is actually lost.
 // TOR-141: a stall reading (or, before there is even a torrent to read
-// peers from, waitingForMetadata) takes priority over the plain frame
-// ratio. Distinguishable from a run that is merely slow is this ticket's own
-// acceptance criterion, and showing "4/20 frames" unchanged while a run sits
-// stalled is exactly the failure it names - a slow run's ratio keeps
-// climbing, a stalled one's would not, but nothing about the TEXT says so.
+// peers from, one of startupWait's two phases) takes priority over the plain
+// frame ratio. Distinguishable from a run that is merely slow is that
+// ticket's own acceptance criterion, and showing "4/20 frames" unchanged
+// while a run sits stalled is exactly the failure it names - a slow run's
+// ratio keeps climbing, a stalled one's would not, but nothing about the TEXT
+// says so.
 // now, when passed, is the caller's current clock (app.js's
-// refreshStallDurations' own ticking redraw); omitted, both branches fall
+// refreshStallDurations' own ticking redraw); omitted, every branch falls
 // back to Date.now().
 function metaLabel(entry, now) {
   if (entry.stall) return stallPhrase(entry.stall, now);
-  if (waitingForMetadata(entry)) {
-    return "waiting for metadata, " + stallDuration((now == null ? Date.now() : now) - entry.runningSince);
+  // TOR-248: each phase counts from its OWN start, not from runningSince for
+  // both. A metadata wait that ran the full sixty seconds would otherwise
+  // hand the second phase a clock already reading "1m 00s" and make the first
+  // read back the person had just watched fail look like it had been running
+  // a minute too.
+  const clock = now == null ? Date.now() : now;
+  switch (startupWait(entry)) {
+    case "metadata":
+      return "waiting for metadata, " + stallDuration(clock - entry.runningSince);
+    case "opening":
+      return "metadata in, nothing read yet, " + stallDuration(clock - entry.metadataAt);
   }
   if (entry.progress) return entry.progress;
   if (entry.disk) return entry.complete + "/" + entry.selected;
@@ -302,9 +344,14 @@ function metaTitle(entry, now) {
     const base = "stalled: " + (STALL_REASON[entry.stall.code] || entry.stall.code);
     return entry.progress ? base + " (" + entry.progress + " so far)" : base;
   }
-  if (waitingForMetadata(entry)) {
-    return "still waiting for the torrent's own metadata - no peer has answered yet, " +
-        "or none has offered the file list";
+  switch (startupWait(entry)) {
+    case "metadata":
+      return "still waiting for the torrent's own metadata - no peer has answered yet, " +
+          "or none has offered the file list. A pass fetches this for itself, even when " +
+          "the file list already on screen came from the listing that drew the picker";
+    case "opening":
+      return "the torrent's metadata is in and this pass has begun - nothing has been " +
+          "read back from the file yet, and no peer has reported in";
   }
   if (entry.disk) return entry.complete + " of " + entry.selected + " file(s) complete";
   return metaLabel(entry, now);
@@ -896,9 +943,27 @@ function newRunState(id) {
     stall: null,
     // runningSince is stamped in local wall-clock time the moment this row
     // is FIRST seen in the "running" state (events.js's run_state handler) -
-    // used only to compute waitingForMetadata's own duration, since there is
-    // no torrent yet during that phase for a Stall reading to ride on.
+    // used only to compute startupWait's first phase, since there is no
+    // torrent yet during it for a Stall reading to ride on.
     runningSince: 0,
+    // metadataAt is the same kind of stamp, taken by the same module a moment
+    // later: the local wall-clock reading when THIS RUN'S OWN metadata_ready
+    // arrived, and 0 while it has not. Cleared alongside runningSince on
+    // every entry into "running", because a second pass on the same row
+    // attaches the torrent again and so waits for the metadata again.
+    //
+    // A SECOND CLOCK RATHER THAN A BOOLEAN, and rather than reusing
+    // runningSince for both phases: startupWait's two phases are two separate
+    // deadlines, so each needs its own zero or the second phase inherits the
+    // first's elapsed time and says something false about a read that has
+    // only just been asked for. The boolean is free either way - "has this
+    // run's metadata landed" is metadataAt > 0.
+    //
+    // It is emphatically NOT derivable from entry.name. That is TOR-248's
+    // whole finding and startupWait's own comment carries it: a ticked row
+    // has had a name since needs_action, out of a LISTING whose torrent was
+    // detached before the run that the tick starts ever attached one.
+    metadataAt: 0,
     // priority is the queue level the server reports for this row (runs.go's
     // Priority, TOR-140) and queuePosition its 1-based place in the queue.
     // null and 0 mean the same thing they mean on the wire: this row is not
@@ -1308,6 +1373,13 @@ function resetRunState(entry) {
   // replay's own next progress event happens to overwrite it.
   entry.stall = null;
   entry.runningSince = 0;
+  // And the second of startupWait's two clocks (TOR-248), for exactly the
+  // reason the first is cleared: the replay restates this run's history from
+  // its opening run_state, and the metadata_ready in it re-stamps this. Left
+  // behind, a row whose replay has not reached that event yet would say the
+  // metadata was already in - the same stale claim entry.stall would make,
+  // one phase earlier.
+  entry.metadataAt = 0;
   // Same reasoning as the stall reading just above: entry.fileEntries is
   // gone (cleared two lines up), so applyFrameProgress has nothing to read
   // until the replay's own file_started rebuilds it - these three would
@@ -1467,7 +1539,7 @@ export {
   timecode,
   basename,
   nextDetailId,
-  waitingForMetadata,
+  startupWait,
   cancellable,
   badgeState,
   badgeLabel,

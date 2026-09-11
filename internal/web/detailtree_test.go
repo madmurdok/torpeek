@@ -327,7 +327,29 @@ func TestTheDetailElementsSurviveTheTablesResort(t *testing.T) {
 				"re-sort reconnects this element on every redraw, and a second innerHTML would "+
 				"throw away everything inside it: %q", mod.name, firstLines(build, 3))
 		}
-		if strings.Contains(live, "disconnectedCallback") {
+		// file-list.js IS THE EXCEPTION THIS COMMENT ANTICIPATED (TOR-247):
+		// setSelectAllOffered's deferred-hide timer (the button collapsing
+		// smoothly, rather than vanishing between frames, needs its `hidden`
+		// set only once the transition has actually finished) outlives a
+		// single connected instant the same way frame-panel.js's own resize
+		// listener and settle timer do - so it earns the same narrow
+		// disconnectedCallback that worked example uses, checked below rather
+		// than assumed to have stayed narrow.
+		if mod.name == "file-list.js" {
+			teardown := jsMethod(t, live, "disconnectedCallback")
+			if !strings.Contains(teardown, "clearTimeout(this.pickerAllCollapseTimer)") {
+				t.Errorf("file-list.js's disconnectedCallback does not clear pickerAllCollapseTimer - " +
+					"the one thing this element schedules that outlives a single connected instant " +
+					"(setSelectAllOffered, TOR-247), and the one thing this callback exists to undo")
+			}
+			if strings.Contains(teardown, "removeEventListener") {
+				t.Errorf("file-list.js's disconnectedCallback removes a listener. Every listener this " +
+					"element registers is still on a node it created inside itself, so it still goes " +
+					"with the DOM the way this file's own header says - only the collapse timer needed " +
+					"an exception, and widening this callback past it reopens the trap the other two " +
+					"modules are still checked against below")
+			}
+		} else if strings.Contains(live, "disconnectedCallback") {
 			t.Errorf("%s has a disconnectedCallback. Every listener it registers is on a node it "+
 				"created inside itself, so they go when the DOM goes - and the table's re-sort "+
 				"disconnects this element on every redraw, so a teardown would take every "+
@@ -336,10 +358,14 @@ func TestTheDetailElementsSurviveTheTablesResort(t *testing.T) {
 		// The reason there is nothing to tear down, stated as a check rather
 		// than as prose: none of the three listens to anything that outlives
 		// it. If one ever does, this is what says the paragraph above has to
-		// be re-made.
+		// be re-made - file-list.js's setTimeout( did, exactly that way, and
+		// is checked above instead rather than skipped silently here.
 		for _, outlives := range []string{
 			"window.addEventListener", "document.addEventListener", "setInterval(", "setTimeout(",
 		} {
+			if mod.name == "file-list.js" && outlives == "setTimeout(" {
+				continue
+			}
 			if strings.Contains(live, outlives) {
 				t.Errorf("%s uses %q, which outlives the element - it needs an instance-bound field "+
 					"and a disconnectedCallback to remove it (frame-panel.js's resize handler is "+

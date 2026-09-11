@@ -196,14 +196,24 @@ function applyRunState(ev) {
   }
   entry.disk = false;
   // TOR-141: stamped the FIRST time this row is seen running, in this
-  // page's own wall clock - waitingForMetadata's only source of "how
+  // page's own wall clock - startupWait's only source of "how
   // long", since there is no torrent yet at that point for a Stall
   // reading (core.Progress.Stall) to ride on. Guarded on the transition
   // rather than stamped unconditionally, so a run_state that merely
   // repeats "running" (a reordering elsewhere, TOR-140's own note two
   // paragraphs down) does not reset a clock already ticking.
+  //
+  // TOR-248: and the second clock is CLEARED on the same transition, which
+  // is what makes entering "running" mean "this pass is about to attach a
+  // torrent and wait for its metadata" rather than merely "this row is busy".
+  // A row reaches here more than once - a parked torrent decided by a tick,
+  // and a second pass taking up the files a first one deferred - and each
+  // time core.Engine.run attaches again and waits again, so a metadataAt
+  // left over from the previous pass would have the new one claiming the
+  // metadata was already in before a single byte had been asked for.
   if (ev.state === "running" && entry.state !== "running") {
     entry.runningSince = Date.now();
+    entry.metadataAt = 0;
   }
   entry.state = ev.state;
   if (ev.source) entry.source = ev.source;
@@ -384,6 +394,16 @@ function applyFileList(entry, ev) {
 function applyMetadataReady(entry, ev) {
   noteConfirmedName(entry, ev.name);
   entry.name = ev.name;
+  // TOR-248: THIS event, and not the name it carries, is what says this run's
+  // own metadata has arrived. The two used to be read as the same fact, and
+  // for a run started from the intake line they are - the name and the
+  // metadata land here together. A row that was TICKED has had the name since
+  // needs_action, out of core.Engine.List's own listing, whose torrent was
+  // detached and its pieces discarded before the run this tick started ever
+  // attached one; so the run fetches the metadata again and the name says
+  // nothing whatever about how that is going. Stamped rather than set to
+  // true, because startupWait's second phase counts from here.
+  entry.metadataAt = Date.now();
   // TOR-178: entry.videos used to be set only by needs_action (the
   // undecided path). metadata_ready is the OTHER path - a torrent whose
   // selection was already made - and its own file lists are stored the

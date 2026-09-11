@@ -488,3 +488,56 @@ found it: a fixed, unconfigurable 60-second per-request timeout
 and seeds reading 1/1 throughout. See
 `docs/results/tor-219-wider-than-a-no-peer-run.md` for the measurement and
 what a fix has to be checked against.
+
+## Corrections from TOR-248
+
+Two things this recipe says, and one it does not say at all, each of which
+cost a pass real time on a task about what happens after a tick.
+
+- **THE PICKER'S METADATA IS NOT THE RUN'S, and everything above reads as if
+  it were.** A `needs-action` row's file list comes from `core.Engine.List`,
+  which ends on `defer attachment.Detach()`: `swarm.Attachment.Detach` drops
+  the torrent out of the client and discards its pieces. So the run a TICK
+  starts calls `pool.Attach` again and waits for the metadata again, bounded
+  by `swarm.Config.MetadataTimeout` - however many minutes after the picker
+  was drawn the person took to decide. Two fetches, not one. Measured against
+  a tracker that could be switched off between them: the listing's announce
+  answered with one peer at 08:55:17.632, the picker was on screen 6ms later,
+  the tick landed at 08:56:07.964, and the RUN'S OWN announce went out 6ms
+  after THAT and was answered with none. The row then sat in `running` for
+  sixty seconds and failed `no_metadata`. A picker on screen is not evidence
+  that the run behind it has metadata, and the two can disagree by a whole
+  minute.
+
+- **`metadata not received after 1m0s` is NOT `bridge.Config.RequestTimeout`,
+  and the two 60-second deadlines are easy to confuse now that both have
+  tickets.** This one is `swarm.Config.MetadataTimeout` (`session.go`, and
+  `defaultMetadataTimeout` beside it), spent inside `Session.addTo` waiting on
+  `t.GotInfo()`, and it ends the run as `failed` with `code: "no_metadata"`.
+  TOR-219 and TOR-243's deadline is `bridge.Config.RequestTimeout` over
+  `probe.Inspect`, one phase LATER, and it ends the run as `done` with
+  `complete: 0`. Same number, different package, different symptom, different
+  fix.
+
+- **A `.torrent` FILE PATH CAN NEVER PRODUCE `no_metadata`, so the POST this
+  recipe recommends cannot reproduce this class of failure at all.** A
+  `.torrent` settles the private flag offline (`Source.Privacy` reads the
+  info it already parsed), so a public one goes straight to `attachShared`
+  with the info bytes in hand and a private one to `attachAlone`, where
+  `AddTorrentFromFile` has closed `GotInfo` before the wait is even reached.
+  Either way `addTo`'s metadata wait is satisfied the moment it looks, and
+  only a MAGNET can sit in it. Anything about the metadata phase needs a magnet, and
+  with `-dht=false` a magnet needs a tracker that answers (`routeFor`:
+  no trackers plus no DHT is refused outright as `privacy_unresolvable`).
+
+- **How to make the two fetches disagree on purpose**, since waiting for a
+  real swarm to go quiet at the right moment is not a method. Seed a payload
+  with `docs/acceptance/seed.go`, build a magnet by hand over that torrent's
+  infohash pointing at a one-torrent HTTP tracker of your own, and start
+  torpeek with `-dht=false` and NO `-peer` - so the tracker is the only
+  introduction there is. Answer the listing's announce with the seeder's
+  address, then answer everything after it with an empty peer list. The
+  seeder keeps running and keeps listening throughout, which is what makes
+  it a controlled arm rather than "the network went away": the only thing
+  that changed between the picker and the tick is whether the two are still
+  being introduced.

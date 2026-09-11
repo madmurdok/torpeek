@@ -101,8 +101,8 @@ import {
   rateCellTitle,
   seedsCellText,
   seedsCellTitle,
+  startupWait,
   state,
-  waitingForMetadata,
   whenLabel,
 } from "./state.js";
 // The disclosure itself (TOR-212), one level up from every other one on the
@@ -812,14 +812,35 @@ class RunTable extends HTMLElement {
     // toggles styles by lives beside the row cells it is scoped next to in
     // table.css, not duplicated here.
     entry.rowName.classList.toggle("run-name-provisional", shown.provisional);
-    entry.rowMeta.textContent = metaLabel(entry);
+    const meta = metaLabel(entry);
+    entry.rowMeta.textContent = meta;
     entry.rowMeta.title = metaTitle(entry);
-    // Styling hook for table.css - a stalled or still-waiting-on-metadata row
-    // reads in the same amber the queue and "needs a decision" already use
-    // (--warn), so it does not look like the same plain, quiet text a normal
-    // "4/20 frames" or "queued" line does. See TestEveryColourComesFromAToken:
-    // the colour itself lives in tokens.css's :root, never here.
-    entry.rowMeta.dataset.stall = String(!!entry.stall || waitingForMetadata(entry));
+    // TOR-246: NEVER LEAVE THIS ELEMENT WITH ZERO CHILD NODES, and a class,
+    // not table.css reading :empty off the text directly - two separate
+    // findings behind these two lines, both measured against this exact
+    // element (table.css's own comment on .run-cell-status's
+    // grid-template-rows rule has the numbers). A :has() selector tracking a
+    // CLASS on this element transitions cleanly in both directions; tracking
+    // :empty only transitioned growing, never shrinking back. Switching the
+    // selector to the class (next line) was not enough on its own, though:
+    // clearing this element's LAST text node to genuinely zero children -
+    // regardless of what selector or property depends on it - forces this
+    // engine to skip the transition on WHATEVER ELSE changes in that same
+    // synchronous turn, an isolated element with no :has() or :empty
+    // anywhere in its rule confirmed the same snap. So textContent is never
+    // actually cleared to "" here; U+00A0 stands in for "nothing to say"
+    // instead, which keeps a real (invisible) child node in place and lets
+    // the transition below see an ordinary content change rather than a
+    // childlist going to zero.
+    if (entry.rowMeta.textContent === "") entry.rowMeta.textContent = "\u00A0";
+    entry.rowMeta.classList.toggle("run-meta-has-text", meta !== "");
+    // Styling hook for table.css - a stalled row, or one still in either half
+    // of a pass's silent opening (TOR-248's startupWait), reads in the same
+    // amber the queue and "needs a decision" already use (--warn), so it does
+    // not look like the same plain, quiet text a normal "4/20 frames" or
+    // "queued" line does. See TestEveryColourComesFromAToken: the colour
+    // itself lives in tokens.css's :root, never here.
+    entry.rowMeta.dataset.stall = String(!!entry.stall || startupWait(entry) !== "");
     this.renderRunProgress(entry);
     entry.rowWhen.textContent = whenLabel(entry.when);
     entry.rowWhen.title = entry.when ? new Date(entry.when).toString() : "";
@@ -960,14 +981,28 @@ class RunTable extends HTMLElement {
   // standing visibly still is indistinguishable from one that stopped being
   // tracked. This recomputes just the one line every second, from numbers
   // already on the entry (stallPhrase's own since_ms + observedAt, or
-  // runningSince) - it never invents a reading a heartbeat has not itself
-  // reported, only keeps the display of one honest between heartbeats.
+  // runningSince, or since TOR-248 metadataAt) - it never invents a reading a
+  // heartbeat has not itself reported, only keeps the display of one honest
+  // between heartbeats.
+  //
+  // TOR-248 is why the second clause is now startupWait rather than a bare
+  // metadata wait: this loop is the ONLY thing that redraws a row during a
+  // pass's silent opening, so a phase it skips is a phase whose duration
+  // freezes on screen - and the whole complaint was a row that said nothing
+  // and then kept not saying it for a minute.
   refreshStallDurations() {
     const now = Date.now();
     for (const entry of state.runs.values()) {
-      if (!entry.stall && !waitingForMetadata(entry)) continue;
+      if (!entry.stall && startupWait(entry) === "") continue;
       entry.rowMeta.textContent = metaLabel(entry, now);
       entry.rowMeta.title = metaTitle(entry, now);
+      // Same TOR-246 hook syncRow's own toggle sets (see its own comment for
+      // why it is a class rather than table.css reading :empty, and why
+      // emptying textContent there goes through a U+00A0 stand-in first).
+      // Neither concern applies here: this loop's own guard above means
+      // metaLabel is never "" on this path - a duration only ticks while
+      // stalled/starting up - so the class only ever needs setting true.
+      entry.rowMeta.classList.add("run-meta-has-text");
     }
   }
 

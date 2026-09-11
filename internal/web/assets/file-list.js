@@ -5,12 +5,22 @@
 // parts found with this.querySelector after the markup exists with a loud
 // throw naming any that is missing, listeners added once on nodes this element
 // created inside itself, and one method per thing the outside is allowed to
-// ask for. run-detail.js's header carries the two things this file shares with
-// it and does not repeat: why the markup is a template here rather than
-// declarative in index.html, and WHY THERE IS NO disconnectedCallback (the
-// table's re-sort moves a run's rows, so everything in them is disconnected
-// and reconnected on every redraw - a teardown here would kill every tick box
-// on the first event and build() would have to rebuild the world on the next).
+// ask for. run-detail.js's header carries the thing this file shares with it
+// and does not repeat: why the markup is a template here rather than
+// declarative in index.html.
+//
+// ALMOST NO disconnectedCallback: the table's re-sort moves a run's rows, so
+// everything in them is disconnected and reconnected on every redraw, and a
+// teardown that removed every listener here would kill every tick box on the
+// first event and never put them back (build() only ever runs once). Every
+// listener this element owns is still exactly that - none needs one.
+// setSelectAllOffered's own deferred-hide timer (TOR-247) is the one thing
+// that does not go with the DOM the way a listener does: a setTimeout keeps
+// firing whether or not this element is currently connected, so it gets the
+// disconnectedCallback below - which clears the timer and nothing else, the
+// same narrow shape frame-panel.js's own disconnectedCallback uses for its
+// resize listener and settle timer, not a reason to reconsider the rest of
+// this file's own no-teardown reasoning.
 //
 // WHAT IT IS: every file the torrent carries, video or not (TOR-180), each row
 // a tick that starts that file on the spot (TOR-181), a price per row before
@@ -262,16 +272,39 @@ class FileList extends HTMLElement {
     // elements - and since TOR-195 not on the entry either: it is this
     // element's own DOM, and nothing outside this file reads it.
     this.rows = new Map();
+
+    // setSelectAllOffered's own deferred `hidden` timer (TOR-247), so a tick
+    // immediately followed by a re-park - or the reverse - can cancel a
+    // timer this element itself started rather than let a stale one fire
+    // late and hide a button that has since been told to grow back
+    // (criterion 6). Same shape as run-table.js/frame-panel.js's own
+    // partsDeadline; kept on the instance rather than the DOM node so it
+    // reads next to the other per-element deadlines this codebase already
+    // has, rather than inventing a new place to keep one.
+    this.pickerAllCollapseTimer = null;
   }
 
   connectedCallback() {
     this.build();
   }
 
+  // disconnectedCallback exists for exactly one reason (this file's own
+  // header explains why there is almost nothing else here): the table's
+  // re-sort disconnects and reconnects this element on every redraw, and a
+  // pending setSelectAllOffered collapse timer must not fire against a
+  // button whose state has moved on since - clearing it here and letting the
+  // next syncFileList (which every reconnect is followed by, on a live row)
+  // set it again is simpler than trying to carry a timer across the gap.
+  disconnectedCallback() {
+    clearTimeout(this.pickerAllCollapseTimer);
+    this.pickerAllCollapseTimer = null;
+  }
+
   // build puts this element's own markup inside it, finds its parts and wires
   // the two controls in its head - ONCE, however many times this element is
   // connected. See run-detail.js's header for why that guard is load-bearing
-  // rather than defensive, and why there is no teardown to match.
+  // rather than defensive, and this file's own header for why there is
+  // almost no teardown to match.
   build() {
     if (this.pickerEl) return;
 
@@ -1133,6 +1166,82 @@ class FileList extends HTMLElement {
     this.syncSelectAll();
   }
 
+  // setSelectAllOffered is TOR-247's own half of syncSelectAll's `offer`:
+  // .picker-all used to leave the screen the same frame `offer` went false -
+  // `hidden`, instant - and filelist.css now transitions its `height` to 0
+  // instead (see that rule's own comment for why a real height rather than a
+  // wrapper's grid-template-rows). That turns "take the button off screen"
+  // from one assignment into something with a beginning, a middle and an
+  // end, and this function is the middle and the end.
+  //
+  // A <button> whose height has animated to 0 is still tabbable and still in
+  // the accessibility tree (checked on a real render - neither engine
+  // exempts a zero-area element from focus order), so it still needs
+  // `hidden` in its final resting collapsed state, same as before this
+  // ticket - just not on the frame the collapse starts, since a transition
+  // never runs FROM display: none (there is no prior rendered box to
+  // interpolate from) and never fires `transitionend` on one either. So
+  // collapsing defers `hidden` past the transition, and growing removes
+  // `hidden` and forces a layout flush BEFORE data-collapsed comes off -
+  // two style changes coalesced into one recalculation have nothing to
+  // transition from, the same reason the collapse side cannot set `hidden`
+  // and data-collapsed in one step either.
+  //
+  // getComputedStyle IS GUARDED, NOT ASSUMED PRESENT: this method also runs
+  // inside coststrip_test.go's own Node driver, which mounts the shipped
+  // element over a DOM shim with no layout engine and no CSSOM behind it -
+  // `typeof` is what lets that be checked without throwing on an identifier
+  // the shim never declares. The fallback (settle on the same synchronous
+  // turn) is not a worse answer there: that driver never renders a frame for
+  // anything to animate across, so the honest duration IS zero, the same
+  // number a real reduced-motion browser reads back below.
+  setSelectAllOffered(offer) {
+    clearTimeout(this.pickerAllCollapseTimer);
+    this.pickerAllCollapseTimer = null;
+
+    if (offer) {
+      if (this.pickerAll.hidden) {
+        this.pickerAll.hidden = false;
+        // Force the flush a real browser needs between removing `hidden`
+        // and removing data-collapsed below, or the two coalesce into one
+        // style recalculation with nothing to grow from (see above). A
+        // property read the DOM shim does not define is `undefined`, not a
+        // throw - safe to no-op there.
+        void this.pickerAll.offsetHeight;
+      }
+      this.pickerAll.removeAttribute("data-collapsed");
+      return;
+    }
+
+    this.pickerAll.setAttribute("data-collapsed", "true");
+
+    // READ, NOT GUESSED: the wait is this control's own live
+    // transition-duration rather than a duration copied out of
+    // filelist.css and left to drift from it. Under
+    // prefers-reduced-motion: reduce that rule sets `transition: none`,
+    // which reads back here as 0s - so a person who asked for less motion
+    // gets `hidden` set on this same synchronous turn, exactly as before
+    // this ticket, with no separate branch in this function for their case.
+    const ms = typeof getComputedStyle === "function"
+      ? parseFloat(getComputedStyle(this.pickerAll).transitionDuration) * 1000 || 0
+      : 0;
+    if (ms <= 0) {
+      this.pickerAll.hidden = true;
+      return;
+    }
+    // The fallback timer, not transitionend alone: a transition CSS never
+    // starts (the property never actually changed, or a later style change
+    // pre-empted it) fires no event, and this button must not be left
+    // standing at zero height, focusable and invisible, forever. 50ms of
+    // margin over the read duration is slack for the event to arrive first
+    // in the ordinary case, not a second duration guessed alongside the CSS
+    // one.
+    this.pickerAllCollapseTimer = setTimeout(() => {
+      this.pickerAllCollapseTimer = null;
+      this.pickerAll.hidden = true;
+    }, ms + 50);
+  }
+
   // syncSelectAll draws the button in whichever of its two states it is in,
   // and takes it off screen when it has nothing left to offer.
   //
@@ -1148,7 +1257,14 @@ class FileList extends HTMLElement {
     const remaining = untickedVideos(entry);
     const offer = parked && entry.tickable && remaining.length > 0;
 
-    this.pickerAll.hidden = !offer;
+    // .picker-all's OWN VISIBILITY IS SET FIRST AND SEPARATELY (TOR-247):
+    // setSelectAllOffered owns whether the button is on screen (a transition
+    // now, not an assignment - see its own comment for why), while the
+    // figure and the button's text/title stay exactly what they were before
+    // this ticket, written directly and synchronously below. .picker-total
+    // never needed the same treatment; see its own rule in filelist.css for
+    // why.
+    this.setSelectAllOffered(offer);
     if (!offer) {
       entry.armed = false;
       this.pickerAll.removeAttribute("data-armed");

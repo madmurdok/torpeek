@@ -777,6 +777,7 @@ e.error = "the reopen failed";
 e.summaryLine = "Sintel - 3 video file(s)";
 e.stall = { code: "no_peers", since_ms: 4000, observedAt: Date.now() };
 e.runningSince = 1700000000000;
+e.metadataAt = 1700000000500;
 e.progress = "3/9 frames";
 e.framesDone = 3;
 e.framesTotal = 9;
@@ -803,7 +804,7 @@ S.resetRunState(e);
 process.stdout.write(JSON.stringify({
   filled,
   error: e.error, summaryLine: e.summaryLine, stall: e.stall,
-  runningSince: e.runningSince, progress: e.progress,
+  runningSince: e.runningSince, metadataAt: e.metadataAt, progress: e.progress,
   framesDone: e.framesDone, framesTotal: e.framesTotal,
   videos: e.videos.length, fileList: e.fileList.length,
   fileListKnown: e.fileListKnown, fileListSig: e.fileListSig,
@@ -848,7 +849,8 @@ process.stdout.write(JSON.stringify({
 		{"error", "", "the replayed history states its own error, or none"},
 		{"summaryLine", "", "the name comes back from the replayed metadata_ready"},
 		{"stall", nil, "a reading from before the reset would sit stale until the next heartbeat"},
-		{"runningSince", float64(0), "waitingForMetadata's clock belongs to the run being replayed"},
+		{"runningSince", float64(0), "startupWait's first clock belongs to the run being replayed"},
+		{"metadataAt", float64(0), "and its second: a stale one claims this run's metadata is already in (TOR-248)"},
 		{"progress", "", "renderRunProgress would draw a bar for a file the page has nothing about"},
 		{"framesDone", float64(0), "same bar, same reason (TOR-167)"},
 		{"framesTotal", float64(0), "same bar, same reason (TOR-167)"},
