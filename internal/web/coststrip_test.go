@@ -251,6 +251,63 @@ function lifecycle() {
   };
 }
 
+// AND A SECOND LIST DRAWN TWICE, for TOR-241's own state and the same reason
+// lifecycle() exists above: a figure written once and never cleared (or, the
+// mirror failure this one is built to catch, never written at all until a
+// SECOND draw on the same element) is invisible to a test that only ever
+// mounts a fresh one. A fresh-element case can pass "by absence" - the
+// element was simply never asked to redraw with the tick that would have
+// exposed the hole - so this arms nothing, parks every file unticked, ticks
+// them all in place and asks the SAME element to redraw, then lets the run
+// finish and asks it again.
+function allTickedLifecycle() {
+  intake = 8;
+  const entry = newRunState("r3");
+  const held = torrent(2, 2);
+  entry.fileList = held.fileList;
+  entry.videos = held.videos;
+  entry.fileListKnown = true;
+  entry.state = "needs-action";
+  entry.tickable = true;
+
+  const el = new FileList();
+  el.build();
+  el.bind(entry);
+  el.rebuild();
+  el.syncFileList();
+  const parkedTitle = el.pickerTitle.textContent;
+
+  // Every file gets ticked and the row leaves needs-action for queued - the
+  // same lifecycle a real tick drives (file-list.js's own "A TICK GROWS ONE
+  // RUN"). Nothing is fetching yet, so the "un-ticking a file it is
+  // fetching" suffix is silent too: before TOR-241 this title carried
+  // neither the unit nor anything about the pass, which is the hole.
+  entry.state = "queued";
+  entry.picked.add(0);
+  entry.picked.add(1);
+  entry.passCount = 8;
+  el.syncFileList();
+  const queuedTitle = el.pickerTitle.textContent;
+
+  // The run finishes. FINAL excludes this clause exactly as it already
+  // excludes the unit, on the SAME element that just carried it - proving
+  // the new clause is cleared rather than merely never written.
+  entry.state = "done";
+  entry.tickable = false;
+  el.syncFileList();
+  const doneTitle = el.pickerTitle.textContent;
+
+  return {
+    name: "all-ticked-lifecycle",
+    title: queuedTitle,
+    total: el.pickerTotal.textContent,
+    armed: el.pickerArmed.textContent,
+    allHidden: !!el.pickerAll.hidden,
+    allLabel: el.pickerAll.textContent,
+    rowCosts: [parkedTitle, doneTitle],
+  };
+}
+
 const cases = [
   // The accepted design's own card: a parked list of two videos with Select
   // all armed. 2 x 8 = 16.
@@ -274,9 +331,15 @@ const cases = [
   // And the count the page cannot name yet: passCount answers 0 for "the
   // server's own -n", so there is no figure to quote.
   { name: "count-unknown", state: "needs-action", files: 2, videos: 2, tickable: true, intake: 0 },
+  // TOR-241's own state: queued rather than running, so nothing is fetching
+  // yet and the "un-ticking a file it is fetching" suffix cannot fire either
+  // - the title's suffix is empty here, and before TOR-241 so was its unit,
+  // so a queued row with every file asked for said its cost nowhere at all.
+  { name: "queued-all-ticked", state: "queued", files: 2, videos: 2, tickable: true,
+    picked: [0, 1] },
 ];
 
-process.stdout.write(JSON.stringify([...cases.map(draw), lifecycle()]));
+process.stdout.write(JSON.stringify([...cases.map(draw), lifecycle(), allTickedLifecycle()]));
 `
 
 // runFileListDriver executes the shipped modules and returns what each list's
@@ -513,6 +576,98 @@ func TestNothingHasLostThePriceOfATick(t *testing.T) {
 		t.Errorf("the rows' own price spans hold %v; two of these three files have not "+
 			"been asked for, so two figures should still be WRITTEN even though the "+
 			"stylesheet does not draw them", running.RowCosts)
+	}
+}
+
+// TestAQueuedRowWithEveryFileTickedStatesThePassSpend is TOR-241: the third
+// state TOR-229's own criterion 2 did not name (a one-file list, a list with
+// nothing tickable) and TOR-233 found by looking at a real row - everything
+// tickable, all of it ticked. Both existing gates are correctly silent here
+// (the unit has no tick left to be about, the strip has nothing left for
+// Select all to start), which used to mean the row's cost was nowhere.
+func TestAQueuedRowWithEveryFileTickedStatesThePassSpend(t *testing.T) {
+	all := runFileListDriver(t)
+
+	// THE STATE ITSELF: queued rather than running, so the suffix that would
+	// otherwise say something ("un-ticking a file it is fetching stops this
+	// torrent's fetch") is silent too - nothing is fetching a queued row yet.
+	// Before TOR-241 this title said only "2 file(s), 2 video".
+	queued := stripCase(t, all, "queued-all-ticked")
+	if !strings.Contains(queued.Title, "this pass spends 2 file(s) × 8 = 16 frames") {
+		t.Fatalf("a queued row with every file ticked has title %q and does not state "+
+			"what the pass will spend", queued.Title)
+	}
+	if strings.Contains(queued.Title, "each tick takes") {
+		t.Errorf("a queued row with nothing left to tick still prices ONE tick: %q - "+
+			"there is no box left for that sentence to be about", queued.Title)
+	}
+	// NEITHER EXISTING GATE IS LOOSENED: the strip stays blank (queued is not
+	// parked, so Select all was never on offer here regardless of TOR-241),
+	// which is criterion 2's own reasoning, untouched.
+	if queued.Total != "" {
+		t.Errorf("a queued row's strip shows %q; Select all is parked-only and this row "+
+			"is queued, so the figure that prices ITS press must stay blank", queued.Total)
+	}
+	if !queued.AllHidden {
+		t.Error("Select all is offered on a queued row, which syncSelectAll restricts to " +
+			"the parked state")
+	}
+
+	// THE SAME STATE REACHED THE WAY A PERSON REACHES IT: a running row that
+	// still holds a file mid-fetch and has every video ticked (the existing
+	// all-taken case) gets the same clause - it is priced by "every video
+	// asked for", not by which non-final state carries that.
+	taken := stripCase(t, all, "all-taken")
+	if !strings.Contains(taken.Title, "this pass spends 2 file(s) × 8 = 16 frames") {
+		t.Errorf("a running row with every video already asked for has title %q and does "+
+			"not state the pass's spend either", taken.Title)
+	}
+
+	// ONE LIST DRAWN TWICE, following TOR-229's own lifecycle() above: a
+	// figure written once and never cleared - or, the mirror failure, one
+	// that only ever appears because the case built a fresh element already
+	// in the state that should carry it - is invisible to a test that mounts
+	// once and asserts. This list starts parked with nothing ticked, has
+	// every file ticked in place, and is asked to redraw the SAME element.
+	life := stripCase(t, all, "all-ticked-lifecycle")
+	if !strings.Contains(life.Title, "this pass spends 2 file(s) × 8 = 16 frames") {
+		t.Fatalf("the same element, redrawn after every file was ticked, has title %q - "+
+			"the clause has to appear on a redraw, not only on a list built fresh already "+
+			"in this state", life.Title)
+	}
+	parkedBefore := life.RowCosts[0]
+	if strings.Contains(parkedBefore, "this pass spends") {
+		t.Errorf("the SAME element's title read %q while still parked with nothing "+
+			"ticked - the pass-spend clause fired before there was a pass", parkedBefore)
+	}
+	if !strings.Contains(parkedBefore, "· each tick takes 8 frames") {
+		t.Errorf("the parked title (before any tick) is %q and lost the per-tick unit, "+
+			"which TOR-229 already established there", parkedBefore)
+	}
+	doneAfter := life.RowCosts[1]
+	if strings.Contains(doneAfter, "this pass spends") {
+		t.Errorf("the SAME element's title still read %q once the run finished - FINAL "+
+			"rows are a record (framesOnDisk, the per-file Clear), not a spend still ahead, "+
+			"and this clause has to clear the way the unit already does", doneAfter)
+	}
+
+	// AND THE NEIGHBOURING STATES THIS CLAUSE MUST NOT REACH INTO, so a
+	// change that widened the gate rather than adding a sibling clause would
+	// be caught here rather than only by the two tests above.
+	one := stripCase(t, all, "one-file")
+	if strings.Contains(one.Title, "this pass spends") {
+		t.Errorf("a one-file list still offering its only tick says %q - there is a tick "+
+			"left, so this is the unit's case and not this clause's", one.Title)
+	}
+	closed := stripCase(t, all, "nothing-tickable")
+	if strings.Contains(closed.Title, "this pass spends") {
+		t.Errorf("a FINAL, closed row says %q - its frames are a record, not a pass still "+
+			"ahead", closed.Title)
+	}
+	running := stripCase(t, all, "running-with-room")
+	if strings.Contains(running.Title, "this pass spends") {
+		t.Errorf("a running row that still has an untaken file says %q - there is a tick "+
+			"left, so the unit's clause is the one that must carry the price here", running.Title)
 	}
 }
 
