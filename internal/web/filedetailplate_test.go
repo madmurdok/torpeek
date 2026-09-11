@@ -465,6 +465,91 @@ func TestAClippedControlKeepsItsFocusRingInsideTheClip(t *testing.T) {
 	}
 }
 
+// TestTheRegenAndCompareControlsStayOnTheAccent is TOR-250's guard.
+//
+// TOR-238 demoted .file-regen-go and .file-compare off --accent, arguing a
+// button is neither live nor a location. That argument was sound and TOR-238
+// even measured it (see filelist.css's own comment at these two rules); the
+// owner overruled it anyway, because these two are singular - one of each,
+// inside one open file detail - while the budget's own strongest evidence was
+// about MULTIPLICATION (96 reach blocks per strip, one tick per file). TOR-250
+// restored both to the accent the accepted design (docs/templates/
+// filedetail-plate/) always gave them.
+//
+// A later budget sweep re-reading "nothing decorative wears the accent" could
+// rediscover TOR-238's argument, not read its own rule's correction, and
+// demote these two a second time - exactly the outcome this ticket's own
+// comment warns the next reader against. This test is the tripwire: it checks
+// the accepted template's rest AND hover for both controls, literally, so a
+// reversion fails the build instead of only reading wrong in a browser nobody
+// opened that day.
+func TestTheRegenAndCompareControlsStayOnTheAccent(t *testing.T) {
+	css := stylesheet(t)
+
+	regen := block(t, css, ".file-regen-go {")
+	if regen["background"] != "var(--accent)" {
+		t.Errorf(".file-regen-go background is %q, want var(--accent) - the accepted "+
+			"template's rest state, restored by TOR-250 over TOR-238's --ink demotion", regen["background"])
+	}
+	if regen["color"] != "var(--plate-ink)" {
+		t.Errorf(".file-regen-go color is %q, want var(--plate-ink) - unchanged by "+
+			"TOR-250, it is the ink the template always asked for on a filled accent", regen["color"])
+	}
+	if regen["border"] != "0" {
+		t.Errorf(".file-regen-go border is %q, want 0 - the template's filled control "+
+			"carries no border", regen["border"])
+	}
+	regenHover := cssRule(t, css, ".file-regen-go:hover {")
+	if !strings.Contains(regenHover, "background: var(--highlight)") {
+		t.Errorf(".file-regen-go:hover is %q, want background: var(--highlight) - the "+
+			"one thing that already agreed with the template before TOR-250 and must "+
+			"keep agreeing after it", regenHover)
+	}
+
+	// Anchored past the shared ".file-regen-go,\n.file-compare {" rule above -
+	// a bare ".file-compare {" would match THAT block first (it is a valid
+	// substring of the combined selector list), so the anchor includes enough
+	// of the first declaration to land on the solo rule instead.
+	compare := block(t, css, ".file-compare {\n  border: 1px solid var(--accent);")
+	if compare["border"] != "1px solid var(--accent)" {
+		t.Errorf(".file-compare border is %q, want 1px solid var(--accent) - the "+
+			"accepted template's rest state, restored by TOR-250 over TOR-238's --edge "+
+			"demotion", compare["border"])
+	}
+	if compare["background"] != "transparent" {
+		t.Errorf(".file-compare background is %q, want transparent", compare["background"])
+	}
+	if compare["color"] != "var(--accent)" {
+		t.Errorf(".file-compare color is %q, want var(--accent) - restored by TOR-250 "+
+			"over TOR-238's --ink-2 demotion", compare["color"])
+	}
+	compareHover := cssRule(t, css, ".file-compare:hover {")
+	if !strings.Contains(compareHover, "background: var(--accent-dim)") {
+		t.Errorf(".file-compare:hover is %q, want background: var(--accent-dim) - "+
+			"TOR-249 found this hover stale against a premise TOR-238 had changed; "+
+			"TOR-250 changed the premise back, which makes the template's original "+
+			"hover correct again, not stale", compareHover)
+	}
+
+	// THE FOCUS RINGS, RECOMPUTED FOR THE RESTORED GROUND (TOR-245's guard
+	// covers "does a ring exist and sit inside the clip" for every clipped
+	// control; this narrows to the COLOUR these two specific rings must be
+	// now that .file-regen-go's ground is --accent again rather than --ink).
+	regenRing := cssRule(t, css, ".file-regen-go:focus-visible {")
+	if !strings.Contains(regenRing, "outline: 2px solid var(--plate-ink)") {
+		t.Errorf(".file-regen-go:focus-visible is %q, want outline: 2px solid "+
+			"var(--plate-ink) - recomputed against --accent (12.27) rather than carried "+
+			"over from the figure TOR-238 measured against --ink (16.82)", regenRing)
+	}
+	compareRing := cssRule(t, css, ".file-compare:focus-visible {")
+	if !strings.Contains(compareRing, "outline: 2px solid var(--accent)") {
+		t.Errorf(".file-compare:focus-visible is %q, want outline: 2px solid "+
+			"var(--accent) - its ground was never --file-compare's own colour, only the "+
+			"panel (--s1) underneath its transparent background, so TOR-250 does not "+
+			"move it", compareRing)
+	}
+}
+
 // TestTheExportDrawsAChevronOnEveryDisclosureItNames is the guard TOR-227
 // learned to write the hard way, pointed at what TOR-229 half-found.
 //

@@ -218,8 +218,15 @@
      of either. Adding a fifth means demoting one of the four, and the demoted
      ones each carry their own note saying what they wear instead: the plate
      (table.css), the progress bar (table.css), the reach strip
-     (framepanel.css), the tick and both file-detail buttons (filelist.css),
-     Take frames (intake.css). */
+     (framepanel.css), the tick (filelist.css), Take frames (intake.css).
+
+     REGENERATE AND COMPARE WERE DEMOTED HERE TOO, AND ARE NOT ANY MORE
+     (TOR-250, filelist.css's own rule carries the argument and its cost):
+     singular, inside one open file detail, they do not multiply the way the
+     four above do - restoring both adds at most two accent objects, and only
+     while that one detail is open - so the owner judged the budget does not
+     reach them and put them back on the accent the accepted design always
+     gave them. */
   --accent:     #22E0E8;
   --accent-dim: #093A40;
 
