@@ -14,21 +14,30 @@ import (
 // dropped from 56.1875px to 39.625px on the very next style recalculation
 // after syncFileList ran - one frame, not a transition.
 //
-// THE CAUSE, MEASURED RATHER THAN GUESSED: of .picker-head's four children
-// (.picker-total, .picker-title, .picker-all, .picker-armed, a flex row with
-// align-items: flex-start), .picker-all - the "Select all" button, 36px
-// tall - is the tallest one whenever it is offered, and syncSelectAll took
-// it off screen with the `hidden` attribute the instant a tick's run_state
-// made Select all stop being offered. `[hidden] { display: none }` removes
-// the tallest child from layout on the same synchronous turn its condition
-// changes, and the row's own auto height (there is no explicit height on
-// .picker-head to transition FROM or TO) collapses with it in that one step.
+// THE HEIGHT CAUSE, MEASURED RATHER THAN GUESSED: of .picker-head's four
+// children (.picker-total, .picker-title, .picker-all, .picker-armed, a flex
+// row with align-items: flex-start), .picker-all - the "Select all" button,
+// 36px tall - is the tallest one whenever it is offered, and syncSelectAll
+// took it off screen with the `hidden` attribute the instant a tick's
+// run_state made Select all stop being offered. `[hidden] { display: none }`
+// removes the tallest child from layout on the same synchronous turn its
+// condition changes, and the row's own auto height (there is no explicit
+// height on .picker-head to transition FROM or TO) collapses with it in
+// that one step.
 //
 // .picker-total is DELIBERATELY UNTOUCHED (see that rule's own comment in
 // filelist.css): its own height never exceeds .picker-all's 36px in any
 // state this list reaches, so its instant disappearance was never what
 // moved .picker-head's height and does not need to animate for this
 // criterion to hold.
+//
+// THE OWNER'S OWN WORDS NAMED A SECOND THING, though, once the height was
+// fixed: "как только я кликаю по чекбоксу - то она исчезает" is about the
+// AMBER going, not about sixteen pixels of button. .picker's border-color
+// and .picker-head's background-color/border-bottom-color - the "this is
+// blocking, act now" dress data-parked puts on the whole panel - snapped
+// exactly the same way .picker-all's height did, and TestPickerStrip
+// FadesTheAmberDressToo below is that half of this ticket.
 func TestPickerStripCollapsesTheButtonNotSnapsIt(t *testing.T) {
 	css := stylesheet(t)
 
@@ -78,11 +87,14 @@ func TestPickerStripCollapsesTheButtonNotSnapsIt(t *testing.T) {
 	// regression, since it had no transition to skip. Verified by toggling
 	// the emulated media feature (Chrome's Emulation.setEmulatedMedia and
 	// Firefox's ui.prefersReducedMotion pref, both on one connection/session
-	// per RECIPE-194's own correction), not by reading this query.
-	if !strings.Contains(css, "@media (prefers-reduced-motion: reduce) {\n  .picker-all { transition: none; }\n}") {
-		t.Error("no \"@media (prefers-reduced-motion: reduce) { .picker-all { transition: none; } }\" " +
-			"rule - without it, a person who asked the OS for less motion still gets .picker-head's " +
-			"own height animated")
+	// per RECIPE-194's own correction), not by reading this query. .picker
+	// and .picker-head share this one block with .picker-all - see
+	// TestPickerStripFadesTheAmberDressToo below for why all three have to
+	// be named in the SAME rule rather than three separate ones.
+	reduced := block(t, css, "@media (prefers-reduced-motion: reduce) {\n  .picker,\n  .picker-head,\n  .picker-all {")
+	if got := reduced["transition"]; got != "none" {
+		t.Errorf("the reduced-motion block's transition is %q, want \"none\" - without it, a "+
+			"person who asked the OS for less motion still gets .picker-head's own height animated", got)
 	}
 
 	// THE FIGURE STAYS :empty-GATED, on purpose (criterion 3's "say why the
@@ -94,6 +106,56 @@ func TestPickerStripCollapsesTheButtonNotSnapsIt(t *testing.T) {
 		t.Error(".picker-total no longer collapses on :empty - if that changed on purpose, the " +
 			"argument in filelist.css's own .picker-total comment (why TOR-247 left it alone) has " +
 			"to be revisited, not silently dropped")
+	}
+}
+
+// TestPickerStripFadesTheAmberDressToo is the coordinator's own correction:
+// the owner's report named the AMBER going ("как только я кликаю по
+// чекбоксу - то она исчезает"), not the button's sixteen pixels, and a fix
+// that only smoothed .picker-all's height left .picker's border and
+// .picker-head's ground snapping between the same two frames this whole
+// ticket exists to fix one level down.
+//
+// COLOUR NEEDED NONE OF .picker-all's OWN ARGUMENT: a colour is already a
+// real value on both ends of the change, never "auto", so there is no
+// wrapper/grid-template-rows/measured-height choice to make here at all - a
+// bare `transition` on the colour property is the whole of the technique.
+//
+// ONE DURATION FOR ALL THREE, checked as one @media block rather than three,
+// is what makes the frame, the head's ground and the button read as one
+// movement instead of three separately-timed ones that happen to start
+// together - see this ticket's own completion notes for the per-frame
+// colour trace (Chrome 152 and Firefox 155.0.1/geckodriver 0.37.1) that
+// confirms they actually do land together rather than merely being
+// authored to.
+func TestPickerStripFadesTheAmberDressToo(t *testing.T) {
+	css := stylesheet(t)
+
+	picker := block(t, css, ".picker {")
+	if got := picker["transition"]; got != "border-color .2s ease" {
+		t.Errorf(".picker's transition is %q, want \"border-color .2s ease\" - without it, "+
+			"the panel's whole amber frame (data-parked's border-color override, below) still "+
+			"snaps between --warn and --rule on the same frame the tick lands", got)
+	}
+
+	head := block(t, css, ".picker-head {")
+	if got := head["transition"]; got != "background-color .2s ease, border-bottom-color .2s ease" {
+		t.Errorf(".picker-head's transition is %q, want \"background-color .2s ease, "+
+			"border-bottom-color .2s ease\" - without it, the head band's --warn-dim ground and "+
+			"its own bottom rule still snap to --s2/--rule on the same frame the button collapses", got)
+	}
+
+	// THE OVERRIDE ITSELF STAYS EXACTLY WHAT syncFileList's data-parked WRITE
+	// TRIGGERS - this ticket adds a transition FROM the base rule's colour TO
+	// this one, not a new mechanism for reaching it.
+	if !strings.Contains(css, ".picker[data-parked=\"true\"] { border-color: var(--warn); }") {
+		t.Error("the served stylesheet no longer overrides .picker's border-color on " +
+			"data-parked=\"true\" - the transition above has nothing left to interpolate toward")
+	}
+	if !strings.Contains(css, ".picker[data-parked=\"true\"] .picker-head {\n  background: var(--warn-dim);\n  border-bottom-color: var(--warn);\n}") {
+		t.Error("the served stylesheet no longer overrides .picker-head's background/" +
+			"border-bottom-color on data-parked=\"true\" - the transition above has nothing left " +
+			"to interpolate toward")
 	}
 }
 

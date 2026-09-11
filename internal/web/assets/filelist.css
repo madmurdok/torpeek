@@ -60,11 +60,26 @@ file-detail[hidden] { display: none; }
    HARD CORNERS AND NO PADDING OF ITS OWN SINCE TOR-229 (HUD direction C).
    The kit has no radius anywhere, and the head below is a full-bleed band
    rather than a line of text inside a padded box - so the panel gives its
-   padding away and the head and the list each take their own. */
+   padding away and the head and the list each take their own.
+
+   border-color TRANSITIONS (TOR-247), and this one needed none of
+   .picker-all's own argument two sections down: a colour is already a real
+   value on both ends, never "auto", so there is no technique to choose
+   between here - a plain `transition` is the whole of it. This is the
+   OWNER'S OWN WORDS, not an inference from the three acceptance criteria
+   about height: "как только я кликаю по чекбоксу - то она исчезает" named
+   the amber going, before it named the button - measured on the unfixed
+   build, ticking the first file flipped this border from --warn to --rule
+   on the same frame .picker-all's own height did, ridden along for free by
+   whatever redraw the tick triggered rather than declared here at all.
+   Matched to .picker-all's own .2s ease (filelist.css, two sections down)
+   so the frame, the head's ground and the button read as one movement
+   rather than three separately-timed ones. */
 .picker {
   margin-top: .8rem;
   border: 1px solid var(--rule);
   padding: 0;
+  transition: border-color .2s ease;
 }
 .picker[data-parked="true"] { border-color: var(--warn); }
 
@@ -84,7 +99,17 @@ file-detail[hidden] { display: none; }
    align-items: flex-start rather than center, because the figure, the title
    and the button are three different heights and the title is the one that
    wraps; centring them would float a one-line button against the middle of a
-   three-line sentence. The figure asks for center back on its own rule. */
+   three-line sentence. The figure asks for center back on its own rule.
+
+   background-color AND border-bottom-color TRANSITION TOO (TOR-247), same
+   .2s ease as .picker's own border-color above and .picker-all's height two
+   sections down - one band changing three properties on one attribute flip
+   reads as one movement only if all three share a duration, not three
+   redraws that happen to start together. background-color rather than the
+   `background` shorthand: this rule and its [data-parked] override only
+   ever set a flat colour, never a gradient or an image, so the longhand
+   names exactly what moves and nothing a future image on this rule would
+   have to fight to keep transitioning. */
 .picker-head {
   display: flex;
   align-items: flex-start;
@@ -94,6 +119,7 @@ file-detail[hidden] { display: none; }
   padding: .6rem .7rem;
   background: var(--s2);
   border-bottom: 1px solid var(--rule);
+  transition: background-color .2s ease, border-bottom-color .2s ease;
 }
 .picker[data-parked="true"] .picker-head {
   background: var(--warn-dim);
@@ -115,22 +141,39 @@ file-detail[hidden] { display: none; }
    because what it has to follow is the digits and not their box.
 
    :empty IS STILL THE WHOLE OF ITS LIFECYCLE, DELIBERATELY LEFT THAT WAY BY
-   TOR-247, which is the ticket that animated .picker-all two rules down and
-   is worth explaining why it stopped here rather than one element short.
-   syncSelectAll's one `offer` gates both controls, and TOR-248's own report
-   is right that they blank on the same synchronous frame - but that frame
-   was never what made .picker-head's own height jump. This figure's box is
+   TOR-247, which is the ticket that animated .picker (border-color, above)
+   and .picker-head (background-color, one rule up) and .picker-all (height,
+   two rules down) - and this is the one place it stopped, on purpose, said
+   here rather than left to look like an oversight.
+
+   THE HEIGHT ARGUMENT FIRST, because it was the whole of the reasoning
+   before this figure's own AMBER also came into question: this box is
    26.40625px tall at most (font-size × line-height: 1, measured) against
    .picker-all's 36px, in every state this list can be in - a shorter,
    fixed-size sibling in a flex row (align-items: flex-start) never sets the
    row's own height while the taller one is still standing, and .picker-all
    is what TOR-247's own timing keeps standing until its transition actually
-   ends. So this figure's disappearance was already invisible to the row's
-   height before this ticket and stays that way after it: nothing here would
-   move if it were animated too, and it has no border or fill of its own to
-   watch shrink either - an empty, borderless box collapsing is nothing (see
-   file-list.js's setSelectAllOffered for the other half of this argument,
-   about why its TEXT clears on the same synchronous frame regardless). */
+   ends. So this figure's disappearance was never what moved .picker-head's
+   own height, before this ticket or after it.
+
+   THE COLOUR IS A DIFFERENT QUESTION, AND IT WAS ASKED SEPARATELY: this
+   figure is the single largest patch of --warn on the strip, so its blanking
+   reads as part of "the amber going" even though nothing about it ever
+   moved .picker-head's height. It stays a snap anyway, and the reason is not
+   a design preference but a test this ticket must leave green: this text is
+   also what coststrip_test.go's own lifecycle() case reads SYNCHRONOUSLY,
+   one JS call after arming and settling the SAME element, with no timer or
+   await between - `life.Total` has to already be "" the instant that call
+   returns, or TestTheCostStripStatesTheUnitAndTheTotalFromOneArithmetic
+   fails. A CSS transition on this figure's own opacity or colour would still
+   leave the GLYPHS themselves - and the glow that makes this "the single
+   largest patch of --warn" in the first place - gone on that same
+   synchronous frame, because there would be nothing left to paint once the
+   text clears; fading a box with no content in it is fading nothing. Only a
+   DEFERRED text-clear could make the glyphs themselves fade, and deferring
+   past a synchronous read is exactly what that guard exists to catch (see
+   its own file for why it is not this ticket's to loosen). So the honest
+   choice here is the snap, stated rather than left implicit. */
 .picker-total {
   flex: 0 0 auto;
   align-self: center;
@@ -165,7 +208,17 @@ file-detail[hidden] { display: none; }
    blank the same moment, one level up. Both stay exactly as gated - this is
    a third clause, not a loosened one - stating what the whole pass, already
    fully asked for, will spend at its own locked count. No new element: the
-   same line that already carries a price carries this one too. */
+   same line that already carries a price carries this one too.
+
+   NO TRANSITION HERE, DECIDED RATHER THAN OVERLOOKED (TOR-247). .picker,
+   .picker-head and .picker-all all fade or collapse now; this sentence still
+   swaps in one frame. The sentence is what changed here rather than what
+   decorates it - "tick a file to start it" becomes the stop verdict the
+   instant it is TRUE (TOR-184's own case: an un-tick mid-fetch stops the
+   whole run), and a person reading the OLD sentence for even one more
+   animated frame is reading something that stopped being true the moment
+   they clicked. Everything that fades or collapses on this strip is dress;
+   this line is the one thing on it that is a fact with a deadline. */
 .picker-title {
   flex: 1 1 16rem;
   margin-right: auto;
@@ -645,14 +698,24 @@ file-detail[hidden] { display: none; }
 
 /* A person who asked the OS for less motion gets today's instant change,
    same as table.css's own rule for the same media feature: not a
-   regression, since this button simply had no transition to skip before
-   TOR-247 added one. Verified by toggling the emulated media feature, not
-   by reading the query - and file-list.js's setSelectAllOffered reads this
-   same computed duration back (it does not special-case reduced motion
+   regression, since none of these three had a transition to skip before
+   TOR-247 added one. ALL THREE TRANSITIONS THIS TICKET ADDED ARE NAMED
+   HERE - .picker's border-color, .picker-head's background-color and
+   border-bottom-color, .picker-all's height and border-width - because a
+   media query that caught only the one added last would leave the amber
+   dress animating for a person who asked it not to, silently, the moment a
+   later ticket touched only .picker-all again without rereading this list.
+   Verified by toggling the emulated media feature, not by reading the query
+   - and file-list.js's setSelectAllOffered reads this same computed
+   duration back for .picker-all (it does not special-case reduced motion
    itself), so `hidden` lands on the same synchronous turn the tick does
    whenever this rule is in force. */
 @media (prefers-reduced-motion: reduce) {
-  .picker-all { transition: none; }
+  .picker,
+  .picker-head,
+  .picker-all {
+    transition: none;
+  }
 }
 
 /* SELECT ALL, ARMED: it has been pressed once, it is saying what it would
