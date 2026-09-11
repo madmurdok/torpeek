@@ -309,11 +309,50 @@ run-table { display: block; }
    align-items: center is the grid's vertical-align: middle. A table cell's
    content is centred in the row box by default; a grid item is stretched, so
    without this a one-line name would sit at the TOP of a row whose height
-   comes from the status cell's badge, meta line and progress bar. */
+   comes from the status cell's badge, meta line and progress bar. This is
+   still right for every column EXCEPT the two TOR-246 pulls out below - see
+   that rule for why the status/name pair cannot use it. */
 .run-row {
   display: grid;
   grid-template-columns: var(--run-tracks);
   align-items: center;
+}
+
+/* TOR-246: NAME AND STATUS ARE EXCEPTED FROM align-items: center ABOVE,
+   because centering breaks specifically for the one pair of cells whose
+   content has to read as one line together - and now does so on every
+   ticked row, not just an occasional error (TOR-248 put a second line under
+   the badge, "waiting for metadata"/"metadata in, nothing read yet", for as
+   long as either phase lasts).
+
+   THE OWNER'S OWN DECISION (this ticket's handoff) is that a variable-height
+   row is acceptable - the status cell is allowed to grow past the other
+   nine, and it does. What centering cannot survive is being the TALLEST
+   item in its own row: align-items: center positions a cell's BOX inside
+   the track, but once a cell's own content defines the track height, that
+   box already fills the track top-to-bottom - there is no room left to
+   center it further, so its first line (the badge) is pinned to y=0
+   regardless of the align-items value. .run-cell-name's one line, meanwhile,
+   keeps getting centered inside whatever the now-taller track measures, so
+   it drifts down as the status cell grows while the badge stays put.
+   Measured on this build (a real "running" row, harness under
+   .tor246/harness.go): badge top offset holds at a constant 8px through
+   every meta length while name top offset climbs 7.25px -> 14.69px ->
+   22.13px -> 29.56px as the meta line goes from absent to one line to
+   wrapped to the pre-existing stall sentence's own worst case - the two
+   never share a line once any meta text appears at all, not only once it
+   wraps.
+
+   THE FIX: align-self: start on both, so neither is ever centered inside a
+   track it does not define the height of - both simply sit at the row's own
+   top edge, which is exactly where the badge already had to be. Every other
+   column keeps align-items: center from .run-row (the queue/availability
+   two-line cells centering against whatever the row's height happens to be,
+   same as before this ticket) - this pair is the only one whose two members
+   must move together, so it is the only one pulled out. */
+.run-cell-name,
+.run-cell-status {
+  align-self: start;
 }
 
 /* The detail spans every column and no count is written down anywhere - which
@@ -649,11 +688,109 @@ run-table { display: block; }
    the somewhere it stole from a name. TOR-157's table-layout: fixed removed
    that trick - no column can grow for content any more - and TOR-215's bare
    tracks keep it removed, so today an unshrinkable, over-long line here would
-   simply overflow its own column instead. The label is short (metaLabel in
-   app.js), so there is nothing to constrain there; an error message is the
-   one long thing that still lands here, and it is allowed to wrap rather than
-   risk that. */
-.run-cell-status .run-meta { max-width: 11rem; }
+   simply overflow its own column instead.
+
+   THE WRAP IS NO LONGER JUST FOR AN ERROR MESSAGE (TOR-246). It used to be:
+   metaLabel's other branches were all short, so a long line here meant
+   something had gone wrong. TOR-248 put a second long sentence on this same
+   cell for every ticked row - "waiting for metadata, <duration>" and
+   "metadata in, nothing read yet, <duration>" - for as long as either
+   startup phase lasts, which is the page's own most-watched moment, not an
+   edge case. The owner's decision on this ticket (see .run-cell-name's own
+   align-self rule above) is that the row is allowed to grow to fit it:
+   nowrap+ellipsis, shortening the sentence, and widening the track were all
+   considered and rejected. So both the label and every long sentence that
+   can land here wrap on the same terms now, and there is nothing left this
+   cell's own max-width could still be protecting against.
+
+   THE MAX-WIDTH THAT USED TO SIT HERE IS GONE, NOT RENUMBERED (criterion 4).
+   It read `max-width: 11rem` - 176px - against a track whose content box
+   (measured on this build) is 130.40px: 140px column less .3rem padding on
+   each side. Wider than what it guards can never bind, so it never once
+   constrained this cell; the track's own width was always the real limit,
+   the same as it is for every other bare-track cell in this file. A number
+   that COULD bind (anything under 130.4px) would only wrap the text
+   earlier than the track already forces it to, which buys nothing now that
+   wrapping itself is accepted - so removing it, not fixing its number, is
+   what leaves no guard that cannot bind. */
+
+/* TOR-246: SMOOTHING THE GROWTH THE OWNER ACCEPTED. Once the row is allowed
+   to grow (see .run-cell-name's align-self rule above), the growth measured
+   instant: 37.79px -> 65.95px between two frames as metaLabel's text goes
+   from absent to wrapped, and back the same way when it clears. height:auto
+   cannot be transitioned - it is not an interpolable value, only a keyword -
+   and this cell's height is exactly that: content-driven, off a line count
+   metaLabel decides.
+
+   THREE CANDIDATES, in the order they were ruled on:
+     - interpolate-size: allow-keywords with height: calc-size(auto) is the
+       most direct match for "transition height: auto", but it is the
+       newest of the three and this codebase does not yet know its real
+       support footprint across the engines this project tracks.
+     - a JS-measured max-height (element.scrollHeight written as an inline
+       style, transitioned) works everywhere but needs a resize observer or
+       a redraw hook to stay correct if font size or the track width ever
+       changes the line count - a moving part this fix does not need to add.
+     - grid-template-rows on a nested grid is CSS-only (no resize observer,
+       no per-frame JS) and, once tuned to what both engines this project can
+       actually drive were measured to need (below), interpolates smoothly on
+       both. Picked for that: the smallest moving part of the three. WebKit
+       is unverified - TOR-232 already found Safari cannot be driven on this
+       machine (Screen Recording denied, Apple Events JS off) - stated as
+       unverified rather than assumed to match.
+
+   THE MECHANISM: .run-cell-status becomes its own (nested) grid - unrelated
+   to being an item of .run-row's outer grid, the two nest without
+   conflict - with three rows: the badge (auto, always full height), the
+   meta line (collapsed while empty, grown once metaLabel has text - the row
+   that grows), and the progress bar (auto; TOR-123's own [hidden] toggle
+   already handles its visibility, untouched here). overflow: hidden and
+   min-height: 0 on .run-meta are what let its own track collapse without
+   its content propagating a minimum. */
+.run-cell-status {
+  display: grid;
+  /* minmax(0, 0fr), NOT a bare 0fr - measured, not styled from habit. Headless
+     Chrome 152 (this build's own check) never animates a bare `0fr <-> 1fr`
+     grid-template-rows transition at all: sampled every rAF frame across a
+     .4s window, the row's height was already at its FINAL value on the very
+     first painted frame, both via this exact :has() toggle and via a plain
+     class toggle on an isolated test element - so this is the property, not
+     the selector. Wrapping each side in minmax(0, ...) is what actually
+     interpolates: the same isolated element, same transition, same rAF
+     sampling, ramped smoothly frame over frame (2px -> 60px over ~290ms on
+     an ease curve) the moment both sides read minmax(0, 0fr)/minmax(0, 1fr)
+     instead of bare 0fr/1fr. */
+  grid-template-rows: auto minmax(0, 0fr) auto;
+  transition: grid-template-rows .2s ease;
+}
+/* .run-meta-has-text, NOT :has(.run-meta:not(:empty)) - also measured, and
+   the more surprising of the two findings here. The :empty form looked right
+   and is wrong in one direction only: growing (empty -> text) animated
+   correctly, but shrinking back (text -> empty, textContent cleared) snapped
+   to its end state on the very next frame, on the same transition, in the
+   same headless Chrome build - sampled with two full round trips so the
+   "before" state was a genuinely painted frame, not a same-tick artifact
+   (see .tor246/anim_shrink.js's own history for the pair of round trips that
+   caught it). Reproduced on an isolated element outside this page entirely,
+   so it is not specific to this row: a :has() selector tracking a
+   descendant's :empty state loses the transition specifically on the edge
+   that empties it; the same selector tracking a plain CLASS on that
+   descendant animates both directions. run-table.js's syncRow (and
+   refreshStallDurations, which redraws only the duration digits but keeps
+   the same hook current) toggles run-meta-has-text off metaLabel's own ""
+   check for exactly this reason - one more class, alongside the
+   run-name-provisional this file's .run-name-provisional rule already reads
+   the same way, in favour of a structural pseudo-class this engine does not
+   treat symmetrically. */
+.run-cell-status:has(.run-meta.run-meta-has-text) { grid-template-rows: auto minmax(0, 1fr) auto; }
+.run-cell-status .run-meta { overflow: hidden; min-height: 0; }
+/* A person who asked the OS for less motion gets today's instant change,
+   which is not a regression for them - it is what every row already does
+   without this rule. Verified by toggling the emulated media feature, not
+   by reading the query. */
+@media (prefers-reduced-motion: reduce) {
+  .run-cell-status { transition: none; }
+}
 
 /* THE SIX LIVE COLUMNS (TOR-139): peers, seeds, both rates, availability and
    queue position. One shape for all of them - narrow, monospace,
