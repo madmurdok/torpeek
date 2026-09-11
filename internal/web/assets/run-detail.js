@@ -305,6 +305,17 @@ const LIMIT_NOTE = {
       "ordinary ceiling, which is worth doing if whatever filled the roof has since gone.",
 };
 
+// WHAT RETRY DOES, WRITTEN ONCE (TOR-240). renderAgain reaches Retry from
+// three directions - a failed run, a cancelled one, and since TOR-240 a
+// cancelled one the ledger can also price - and each states the same promise
+// with its own lead-in. It was already written twice before this ticket and
+// adding a third copy is how a sentence starts drifting from itself, which is
+// the defect TOR-178 and TOR-239 both removed from this very block of prose.
+// The lead-ins differ because they say something different; the promise does
+// not, so it lives here and the branches supply their own opening.
+const RETRY_SAME_THING =
+  "asks for the same thing again: the same source, the same files, the same ceiling.";
+
 class RunDetail extends HTMLElement {
   constructor() {
     super();
@@ -703,7 +714,16 @@ class RunDetail extends HTMLElement {
       // defect (TOR-178 removed a line for exactly this reason). The ledger is
       // the better of the two: labels left, figures right, tabular, so they
       // can be read against each other rather than parsed out of a paragraph.
-      this.againLine.textContent = "";
+      //
+      // TOR-240: that emptiness was true only for a top-up ALONE. A cancelled
+      // run can also be one the ledger above prices - the record is settled,
+      // and settled is all canTopUp asks - and this branch used to return
+      // before ever reaching the canRetry branch below, so Retry stood on
+      // screen (againRetry.hidden is set from canRetry alone, above the
+      // branch) with nothing here saying what pressing it does. The ledger
+      // still owns the top-up's arithmetic, so the line is left for retry's
+      // sentence and nothing else - not the two folded into one paragraph.
+      this.againLine.textContent = canRetry ? "Retry " + RETRY_SAME_THING : "";
       // TOR-50's trap is stated by the second row rather than left implied: -n
       // is frames PER VIDEO FILE, so the ceiling a person meets is the
       // per-file figure times the files selected.
@@ -739,9 +759,14 @@ class RunDetail extends HTMLElement {
       // is shown only when there IS one, and a zero says what a zero means
       // instead of rendering as "top up 0 B" - a promise of nothing, on the
       // one control that spends somebody's allowance.
-      this.againTeaser.textContent = t.raise_helps && t.offer_bytes
-        ? "top up " + bytesLabel(t.offer_bytes)
-        : "top up at the ordinary ceiling";
+      // TOR-240: named alongside the top-up rather than only implied by
+      // Retry sitting there unexplained - "retry · " matches the separator
+      // the refused-and-retry teaser below already wears, so the two offers
+      // read the same way wherever they land together.
+      this.againTeaser.textContent = (canRetry ? "retry · " : "") +
+        (t.raise_helps && t.offer_bytes
+          ? "top up " + bytesLabel(t.offer_bytes)
+          : "top up at the ordinary ceiling");
       // Said rather than left to be discovered. Pieces are discarded after
       // every run (REQUIREMENTS.md 2.9), so this is not a download resuming
       // where it stopped: the frames come back for free off disk, and the
@@ -781,10 +806,8 @@ class RunDetail extends HTMLElement {
 
     if (canRetry) {
       this.againLine.textContent = entry.state === "failed"
-        ? "This run produced nothing, so there is nothing to top up — retry asks for the " +
-            "same thing again: the same source, the same files, the same ceiling."
-        : "This run was cancelled — retry asks for the same thing again: the same source, " +
-            "the same files, the same ceiling.";
+        ? "This run produced nothing, so there is nothing to top up — retry " + RETRY_SAME_THING
+        : "This run was cancelled — retry " + RETRY_SAME_THING;
       this.againNote.textContent = "";
       this.againTeaser.textContent = "retry · nothing to top up";
       return;

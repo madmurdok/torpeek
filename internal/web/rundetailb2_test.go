@@ -377,6 +377,11 @@ const teasers = [
   teaser("refused-and-retry", settled("cancelled", {
     refused: "the record is stale", complete: false,
   })),
+  // TOR-240: both at once the OTHER way - a cancelled run whose record is
+  // NOT stale, so there is a genuine top up to price as well as a retry to
+  // offer. This is the case canTopUp's own early return used to skip past
+  // before ever reaching canRetry's sentence below.
+  teaser("cancelled-can-top-up", settled("cancelled", priced())),
   // Still going: no offer at all, and the whole section off screen.
   teaser("running", settled("running", null)),
   lifecycle(),
@@ -658,6 +663,9 @@ func TestTheTeaserSaysWhatIsBehindTheToggle(t *testing.T) {
 		{"refused-and-retry", "retry · nothing to top up",
 			"a cancelled run with a stale record has both, and the teaser names the one " +
 				"there IS rather than only what there is not"},
+		{"cancelled-can-top-up", "retry · top up 384.0 MB",
+			"TOR-240: a cancelled run that can ALSO be topped up names both offers, " +
+				"not only the top-up canTopUp's own branch reaches first"},
 		{"running", "",
 			"nothing is on offer and the whole section is off screen, so a teaser left " +
 				"standing would be a figure about a state this row has left"},
@@ -716,6 +724,42 @@ func TestTheTeaserSaysWhatIsBehindTheToggle(t *testing.T) {
 		t.Errorf("the raise case draws .run-again-line as %q. The arithmetic is the "+
 			"ledger's; a paragraph saying the same four figures beside it is the same "+
 			"sentence printed twice", raise.Line)
+	}
+
+	// TOR-240: THE BOTH-OFFERS CASE, which is the one an early return in
+	// canTopUp used to skip past entirely. Retry and Top up are both on
+	// screen, the ledger prices the top-up exactly as "raise" does (the fix
+	// must not touch that arithmetic), and the body - left empty for a
+	// top-up alone - now carries the sentence explaining what Retry does.
+	both := pick("cancelled-can-top-up")
+	if both.GoHidden || both.RetryHidden || both.SectionHidden {
+		t.Errorf("the both-offers case has Top up hidden=%v Retry hidden=%v section "+
+			"hidden=%v, want all false - a cancelled run that can also be topped up "+
+			"offers both", both.GoHidden, both.RetryHidden, both.SectionHidden)
+	}
+	wantRetryLine := "Retry asks for the same thing again: the same source, the same " +
+		"files, the same ceiling."
+	if both.Line != wantRetryLine {
+		t.Errorf("the both-offers case draws .run-again-line as %q, want %q - Retry is "+
+			"on screen here and the body has to say what pressing it does", both.Line,
+			wantRetryLine)
+	}
+	if len(both.Ledger) != len(raise.Ledger) || both.Cost != raise.Cost {
+		t.Errorf("the both-offers case's ledger/cost is %v/%q, want the same arithmetic "+
+			"as the top-up-only case (%v/%q) - a retry offered beside it must not change "+
+			"what the top-up itself prices", both.Ledger, both.Cost, raise.Ledger, raise.Cost)
+	}
+
+	// AND THE RETRY-ONLY CASE'S OWN BODY IS UNCHANGED (criterion 3): this
+	// branch was not touched, so its sentence still leads with the fact a
+	// failed run has none of the other case's arithmetic to fall back on.
+	retryOnly := pick("retry-failed")
+	wantRetryOnlyLine := "This run produced nothing, so there is nothing to top up — " +
+		"retry asks for the same thing again: the same source, the same files, the " +
+		"same ceiling."
+	if retryOnly.Line != wantRetryOnlyLine {
+		t.Errorf("the retry-only case draws .run-again-line as %q, want %q unchanged",
+			retryOnly.Line, wantRetryOnlyLine)
 	}
 
 	// ABSENT IS NOT ZERO, at the row where it bites: a set nothing stopped has
