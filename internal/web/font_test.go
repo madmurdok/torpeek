@@ -544,3 +544,267 @@ func TestTheFallbackStackSurvivesAStrippedBuild(t *testing.T) {
 		}
 	}
 }
+
+// codeRange is an inclusive Unicode codepoint interval, as one @font-face
+// unicode-range term parses to.
+type codeRange struct{ lo, hi int }
+
+// parseUnicodeRange turns a CSS unicode-range value ("U+0000-00FF, U+0131, ...")
+// into codeRange intervals. Every value in this stylesheet is either a single
+// codepoint or a explicit lo-hi pair - Google Fonts' wildcard form ("U+00??")
+// never appears here (third_party/fonts.lock has none), so that form is not
+// handled; a future subset using it would fail loudly here rather than parse
+// to something silently wrong.
+func parseUnicodeRange(t *testing.T, s string) []codeRange {
+	t.Helper()
+	var out []codeRange
+	for _, part := range strings.Split(s, ",") {
+		part = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(part), "U+"))
+		if lo, hi, ok := strings.Cut(part, "-"); ok {
+			loN, err1 := strconv.ParseInt(lo, 16, 32)
+			hiN, err2 := strconv.ParseInt(hi, 16, 32)
+			if err1 != nil || err2 != nil {
+				t.Fatalf("unicode-range %q has an unparseable term %q", s, part)
+			}
+			out = append(out, codeRange{int(loN), int(hiN)})
+			continue
+		}
+		n, err := strconv.ParseInt(part, 16, 32)
+		if err != nil {
+			t.Fatalf("unicode-range %q has an unparseable term %q", s, part)
+		}
+		out = append(out, codeRange{int(n), int(n)})
+	}
+	return out
+}
+
+// hasUncovered reports whether any codepoint in target is outside every
+// interval in covered - i.e. whether a family declaring target as its
+// coverage would still receive at least one character after every family
+// ahead of it in a font-family list has taken its share.
+func hasUncovered(target, covered []codeRange) bool {
+	for _, tr := range target {
+		segments := []codeRange{tr}
+		for _, cr := range covered {
+			var next []codeRange
+			for _, seg := range segments {
+				if cr.hi < seg.lo || cr.lo > seg.hi {
+					next = append(next, seg)
+					continue
+				}
+				if cr.lo > seg.lo {
+					next = append(next, codeRange{seg.lo, cr.lo - 1})
+				}
+				if cr.hi < seg.hi {
+					next = append(next, codeRange{cr.hi + 1, seg.hi})
+				}
+			}
+			segments = next
+		}
+		if len(segments) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// parsedFace is one @font-face rule read out of the served stylesheet, kept
+// separately from fontLock's fontStanza because the two disagree on purpose
+// for a variable font: the lock records one weight per file (its own
+// provenance unit), while Torpeek Sans's own @font-face asks "400 700" - the
+// single file spans the whole range, and it is the range, not the lock's
+// single number, that decides which asked weights reach the file.
+type parsedFace struct {
+	family             string
+	weightLo, weightHi int
+	ranges             []codeRange
+	file               string
+}
+
+func parseFontFaces(t *testing.T, css string) []parsedFace {
+	t.Helper()
+	var faces []parsedFace
+	for _, blk := range regexp.MustCompile(`(?s)@font-face \{(.*?)\}`).FindAllStringSubmatch(css, -1) {
+		fam := regexp.MustCompile(`font-family:\s*"([^"]+)"`).FindStringSubmatch(blk[1])
+		wt := regexp.MustCompile(`font-weight:\s*(\d+)(?:\s+(\d+))?`).FindStringSubmatch(blk[1])
+		rng := regexp.MustCompile(`unicode-range:\s*([^;]+);`).FindStringSubmatch(blk[1])
+		src := regexp.MustCompile(`url\("fonts/([^"]+)"\)`).FindStringSubmatch(blk[1])
+		if fam == nil || wt == nil || rng == nil || src == nil {
+			t.Fatalf("an @font-face is missing a family, weight, unicode-range or src:%s", blk[1])
+		}
+		lo, _ := strconv.Atoi(wt[1])
+		hi := lo
+		if wt[2] != "" {
+			hi, _ = strconv.Atoi(wt[2])
+		}
+		faces = append(faces, parsedFace{
+			family:   fam[1],
+			weightLo: lo, weightHi: hi,
+			ranges: parseUnicodeRange(t, strings.TrimSpace(rng[1])),
+			file:   src[1],
+		})
+	}
+	return faces
+}
+
+// resolveStack reads a token's font stack and keeps only the entries that
+// are actually embedded families - the generic tail (system-ui, monospace,
+// ...) has no @font-face and so can never make an embedded file reachable or
+// unreachable.
+func resolveStack(t *testing.T, css, token string, embedded map[string]bool) []string {
+	t.Helper()
+	m := regexp.MustCompile(token + `:\s*([^;]+);`).FindStringSubmatch(css)
+	if m == nil {
+		t.Fatalf("the stylesheet declares no %s", token)
+	}
+	var stack []string
+	for _, part := range strings.Split(m[1], ",") {
+		name := strings.Trim(strings.TrimSpace(part), `"`)
+		if embedded[name] {
+			stack = append(stack, name)
+		}
+	}
+	return stack
+}
+
+// askedWeights groups every font-weight a real rule (not an @font-face
+// declaring itself) asks for, by which stack it asks in - "mono" if the
+// rule's own block mentions var(--mono), "sans" otherwise, the same
+// convention TestEveryWeightTheCSSAsksForIsCovered above already uses to
+// resolve a rule with no font-family of its own to the body's --sans.
+func askedWeights(css string) map[string]map[int]bool {
+	out := map[string]map[int]bool{"sans": {}, "mono": {}}
+	for _, m := range regexp.MustCompile(`(?m)font-weight:\s*(\d+);`).FindAllStringSubmatchIndex(css, -1) {
+		open := strings.LastIndex(css[:m[0]], "{")
+		if open < 0 {
+			continue
+		}
+		close := strings.Index(css[m[1]:], "}")
+		block := css[open : m[1]+close]
+		if strings.Contains(block, "src:") {
+			continue // an @font-face declaring itself, not a rule asking
+		}
+		w, _ := strconv.Atoi(css[m[2]:m[3]])
+		stack := "sans"
+		if strings.Contains(block, "var(--mono)") {
+			stack = "mono"
+		}
+		out[stack][w] = true
+	}
+	return out
+}
+
+// TestNoEmbeddedFontIsUnreachableFromTheStylesheet is the third leg beside
+// TestTheStylesheetAsksForExactlyTheEmbeddedFonts (every @font-face names a
+// file that exists) and TestEveryWeightTheCSSAsksForIsCovered (every weight a
+// rule asks for has a face). Neither direction catches a file that IS
+// embedded, IS asked for by a real @font-face, and covers a weight some rule
+// DOES ask - elsewhere, of a DIFFERENT family, in a way that never actually
+// resolves to this file. That is exactly how the three plex-mono-600-* files
+// went dead (TOR-235): every guard above passed while nothing served them.
+//
+// A browser walks a font-family list per CHARACTER, not per rule: for a given
+// codepoint it uses the first family in the list that has ANY face covering
+// that codepoint, at whatever weight is nearest within that face - only a
+// codepoint NO face of that family covers falls through to the next family.
+// So a file is reachable only if both hold:
+//
+//  1. STRUCTURAL: its css_family covers at least one codepoint that no
+//     earlier family in its stack (--sans or --mono) already covers. A
+//     family fully shadowed by an earlier one never receives a character no
+//     matter what weight is asked of it - this is what would flag
+//     plex-mono-*-latin.woff2 if Share Tech Mono ever grew a Cyrillic cut of
+//     its own, since Torpeek Mono would then have nothing left to be first
+//     for.
+//  2. WEIGHT: some rule using that stack asks a weight within the file's own
+//     @font-face weight (a single number, or the low-high pair a variable
+//     face like Torpeek Sans declares) - the check TOR-225 already had, run
+//     in the direction it was missing: not just "every ASK is covered" but
+//     "every FACE is asked for".
+//
+// Grouped by (css_family, weight) rather than by file: latin, latin-ext and
+// cyrillic are three files of the same face, and (1) is evaluated once for
+// the whole family, so a face reachable through any one subset counts every
+// subset of it reachable too - this guard does not require Cyrillic text to
+// exist anywhere before it will accept plex-mono-400-cyrillic.woff2.
+func TestNoEmbeddedFontIsUnreachableFromTheStylesheet(t *testing.T) {
+	css := stylesheet(t)
+	stanzas, _, _ := fontLock(t)
+	faces := parseFontFaces(t, css)
+
+	familyRanges := map[string][]codeRange{}
+	faceByFile := map[string]parsedFace{}
+	for _, f := range faces {
+		familyRanges[f.family] = append(familyRanges[f.family], f.ranges...)
+		faceByFile[f.file] = f
+	}
+	embeddedFamilies := map[string]bool{}
+	for fam := range familyRanges {
+		embeddedFamilies[fam] = true
+	}
+
+	stacks := map[string][]string{
+		"sans": resolveStack(t, css, "--sans", embeddedFamilies),
+		"mono": resolveStack(t, css, "--mono", embeddedFamilies),
+	}
+
+	reach := map[string]map[string]bool{}
+	for stackName, stack := range stacks {
+		reach[stackName] = map[string]bool{}
+		var covered []codeRange
+		for _, fam := range stack {
+			total := familyRanges[fam]
+			reach[stackName][fam] = hasUncovered(total, covered)
+			covered = append(covered, total...)
+		}
+	}
+
+	asks := askedWeights(css)
+
+	stackOf := func(cssFamily string) string {
+		switch cssFamily {
+		case "Chakra Petch", "Torpeek Sans":
+			return "sans"
+		case "Torpeek Tech Mono", "Torpeek Mono":
+			return "mono"
+		default:
+			t.Fatalf("%s is presented as %q, which this test does not know belongs to the "+
+				"--sans or --mono stack - add it to stackOf before trusting this guard for it",
+				cssFamily, cssFamily)
+			return ""
+		}
+	}
+
+	for _, s := range stanzas {
+		stack := stackOf(s.cssFamily)
+
+		if !reach[stack][s.cssFamily] {
+			t.Errorf("%s (%s) is unreachable: every codepoint it covers is already claimed "+
+				"by an earlier family in the --%s stack, so no character a browser renders "+
+				"ever falls through to it", s.file, s.cssFamily, stack)
+			continue
+		}
+
+		face, ok := faceByFile[s.file]
+		if !ok {
+			t.Errorf("%s is in the lock but no @font-face in the served stylesheet declares it "+
+				"(TestTheStylesheetAsksForExactlyTheEmbeddedFonts should already have failed)", s.file)
+			continue
+		}
+
+		reachedWeight := false
+		for w := range asks[stack] {
+			if w >= face.weightLo && w <= face.weightHi {
+				reachedWeight = true
+				break
+			}
+		}
+		if !reachedWeight {
+			t.Errorf("%s (%s, weight %s) sits in a family the --%s stack does reach, but no "+
+				"rule in the served stylesheet asks a weight in its face's own range - nothing "+
+				"loads this file; either a rule needs to ask for it, or it is dead weight to "+
+				"delete (third_party/fonts.lock's own note on this decision)",
+				s.file, s.cssFamily, s.weight, stack)
+		}
+	}
+}
