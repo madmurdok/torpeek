@@ -37,21 +37,24 @@ import (
 // - none exist in app.css today, but nothing here should break the day one
 // does - is not mistaken for real structure), and fails on the first place
 // the file stops being balanced.
+//
+// TOR-237: every failure below is reported through stylesheetLocation, which
+// maps the byte offset this scanner naturally has back to the source file and
+// line inside stylesheet()'s eight-file concatenation it actually came from -
+// not the offset itself. A stray */ once traced back to "the stylesheet:2487"
+// cost real time to place by hand; this is that mapping done once, here,
+// instead of by whoever hits the failure next.
 func TestTheStylesheetIsWellFormed(t *testing.T) {
 	css := stylesheet(t)
 
-	line := 1
 	depth := 0
-	var openBraceLines []int
+	var openBracePos []int
 	inComment := false
-	commentOpenedAt := 0
+	commentOpenedAt := -1
 	var quote byte
 
 	for i := 0; i < len(css); i++ {
 		c := css[i]
-		if c == '\n' {
-			line++
-		}
 
 		if quote != 0 {
 			switch c {
@@ -76,34 +79,38 @@ func TestTheStylesheetIsWellFormed(t *testing.T) {
 		case '/':
 			if i+1 < len(css) && css[i+1] == '*' {
 				inComment = true
-				commentOpenedAt = line
+				commentOpenedAt = i
 				i++
 			}
 		case '*':
 			if i+1 < len(css) && css[i+1] == '/' {
-				t.Fatalf("the stylesheet:%d: stray */ with no /* open to close - a "+
-					"comment terminator with nothing before it to terminate", line)
+				file, line := stylesheetLocation(t, i)
+				t.Fatalf("%s:%d: stray */ with no /* open to close - a comment "+
+					"terminator with nothing before it to terminate", file, line)
 			}
 		case '{':
 			depth++
-			openBraceLines = append(openBraceLines, line)
+			openBracePos = append(openBracePos, i)
 		case '}':
 			if depth == 0 {
-				t.Fatalf("the stylesheet:%d: unmatched } - a closing brace with no "+
-					"{ open to close it", line)
+				file, line := stylesheetLocation(t, i)
+				t.Fatalf("%s:%d: unmatched } - a closing brace with no { open to "+
+					"close it", file, line)
 			}
 			depth--
-			openBraceLines = openBraceLines[:len(openBraceLines)-1]
+			openBracePos = openBracePos[:len(openBracePos)-1]
 		}
 	}
 
 	if inComment {
-		t.Fatalf("the stylesheet:%d: /* opened here is never closed - everything "+
-			"after it, to the end of the file, is silently commented out", commentOpenedAt)
+		file, line := stylesheetLocation(t, commentOpenedAt)
+		t.Fatalf("%s:%d: /* opened here is never closed - everything after it, to "+
+			"the end of the file, is silently commented out", file, line)
 	}
 	if depth != 0 {
-		t.Fatalf("the stylesheet:%d: { opened here is never closed (%d brace(s) "+
-			"still open at end of file)", openBraceLines[0], depth)
+		file, line := stylesheetLocation(t, openBracePos[0])
+		t.Fatalf("%s:%d: { opened here is never closed (%d brace(s) still open at "+
+			"end of file)", file, line, depth)
 	}
 }
 

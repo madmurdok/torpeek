@@ -87,6 +87,40 @@ func stylesheet(t *testing.T) string {
 	return strings.Join(parts, "\n")
 }
 
+// stylesheetLocation maps a byte offset into the string stylesheet() returns
+// back to the source file and 1-indexed line that byte came from (TOR-237).
+// stylesheet() concatenates stylesheetFiles, in that order, joined by a
+// single "\n" - this walks the same files in the same order, doing the same
+// join, so a scanner that finds a defect at some offset into the
+// concatenation (TestTheStylesheetIsWellFormed, below) can report where a
+// person can actually open, rather than "the stylesheet:2487": an offset
+// into a file that is built at test time and exists nowhere on disk, which
+// TOR-237 records cost real time to trace back to filelist.css by hand.
+func stylesheetLocation(t *testing.T, offset int) (file string, line int) {
+	t.Helper()
+	pos := 0
+	for i, name := range stylesheetFiles {
+		b, err := embedded.ReadFile("assets/" + name)
+		if err != nil {
+			t.Fatalf("reading the embedded %s: %v", name, err)
+		}
+		content := string(b)
+		end := pos + len(content)
+		if offset < end || i == len(stylesheetFiles)-1 {
+			local := offset - pos
+			if local < 0 {
+				local = 0
+			}
+			if local > len(content) {
+				local = len(content)
+			}
+			return name, 1 + strings.Count(content[:local], "\n")
+		}
+		pos = end + 1 // the single "\n" stylesheet() joins consecutive files with
+	}
+	return "", 0
+}
+
 // TestThePageCommitsToOneTheme is the first half: the stylesheet must not vary
 // by anything the host decides. A media query or an attribute selector
 // creeping back in would reintroduce exactly the split TOR-126 removed, and it
