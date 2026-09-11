@@ -535,7 +535,7 @@ run-table { display: block; }
 /* Live figures at full ink, dormant ones at --ink-2 (below, .run-cell-metric's
    own rule) - except an absent one, which keeps its own dimming and its em
    dash regardless of row state: a running row can still be waiting on its
-   first heartbeat (state.js's waitingForMetadata), so "running" does not by
+   first heartbeat (state.js's startupWait), so "running" does not by
    itself mean every cell has a reading. Absent is never zero, in every row. */
 .run-row:has(.run-badge[data-state="running"]) .run-cell-metric:not([data-absent="true"]) { color: var(--ink); }
 
