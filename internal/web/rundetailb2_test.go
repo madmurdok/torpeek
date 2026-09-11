@@ -371,8 +371,26 @@ const teasers = [
   teaser("refused", settled("done", {
     refused: "the record names files that are not on disk", complete: false,
   })),
-  // Nothing to top up because the run produced nothing.
+  // Nothing to top up because the run produced nothing, and NO RECORD AT ALL
+  // exists to say why (topUpFor's own 404 - a magnet whose metadata never
+  // arrived writes nothing to reason from). Genuinely absent.
   teaser("retry-failed", settled("failed", null)),
+  // TOR-242: the SAME run state and the SAME "nothing to top up" outcome as
+  // retry-failed above, but a record DOES exist and it DOES carry a stop
+  // reason - price()'s roof-floor refusal ("what finishing would cost at
+  // the very least is more than the client-wide roof allows") fires only
+  // after absorbCost has already read a limit off a file's manifest, so a
+  // refused set is not the same as an absent one. This is the pair
+  // TestAStoppedReasonReadsDifferentlyFromNoRecordAtAll compares against
+  // retry-failed: same state, same "produced nothing" framing, and the only
+  // difference between them is whether a reason was ever recorded - which
+  // is exactly what must still be visible on screen.
+  teaser("refused-with-reason", settled("failed", {
+    refused: "the client-wide traffic roof of 8 MB is below the 82 MB finishing this " +
+        "would cost at the very least, so no run can complete it however often it is " +
+        "started - raise -max-client-bytes, or ask for fewer frames",
+    complete: false, captured: 0, remaining: 24, limit: "traffic", ceiling_bytes: 2147483648,
+  })),
   // Both at once: a cancelled run whose record is also stale.
   teaser("refused-and-retry", settled("cancelled", {
     refused: "the record is stale", complete: false,
@@ -660,6 +678,9 @@ func TestTheTeaserSaysWhatIsBehindTheToggle(t *testing.T) {
 			"the record has a real defect, so there is no top up and no retry either"},
 		{"retry-failed", "retry · nothing to top up",
 			"the run produced nothing, so retry is the only verb and the toggle says so"},
+		{"refused-with-reason", "retry · nothing to top up",
+			"TOR-242: same state and same teaser as retry-failed - the difference this " +
+				"case exists to show is not in the teaser, it is in the ledger behind it"},
 		{"refused-and-retry", "retry · nothing to top up",
 			"a cancelled run with a stale record has both, and the teaser names the one " +
 				"there IS rather than only what there is not"},
@@ -793,10 +814,93 @@ func TestTheTeaserSaysWhatIsBehindTheToggle(t *testing.T) {
 				"to top up", name)
 		}
 	}
-	for _, name := range []string{"retry-failed", "refused-and-retry"} {
+	// TOR-242: refused-with-reason has no ARITHMETIC either - same rule, same
+	// reason - but it is not in the loop above because its ledger is not
+	// empty: it carries the one row that is not arithmetic, "Stopped by".
+	// See TestAStoppedReasonReadsDifferentlyFromNoRecordAtAll for that row.
+	if c := pick("refused-with-reason"); c.Cost != "" || !c.GoHidden {
+		t.Errorf("refused-with-reason: the ceiling line is %q and Top up hidden=%v, want "+
+			"\"\"/true - a refusal prices nothing, whatever its ledger says", c.Cost, c.GoHidden)
+	}
+	for _, name := range []string{"retry-failed", "refused-with-reason", "refused-and-retry"} {
 		if c := pick(name); c.RetryHidden {
 			t.Errorf("%s: the toggle offers a retry and Retry is hidden behind it", name)
 		}
+	}
+}
+
+// TestAStoppedReasonReadsDifferentlyFromNoRecordAtAll is criteria 2 and 3
+// (TOR-242): the ledger's "Stopped by" row has to tell a run that left no
+// record at all apart from one that left a refused record which still names
+// a limit - "absent is not zero" applied to a reason rather than a figure.
+//
+// retry-failed and refused-with-reason are the closest pair this file has for
+// that: same run state ("failed"), same "nothing to top up" teaser, same
+// Retry-only offer. The ONLY difference between their two fixtures is
+// whether entry.topup exists and carries a limit - retry-failed's is null
+// (topUpFor's own 404, no run.json to read at all), refused-with-reason's is
+// a real TopUp that price() refused for the roof-floor reason AFTER
+// absorbCost had already read a limit off a file's manifest (runs.go).
+//
+// THE ASSERTION IS A COMPARISON, not two independent checks against
+// hard-coded expectations: it fails if both cases draw the row, and it fails
+// if neither does, whatever text either happens to carry. Two assertions
+// each checking one case against its own expected string would still pass if
+// a future edit collapsed the two into the same appearance and somebody
+// "fixed" both expectations to match - this catches that the way the other
+// two would not.
+func TestAStoppedReasonReadsDifferentlyFromNoRecordAtAll(t *testing.T) {
+	got := runRunDetailDriver(t)
+	cases := map[string]rdTeaserCase{}
+	for _, c := range got.Teasers {
+		cases[c.Name] = c
+	}
+
+	stoppedByRow := func(name string) (row string, present bool) {
+		c, ok := cases[name]
+		if !ok {
+			t.Fatalf("the driver drew no %q case; this test names its cases, so one that "+
+				"stopped being drawn must fail rather than pass by absence", name)
+		}
+		for i, r := range c.Ledger {
+			if strings.HasPrefix(r, "dt:Stopped by") {
+				if i+1 >= len(c.Ledger) {
+					t.Fatalf("%s: a dt:Stopped by row with no dd beside it: %v", name, c.Ledger)
+				}
+				return c.Ledger[i+1], true
+			}
+		}
+		return "", false
+	}
+
+	absentRow, absentHas := stoppedByRow("retry-failed")
+	presentRow, presentHas := stoppedByRow("refused-with-reason")
+
+	// THE COMPARISON. The two fixtures differ in exactly one respect - a
+	// recorded limit against none - and that is the one respect their ledgers
+	// must differ in too, or the distinction this ticket exists to draw has
+	// been collapsed.
+	if absentHas == presentHas {
+		t.Fatalf("retry-failed (no record at all) and refused-with-reason (a refused "+
+			"record that still carries a stop reason) draw the SAME \"Stopped by\" "+
+			"presence (drawn=%v for both) - collapsing an absent reason and a present one "+
+			"into one appearance is exactly what absent-is-not-zero forbids.\n"+
+			"retry-failed's ledger:            %v\n"+
+			"refused-with-reason's ledger:     %v", absentHas, cases["retry-failed"].Ledger,
+			cases["refused-with-reason"].Ledger)
+	}
+	if absentHas {
+		t.Errorf("retry-failed drew a %q row - there is no record at all for this run, so "+
+			"there is nothing it could have stopped AT", absentRow)
+	}
+	if !presentHas {
+		t.Error("refused-with-reason drew no \"Stopped by\" row - the record exists and " +
+			"names a limit (absorbCost sets it before price() ever refuses, runs.go), so " +
+			"the reason was present here and simply never reached")
+	}
+	const wantRow = "dd:stopped at this run's own traffic ceiling · 2.0 GB"
+	if presentRow != wantRow {
+		t.Errorf("refused-with-reason's Stopped by row is %q, want %q", presentRow, wantRow)
 	}
 }
 
