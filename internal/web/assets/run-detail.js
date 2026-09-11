@@ -699,6 +699,25 @@ class RunDetail extends HTMLElement {
     // stale one, or files missing from disk) and still gets drawn below.
     const showRefusal = settled && !!t && !!t.refused && !t.complete;
 
+    // TOR-242: THE ONE READING THAT OUTLIVES A REFUSAL, computed here rather
+    // than inside the canTopUp block alone. t.limit is what absorbCost
+    // (runs.go) last read off a file's own manifest, set BEFORE price() ever
+    // decides whether a top-up is offered - so a set price() refuses (the
+    // roof-floor case: what finishing would cost at the very least is more
+    // than the client-wide roof allows) can still carry a genuine "stopped
+    // at ..." reading from the run that wrote it. Emptying the whole ledger
+    // on every refusal - which is what this used to do - threw that reading
+    // away exactly where a zero-frame finish needed it most: canRetry's own
+    // branches below say a run "produced nothing" or "was cancelled" without
+    // ever saying why. A set with no recorded limit (t.limit === "", or no
+    // record at all - t itself null) still reads as "" here, so the row
+    // stays dropped there rather than drawn beside a blank - absent-is-not-
+    // zero, unchanged from before this ticket.
+    const stopped = t && LIMIT_LEVER[t.limit]
+      ? LIMIT_LEVER[t.limit] +
+          (t.limit === "traffic" && t.ceiling_bytes ? " · " + bytesLabel(t.ceiling_bytes) : "")
+      : "";
+
     this.againRetry.hidden = !canRetry;
     this.againGo.hidden = !canTopUp;
     this.againEl.hidden = !canRetry && !canTopUp && !showRefusal;
@@ -706,7 +725,6 @@ class RunDetail extends HTMLElement {
     if (canTopUp) {
       const short = t.files.filter((f) => f.captured < f.planned).length;
       const asked = t.count * t.files.length;
-      const stopped = LIMIT_LEVER[t.limit];
       // THE ARITHMETIC IS THE LEDGER'S SINCE TOR-232, and the prose line goes
       // quiet for a top-up. These four figures used to be one sentence, and
       // the accepted design's own card kept both - the sentence AND the rows
@@ -734,11 +752,10 @@ class RunDetail extends HTMLElement {
         // ABSENT IS NOT ZERO, at the one row where it bites: a set nothing
         // stopped has NO answer here, and renderLedger drops the row rather
         // than drawing a label beside a blank. The three rows above always
-        // have one, including a real reading of 0.
-        ["Stopped by", stopped
-          ? stopped + (t.limit === "traffic" && t.ceiling_bytes
-              ? " · " + bytesLabel(t.ceiling_bytes) : "")
-          : ""],
+        // have one, including a real reading of 0. `stopped` is the reading
+        // computed above the branch (TOR-242), so the refused/retry paths
+        // below draw the same one instead of a second copy of this logic.
+        ["Stopped by", stopped],
       ]);
       // The figure, in the accent each file row's own cost line wears, because
       // it is the same promise: this is what pressing the button spends.
@@ -785,10 +802,18 @@ class RunDetail extends HTMLElement {
     // NOTHING TO TOP UP, in every one of the ways there are - and this is the
     // half the teaser has to get right, because a toggle promising a figure
     // over an empty body is a worse interface than the block it replaced.
-    // There is no arithmetic and no ceiling to state on any of these paths, so
-    // both the ledger and the cost line are emptied rather than left holding
-    // the last row's answer.
-    this.renderLedger([]);
+    // There is no ARITHMETIC to state on any of these paths - no ceiling
+    // asked, no traffic figure priced, nothing sized to finish in one press -
+    // so the cost line stays empty exactly as before. The ledger is not
+    // always empty any more (TOR-242): it still carries `stopped`, computed
+    // above, when the record has one. A run that ended having captured
+    // nothing used to read the same "nothing to top up" whether it stalled,
+    // was refused, was cancelled or genuinely left no record at all - four
+    // different facts collapsed into one silence. `stopped` is "" for the
+    // last of those (t is null, or t.limit was never set), so the row still
+    // drops there - absent-is-not-zero, same rule as the canTopUp branch
+    // above, just reached from a path that used to discard it regardless.
+    this.renderLedger(stopped ? [["Stopped by", stopped]] : []);
     this.againCost.textContent = "";
     this.againCost.title = "";
 
