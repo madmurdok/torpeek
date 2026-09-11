@@ -579,7 +579,7 @@ async function loadRuns() {
     // move a row under the default sort.
     const when = row.when ? Date.parse(row.when) : NaN;
     if (!Number.isNaN(when)) entry.when = when;
-    // TOR-141: seeds waitingForMetadata's own clock from the server's own
+    // TOR-141: seeds startupWait's own first clock from the server's own
     // timestamp on a page load or reload, rather than leaving it at 0 (which
     // would read as "waiting since the epoch") for a run that was already
     // running before this page ever asked. row.when is StartedAt for a
