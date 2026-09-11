@@ -143,13 +143,38 @@
   background-image: repeating-linear-gradient(135deg,
     var(--s2) 0 6px, var(--s1) 6px 12px);
 }
+/* THE MARKS ARE INK, NOT THE ACCENT (TOR-238), and the paragraph above keeps
+   every word of its reasoning except the colour's name. "Marks on a ground
+   rather than two competing colours" is exactly what this still is; what it
+   is not, any more, is a state. The accent means "this is live or this is
+   where you are" (tokens.css), and a filled block means "the run ordered
+   these pieces" - past tense, and it goes on saying it identically on a run
+   that finished an hour ago, which is decoration wearing a state colour.
+   It is also the accent object that multiplies hardest: MAX_BLOCKS is 96 per
+   strip (file-detail.js) and there is a strip per open file, so the two
+   budgeted marks were being outnumbered by up to ninety-six to one inside a
+   single detail.
+
+   --ink RATHER THAN A SEMANTIC, and the two candidates that lost are worth
+   naming. --ok is the swarm chip's own healthy colour six millimetres away
+   on this very row, and .reach-strip's ground comment above spends four
+   paragraphs keeping "what the swarm holds" and "what this run ordered"
+   apart - avail_test.go guards it, so green was never available. --highlight
+   is tokens.css's declared non-semantic (the gradient's third stop and a
+   filled control's hover) and putting a reading in it would make it a fourth
+   semantic, which that token's own comment forbids. --ink carries no meaning
+   at all, which is what a mark on a ground needs to carry, and it measures
+   17.02 against --bg, the strip's ground - a UI part's floor is 3.0.
+   It is also the same light-on-dark this page now gives a ticked box and a
+   primary button: measured facts and offered actions are light, state is
+   coloured, and the two vocabularies no longer share a colour. */
 .reach-block {
   flex: 1 1 0;
   min-width: 1px;
   /* to top: an ordered piece grows from the floor, so a partly-ordered block
      reads as a column and a full one as a solid mark. */
   background: linear-gradient(to top,
-    var(--accent) calc(var(--fill, 0) * 100%),
+    var(--ink) calc(var(--fill, 0) * 100%),
     var(--s3) 0);
 }
 /* THE CHIP KEEPS ITS SEMANTIC COLOUR AND GAINS A BORDER OF THAT SAME COLOUR
@@ -701,7 +726,14 @@
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
 }
 .lightbox-close:hover { background: var(--highlight); }
-.lightbox-close:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
+/* THE OFFSET IS NEGATIVE BECAUSE THE BUTTON IS CLIPPED (TOR-245, the same
+   trade .thumb-delete's own comment above measures). TOR-227 gave this
+   control both the chamfer above and a +2px ring in the same patch, and the
+   two do not coexist: an outline is painted outside the border box, and
+   clip-path clips everything the element paints, so the ring was never
+   drawn at all, not merely cut at the corners. -2px puts it back inside the
+   clip. */
+.lightbox-close:focus-visible { outline: 2px solid var(--highlight); outline-offset: -2px; }
 
 /* The keys, in the panel's bottom strip. Same shape as .compare-keys, for the
    same reason: one line, fixed height, nowrap, so nothing it says can change

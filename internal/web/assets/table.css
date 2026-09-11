@@ -40,19 +40,37 @@ run-table { display: block; }
 /* TOR-137: the torrent table's new home, between the pinned intake above and
    the detail pane below. */
 .runs { margin: 0 0 1.5rem; }
-/* THE PLATE (TOR-231, direction A1): the kit's header strip, filled with the
-   accent, ink in the void so the label clears AA on it (--plate-ink is the
-   ink every filled accent strip on the page already uses). Margin drops to 0
-   - it used to leave a gap before the header band, and a filled plate reads
+/* THE PLATE (TOR-231, direction A1): the kit's header strip. Margin drops to
+   0 - it used to leave a gap before the header band, and a filled plate reads
    as one continuous header WITH that band rather than as a floating label
-   above it, so the gap goes. It is a heading, so it takes the accent without
-   competing with an open or a live row: it names the panel rather than
-   marking a state inside it. */
+   above it, so the gap goes.
+
+   IT IS NO LONGER FILLED WITH THE ACCENT (TOR-238), and the sentence that
+   changed is this rule's own. TOR-231 wrote that a heading "takes the accent
+   without competing with an open or a live row: it names the panel rather
+   than marking a state inside it". Measured on the running page rather than
+   reasoned about: this one element painted 37,741 px2 of accent - 62% of all
+   the accent on a page holding two open run rows and two open file details -
+   against 5,213 px2 for the four marks that do say where you are. It did not
+   compete with them; it buried them. --accent's own rule in tokens.css is
+   "this is live or this is where you are - nothing decorative wears it", and
+   a heading naming a panel is neither, so the fill went rather than the rule.
+   docs/front-end.md rejected the file plate in these exact terms - "the
+   loudest object in the frame", "four accent objects in one view" - while
+   this plate, which is the same object one level up, kept its fill; TOR-238
+   is that argument applied where it was already true.
+
+   IT IS STILL A PLATE. Only the two colours move: the strip, the zero margin,
+   the mono, the uppercase and the .3em tracking are all TOR-231's and all
+   still say "header band". --s3 is the top rung of the surface ladder, one
+   step above the band's own --plate-ground directly below it, so the strip
+   still reads as a lifted strip rather than merging into the band; --ink on
+   --s3 measures 12.91 (:root's own ink table) against text's 4.5 floor. */
 .runs-title {
   margin: 0;
   padding: .5rem .85rem;
-  background: var(--accent);
-  color: var(--plate-ink);
+  background: var(--s3);
+  color: var(--ink);
   font-family: var(--mono);
   /* 400, not 600: the mono family has one weight (tokens.css). */
   font-weight: 400;
@@ -94,11 +112,35 @@ run-table { display: block; }
    it closed - identical. With the token left stale at 1168px while the pane
    was 700px, the grid measured 1168px and the actions track 245.61px instead
    of the 60.8px its 3.8rem floor gives. So a stale token widens ONE empty
-   column until syncRunDetailWidth's next run (run-table.js names the three
-   causes and the gap between them); it can never widen a sortable one.
-   Backlogged as TOR-217 rather than fixed here, because the fix is the
-   ResizeObserver that syncRunDetailWidth's own comment declines to add in
-   review.
+   column until syncRunDetailWidth's next run; it can never widen a sortable
+   one. Reconfirmed on a fixture rig (TOR-217): the same 1168px-stale-at-716px
+   pane still measures 1168px/245.66px against the same 983.14px/60.80px
+   closed baseline - unchanged, because nothing below was changed.
+
+   TOR-217 SETTLED WHETHER THAT NEXT RUN COMES SOON ENOUGH, rather than
+   backlogging it further. run-table.js's own comment already named the one
+   case the three causes miss - a page scrollbar appearing or vanishing during
+   a live run, with nothing to hook - and this measured it instead of arguing
+   about it. At a pane just above the nine fixed columns' own floor (1012px,
+   one open detail synced there), shrinking the wrap 17px - a real scrollbar's
+   width, through none of the three named causes - left the actions track
+   89.66px stale against an honest 72.66px once resynced: the missed case is
+   real, and it is exactly the sliver the comment already guessed, not larger.
+   A ResizeObserver on the wrap was built and measured against this same rig
+   rather than assumed either safe or too risky: it cannot oscillate (the
+   wrap's own width comes from its container, never from its scrollable
+   content, so writing --run-detail-w cannot feed back into what the observer
+   reads) - but it is not free. Watching the wrap's box means watching its
+   HEIGHT too, and the wrap's height changes on every frame a live run writes
+   into an open detail: twelve synthetic frame-height appends with zero width
+   change fired it twelve times. The three named causes are rare, deliberate
+   acts - a resize, a row toggle, a drag's end; a ResizeObserver here would
+   fire once per frame landing, the single highest-frequency event this page
+   has, writing a property every open detail reads on each one. Closing a
+   ~17px sliver in the one unlabelled, right-aligned column nothing else can
+   be affected in, at that cost, was measured and declined rather than simply
+   preferred against. The three causes stay, and the gap stays open at the
+   size just measured.
 
    What is still true, and still the reason for all of it: the detail's box
    can be narrower than its content wants, and
@@ -526,6 +568,32 @@ run-table { display: block; }
   color: inherit;
   cursor: pointer;
 }
+/* TOR-220: the level-1 disclosure was the one of the three that never got a
+   :focus-visible rule, so a keyboard arrival wore the UA's own ring
+   (rgb(153,200,255) auto 1px) where levels 2 and 3 wear the accent - a
+   consistency gap, not an operability one (docs/front-end.md's TOR-212
+   section measured and filed it rather than fixing it there, since criterion
+   4 of that ticket took appearance from what existed, and no ring existed).
+   var(--accent) is the token every other :focus-visible rule in this file
+   already uses - not a new accent object against tokens.css's four-object
+   budget, since that budget's own comment exempts focus (and hover) outright.
+
+   -2px, NOT .run-grid-head's neighbouring rule copied blind - checked against
+   what makes THIS control different: an OPEN row (.run-row[data-expanded])
+   above paints a 3px accent rail at its own left edge (inset 3px 0 0
+   --accent), and .run-row-main sits 220.7969px from that same edge (row.left
+   216px, button.left 220.7969px, measured live). At `outline-offset: 0` the
+   ring's outer edge lands at 218.7969px - INSIDE the rail's 216-219px band,
+   overlapping it by ~0.2px; at `+1px` (.picker-open's own offset, the other
+   real candidate here since it is this rule's closest sibling one level
+   down) the ring reaches 217.7969px, overlapping the rail by ~1.2px - both
+   read as a thicker rail, not a second, separate mark of focus. `-2px` draws
+   the ring from 220.7969px to 222.7969px, entirely inside the button and a
+   clear 1.7969px short of the rail on an open row, with nothing to clip
+   against on a closed one either (.run-row-main carries no clip-path). That
+   this also matches .run-grid-head/.run-cancel/.run-priority's own -2px is
+   what made it worth checking first, not why it was picked. */
+.run-row-main:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* The disclosure triangle is NOT DRAWN HERE ANY MORE (TOR-212). It was
    deliberately the same object as .picker-open one level down (TOR-182 moved
@@ -810,9 +878,25 @@ run-table { display: block; }
    moved for twenty seconds legible as a slow frame rather than as a bar
    measuring the wrong thing.
 
-   Deliberately thin and deliberately accent-coloured: it is the one thing in
-   the panel that moves, and it must read as the tool working rather than as a
-   state needing attention - which is why it is not --warn and not --ok. */
+   Deliberately thin, and it must read as the tool working rather than as a
+   state needing attention - which is why it is not --warn and not --ok.
+
+   IT IS NO LONGER ACCENT-COLOURED (TOR-238), and this is the one demotion in
+   that ticket whose object had a real claim on it: the bar is the one thing
+   in the row that MOVES, and movement is as literal a reading of "this is
+   live" as the page has. It lost on the budget rather than on the meaning.
+   Its own row already says live twice - the RUNNING badge below keeps the
+   accent, and it says so in a word as well as a colour - and a row saying one
+   thing with two accent marks is exactly the duplication docs/front-end.md
+   rejected the file plate for ("two marks sit touching and say the same
+   thing"). With the badge kept and this demoted, a page holding open rows and
+   a live run carries four accent kinds, which is that document's own budget;
+   with both, five.
+   --ink puts it in the same light-on-dark as the reach strip below it
+   (framepanel.css), which is the right family for it anyway: both are
+   segmented bars of what has been taken, one across a file's pieces and one
+   across a file's capture points. Measured facts are light; state is
+   coloured. */
 .run-progress {
   display: flex;
   /* 2px, not 1px, since TOR-231: the gap opens up so the segments read as
@@ -851,6 +935,6 @@ run-table { display: block; }
      along the direction the bar reads in, so a part-done segment looks like
      progress through it and not like a shorter block. */
   background: linear-gradient(to right,
-    var(--accent) calc(var(--fill, 0) * 100%),
+    var(--ink) calc(var(--fill, 0) * 100%),
     var(--s3) 0);
 }

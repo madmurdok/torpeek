@@ -1666,3 +1666,226 @@ focus ring and `:not([hidden])` are all techniques already on the page.
 - **`.torrent-note` is legible where it landed.** With a sentence in it
   ("sent to /srv/watch") it renders in the mono at `--ink-2` directly under the
   header, above the caption; empty, both it and its paragraph's margins are gone.
+
+## The accent has a budget now, and it was applied to what shipped (TOR-238)
+
+`--accent` has meant "this is live or this is where you are - nothing
+decorative wears it" since TOR-113, and for eleven releases **nothing counted**.
+The rule was written, quoted in review, and never once turned into a number.
+
+This document is where that failure is visible, which is why the fix is
+recorded here rather than only beside the token. Two sections up, the file
+plate was rejected for putting "four accent objects in one view" and for being
+"the loudest object in the frame, louder than the run row header that is its
+own parent". Both sentences were true, unchanged, **of what had already
+shipped** - and the plate, which never shipped, is the only object the argument
+was ever applied to.
+
+### What was measured, and how
+
+Measured in Chrome on a page holding two open run rows and two open file
+details - served by an untracked harness (`.tor238/harness.go`, a measuring
+rig, not something the project ships) over a fixture results tree, so no
+torrent had to be seeded to reach that state. Every figure below is a painted
+area or a count, not a timing.
+
+| | before | after |
+|---|---|---|
+| accent kinds in one view | 9 | 4 |
+| accent elements | 25 | 5 |
+| share of painted accent held by the marks that say *where you are* | 8.6% | 93.6% |
+
+`.runs-title` alone painted 37,741 px2 - **62% of all the accent on the page** -
+against 5,213 px2 for the four elements that mark a location. A heading
+naming a panel is neither live nor where you are. It did not compete with the
+marks; it buried them.
+
+### The four that spend the budget
+
+    .run-row[data-expanded="true"]    where you are
+    .run-detail-cell's rail           where you are, continued
+    .status[data-state="live"]        the event stream is live
+    .run-badge running / replaying    this run is live
+
+Nothing else on a resting page may wear it. **Hover and focus are exempt and
+always were** - `intake.css` has said "Focus is where the accent belongs" since
+it was written, and the pointer and the ring *are* where you are, with never
+more than one of either on screen. Adding a fifth means demoting one of these
+four.
+
+### What was demoted, and what it wears instead
+
+The demotions are not an absence. They are one new vocabulary: **light-on-dark
+for what was measured and for what acts, colour for state.** No token was
+added and nothing moved off a token.
+
+| object | file | why it lost |
+|---|---|---|
+| the runs plate | `table.css` | a heading is furniture |
+| the row's progress bar | `table.css` | its own row already says live in the badge, in a word as well as a colour |
+| the reach strip's blocks | `framepanel.css` | a measurement, past tense - and 96 blocks per strip |
+| a ticked checkbox | `filelist.css` | a selection, and one per ticked file |
+| Regenerate and Compare | `filelist.css` | a button is not a state |
+| Take frames | `intake.css` | four accent-tinted layers on one resting control |
+
+Each rule carries its own reasoning at its own site, which is where the next
+person editing it will be looking. The progress bar is the one demotion whose
+object had a real claim: it is the one thing in the row that *moves*, and
+movement is as literal a reading of "this is live" as the page has. It lost on
+the budget, not on the meaning.
+
+Contrasts checked wherever ink changed: `--plate-ink` on `--ink` 16.82 (the
+tick was 12.27 on the accent, so it is *more* legible now), `--ink` on `--s3`
+12.91, `--ink-2` on `--s1` 7.37, `--ink` on `--bg` 17.02. The filled button's
+focus ring moved to `--plate-ink` because `--highlight` on `--ink` is **1.07** -
+an acid ring on near-white is no ring, the same defect `--highlight` was chosen
+to avoid back when the ground was cyan.
+
+### What was deliberately not counted, and not reopened
+
+- **The lightbox and the compare dialog keep their accent.** Both are overlays
+  drawn over the page, not objects in it, and each is its own view with its own
+  count (the lightbox carries four: the tab label, the live dot, the zoom pill
+  at full, and Close). The budget is per view; extending it over them is a
+  separate ticket, not a silent sweep.
+- **`base.css`'s drop zone** is a drag-over state - live by definition, and
+  transient.
+- **1.5.0's open-row decision is untouched.** The owner took it from two
+  renders and the section above records the cost of reversing it. This ticket
+  changes what *competes* with those marks, never what they are, and
+  `TestTheOpenRowIsMarkedByTheChevronAlone` still passes.
+
+## The row's own disclosure gets the ring the other two already had (TOR-220)
+
+The section above ("Criterion 5: keyboard, in full") left one gap on purpose:
+`.run-row-main` had no `:focus-visible` rule, so a keyboard arrival at the
+outermost accordion wore the UA's own ring (`rgb(153,200,255) auto 1px`) where
+`.picker-open` and `.meta-toggle` one and two levels in both wear the accent.
+Not an operability bug - the button was reachable and both `Return` and
+`Space` worked, all re-measured below - a consistency gap, filed rather than
+fixed there because TOR-212's own criterion 4 took each level's appearance
+from what already existed, and no ring existed to take.
+
+### Why this one needed a decision, not a copy
+
+Every other `:focus-visible` rule already in `table.css`
+(`.run-grid-head`, `.run-cancel`, `.run-priority`) uses `outline-offset: -2px`,
+which made it tempting to paste the same line here. `.run-row-main` differs
+from all three in one way that matters: it sits inside a row that, when open,
+already paints `box-shadow: inset 3px 0 0 var(--accent)` at the row's own left
+edge (`.run-row[data-expanded="true"]`, above) - a second accent mark 4px away
+from where a ring on this button would land. None of `.run-grid-head`'s,
+`.run-cancel`'s or `.run-priority`'s rows ever carry that rail, so copying
+their offset without checking it against one would have been exactly the kind
+of "adding an appearance" TOR-212's criterion 4 was refusing to do on spec.
+
+Measured live (`.run-row-main.getBoundingClientRect()`, `.tor220/harness.go`,
+an untracked measuring rig adapted from TOR-238's - two disk-only rows so
+neither shows Cancel/raise/lower, per `run-table.js`'s `newRow`, and the open
+one carrying exactly one video file, matching the shape TOR-212's own table
+was measured against):
+
+| | value |
+|---|---|
+| row's own left edge (`.run-row` rect) | `216px` |
+| the open row's rail | `inset 3px 0 0 --accent`, i.e. `216-219px` |
+| `.run-row-main`'s left edge (open row and closed row alike - the rail is a `box-shadow`, not padding, so it does not move the button) | `220.796875px` |
+
+Three candidates, checked against that 3px band rather than against each
+other's convention:
+
+| candidate | outline band (left side) | vs. the rail (`216-219px`) |
+|---|---|---|
+| `outline-offset: 1px` (`.picker-open`'s own value, the closest sibling one level down) | `217.796875-219.796875px` | overlaps it by **1.203125px** |
+| `outline-offset: 0px` | `218.796875-220.796875px` | overlaps it by **0.203125px** |
+| `outline-offset: -2px` (`.run-grid-head`'s own value) | `220.796875-222.796875px` | clears it by **1.796875px** |
+
+`1px` and `0px` both land inside the rail's own 216-219px band, by 1.2px and
+0.2px - on the open row the ring's left edge and the rail's right edge either
+overlap outright or sit close enough to read as one thicker mark rather than
+two, which is the exact failure this needed checking for. Screenshotted at
+each candidate (not reproduced here - this file is prose - but the two
+overlapping candidates visibly fuse the ring's left edge into the rail on the
+open row, where `-2px`'s box sits inside the button with daylight on both
+sides of it). `-2px` is the only one of the three with a positive margin on
+an open row, and it costs nothing on a closed one: `.run-row-main` carries no
+`clip-path` (unlike TOR-245's four controls), so there is nothing for a
+negative offset to protect against there - it wins on the rail alone. That it
+also matches `.run-grid-head`/`.run-cancel`/`.run-priority`'s own `-2px` is
+what made checking it first worthwhile, not the reason it was picked.
+
+The rule, in `table.css` beside `.run-row-main`:
+
+    .run-row-main:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+`var(--accent)` is the token every other rule in this list already reads, so
+this is not a new accent object against `tokens.css`'s four-object budget
+(TOR-238, above) - that budget's own comment exempts hover and focus outright,
+and the rule's comment says so at the site rather than leaving the next
+reader to re-derive it from the token file.
+
+### Measured with a real Tab, not `.focus()`
+
+`.focus()` does not reliably set `:focus-visible` in Chrome, which is how this
+gap was nearly missed in the first place (TOR-212's own section says so). Every
+figure below came from `Input.dispatchKeyEvent` (`rawKeyDown`/`keyUp`, key
+`Tab`) over the raw CDP socket - the same driver as `docs/acceptance/cdp233.py`,
+extended with real key dispatch since that file only carries `Runtime.evaluate`,
+navigation and screenshots. One pass, both rows and the open file's two
+controls read together, so criterion 4's "at the same time" is one trace
+rather than four:
+
+| element | state | computed `outline` | `outline-offset` |
+|---|---|---|---|
+| `button.run-row-main` (closed row) | closed | `rgb(34, 224, 232) solid 2px` | `-2px` |
+| `button.run-row-main` (open row) | open, rail on screen | `rgb(34, 224, 232) solid 2px` | `-2px` |
+| `button.picker-open` | file open | `rgb(34, 224, 232) solid 2px` | `1px` (unchanged) |
+| `button.meta-toggle` | metadata open | `rgb(34, 224, 232) solid 2px` | `-2px` (unchanged) |
+
+Both rows read the accent, not `rgb(153, 200, 255)` - confirmed on the open
+row specifically, which is the one the offset decision was actually about.
+`.picker-open` and `.meta-toggle` read exactly what TOR-212's own table
+recorded for them, in the same pass: criterion 4's "closes the gap rather
+than moving it" holds.
+
+### Criterion 5, checked as a before/after rather than against the old table directly
+
+TOR-212's own eighteen-Tab table cannot be reproduced stop-for-stop on the
+current page: it starts counting at the nine `.run-grid-head`s, and on
+`release-1.6.0` the four intake controls (`#source`, `#count`, `#mode`,
+`#go`) sit before `<run-table>` in the DOM (`index.html`) and are real Tab
+stops - real Tab presses from `BODY` land on them first, four stops ahead of
+the headers, on the same harness this section's own numbers came from. That
+shift predates this ticket (nothing here touches `index.html` or moves any
+element), and the shape past that offset matches: headers, then both rows'
+`.run-row-main`, then the open row's `.picker-open` / checkbox / `.meta-toggle`,
+then the frame panel's own controls (`file-regen-count`, `file-regen-go`,
+`file-compare`, a `.thumb`) - the same sequence TOR-212's table describes,
+four stops later than it says. (One further drift, unrelated to tab order:
+that table's own Tab 13, "the file's tick box: UA default", now reads the
+accent at `-2px` - `filelist.css`'s checkbox rule postdates TOR-212's table.
+Also not this ticket's doing.)
+
+What this ticket's own criterion 5 actually needs - that adding one
+`:focus-visible` rule does not touch the order - is checked directly rather
+than argued: 22 real Tabs from `BODY`, same harness and same fixture, run
+once before this change and once after, tag/class/text compared stop for
+stop:
+
+    22 stops compared, 0 order/identity differences.
+    Only stops 14 and 15 (.run-row-main, both rows) changed at all,
+    and only in `outline`/`outline-offset` - every tag, class and text
+    matched exactly, before to after.
+
+So the sequence is unchanged, including the two disclosures nested inside it
+(`.picker-open` at stop 16, `.meta-toggle` at stop 18, both read above); only
+what the two `.run-row-main` stops draw changed, which is the whole point.
+
+### What was left alone
+
+`base.css`'s `.disclosure-mark` comment ("NO `:focus-visible` HERE... and the
+third has none") describes exactly the gap this ticket closes and is now
+stale by one clause - out of scope here (the declared paths are
+`docs/front-end.md` and `table.css`; `base.css` carries no color literal and
+no rule this ticket touches) and left for whoever picks that comment up next
+rather than edited in passing.

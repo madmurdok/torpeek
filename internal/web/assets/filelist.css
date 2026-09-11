@@ -135,7 +135,8 @@ file-detail[hidden] { display: none; }
    deliberately not followed. The kit's LABEL setting is 11px caps at .28em,
    and what this line carries is a ninety-character sentence: the stop
    verdict's single on-screen statement (TOR-184 - a hover title cannot be
-   read on a touch screen), and since TOR-229 the per-tick unit as well.
+   read on a touch screen), the per-tick unit since TOR-229, and since
+   TOR-241 the pass's own total once nothing is left to tick.
 
    THE UNIT IS WHY DIRECTION C IS ALLOWED TO HIDE THE PER-ROW FIGURE. The
    rule is that a tick's price sits where the box that spends it is; -n is
@@ -143,7 +144,15 @@ file-detail[hidden] { display: none; }
    and a column of identical numbers is one sentence printed N times rather
    than a price at the point of spending. Stating the unit here puts the cost
    of one gesture on screen for every row at once. Delete it and the per-row
-   figure has to come back - which is one deleted line, further down. */
+   figure has to come back - which is one deleted line, further down.
+
+   AND THE PASS TOTAL IS WHY EVERY FILE TICKED DOES NOT GO SILENT (TOR-241).
+   The unit prices ONE tick and has nothing to be about once every video is
+   picked; the strip's own figure prices what Select all would spend and is
+   blank the same moment, one level up. Both stay exactly as gated - this is
+   a third clause, not a loosened one - stating what the whole pass, already
+   fully asked for, will spend at its own locked count. No new element: the
+   same line that already carries a price carries this one too. */
 .picker-title {
   flex: 1 1 16rem;
   margin-right: auto;
@@ -213,9 +222,24 @@ file-detail[hidden] { display: none; }
   clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
   cursor: pointer;
 }
+/* A TICKED BOX IS LIGHT, NOT ACCENT (TOR-238). It was --accent, ground and
+   border both, and the accent means "this is live or this is where you are"
+   (tokens.css). A tick is neither: on a run still being chosen it says "this
+   file is asked for", and on a finished one it says "this file was taken" -
+   a selection and a record, both facts about intent rather than about state.
+   And it is the accent object that multiplies worst: one per ticked file, so
+   a twenty-five file season pack ticked whole puts twenty-five of them in a
+   view whose budget is four (docs/front-end.md).
+   --ink FILLED, and the mark keeps working unchanged: --tick-mark's ink is
+   --plate-ink's value written out (see its own comment in tokens.css), which
+   measures 16.82 against --ink - where it measured 12.27 against the accent,
+   so the tick is now MORE legible than it was. The box against its own
+   surroundings is --ink on --s1, 15.91. Light-on-dark is this page's new
+   affirmative: the two primary buttons wear the same fill, so "I chose this"
+   and "press this" read as one vocabulary and neither borrows the accent's. */
 .picker input[type="checkbox"]:checked {
-  border-color: var(--accent);
-  background-color: var(--accent);
+  border-color: var(--ink);
+  background-color: var(--ink);
   background-image: var(--tick-mark);
   background-repeat: no-repeat;
   background-position: center;
@@ -226,7 +250,14 @@ file-detail[hidden] { display: none; }
    nothing to stop and nothing yet to clear. It has to read as "this was
    taken" rather than as a dead control, so the dimming is light. */
 .picker input[type="checkbox"]:disabled { opacity: .7; cursor: default; }
-.picker input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* THE OFFSET IS NEGATIVE BECAUSE THE BOX IS CLIPPED (TOR-245): the 4px
+   chamfer at the top of this rule clips everything the box paints, and an
+   outline is painted OUTSIDE the border box - so the +2px this rule shipped
+   with was never drawn at all, on any of the several hundred checkboxes a
+   season pack can put on screen. -2px is the same inset every other clipped
+   control on this page uses (.file-regen-go and .file-compare's own comment
+   below measures it). */
+.picker input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* A FILE NO FRAME CAN BE TAKEN FROM: the .nfo, the artwork, the subtitles,
    and the sample swarm.SelectVideos drops on purpose. Listed because that is
@@ -605,6 +636,19 @@ file-detail[hidden] { display: none; }
   background: var(--highlight);
   color: var(--plate-ink);
 }
+/* A RULE OF ITS OWN, WHERE THERE WAS NONE (TOR-245). At rest this button is
+   square and took the UA's own outline for free; armed it gains the clip-path
+   above, and clip-path clips everything the element paints - including a ring
+   that was never declared, so the browser's own default focus indicator went
+   with it. That made this the worst of the four clipped-and-unringed controls
+   TOR-245 found: the other three had a rule that was merely wrong, this one
+   had nothing on screen at all saying the control still had focus.
+   --plate-ink on --warn is the ring's own ground's pairing, not the border's:
+   the fill above is --warn, so a --warn ring would sit on a --warn ground and
+   disappear - detail.css's .run-again-go is the same fill and wears the same
+   pairing for the same reason. -2px is the inset every other clipped control
+   on this page uses. */
+.picker-all[data-armed="true"]:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: -2px; }
 /* The sentence: what the second press starts, and how to back out. It is the
    new information, so it is not quiet - and since TOR-229 it takes a whole
    line of the strip to itself (flex-basis 100% in a wrapping head), amber
@@ -982,18 +1026,38 @@ file-detail[hidden] { display: none; }
   box-shadow: none;
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }
+/* NEITHER BUTTON WEARS THE ACCENT AT REST ANY MORE (TOR-238), and the pair's
+   own sentence above survives it intact: filled versus outlined is still what
+   says which is which, still without a third colour. What changes is which
+   colour, because the one they shared was the accent and a button is not a
+   state. intake.css already draws this line for the controls one panel up -
+   "an idle input is decorative furniture, not live or where you are", with
+   --edge for the resting edge and the accent kept for focus - and these two
+   were the exception to it. Rested: filled --ink for the primary, --edge and
+   --ink-2 for the secondary, which is exactly .picker-all's own resting
+   treatment one level up, so the page now has ONE secondary-button look.
+
+   THE ACCENT COMES BACK ON HOVER AND FOCUS, and that is not a loophole: the
+   pointer or the ring IS where you are, which is the accent's own second
+   meaning. button:hover:not(:disabled) in intake.css (0,2,1) already lights
+   every button's border, these two included, so the hover rules below only
+   have to move the ground.
+
+   Measured for the fill: --plate-ink on --ink is 16.82 (it was 12.27 on the
+   accent), and --ink-2 on --s1, the panel the outlined one sits on, is 7.37 -
+   both over text's 4.5. */
 .file-regen-go {
   border: 0;
-  background: var(--accent);
+  background: var(--ink);
   color: var(--plate-ink);
 }
 .file-regen-go:hover { background: var(--highlight); }
 .file-compare {
-  border: 1px solid var(--accent);
+  border: 1px solid var(--edge);
   background: transparent;
-  color: var(--accent);
+  color: var(--ink-2);
 }
-.file-compare:hover { background: var(--accent-dim); }
+.file-compare:hover { background: var(--hover); color: var(--ink); }
 /* AN INSET RING, AND THE CHAMFER IS THE WHOLE REASON. Neither button declared
    a focus style before this ticket, so both took the UA's own ring - which is
    an OUTLINE, painted outside the border box. clip-path clips everything an
@@ -1002,8 +1066,14 @@ file-detail[hidden] { display: none; }
    nothing and -3px renders a ring the two cuts bite into. So the moment these
    two gained their cut they would have become keyboard-invisible, which is
    the kind of thing a screenshot of a mouse user never shows.
-   -2px puts every pixel of the ring inside the clip. --highlight on the
-   filled button, because the accent IS its ground and a cyan ring on cyan is
-   no ring; the accent on the outlined one, whose ground is the panel. */
-.file-regen-go:focus-visible { outline: 2px solid var(--highlight); outline-offset: -2px; }
+   -2px puts every pixel of the ring inside the clip. The offsets stay exactly
+   where TOR-230 measured them; only the filled button's ring COLOUR moves
+   (TOR-238), for the same reason it was --highlight rather than the accent in
+   the first place. That reason was "the accent IS its ground and a cyan ring
+   on cyan is no ring"; the ground is --ink now, and --highlight on --ink
+   measures 1.07 - an acid ring on near-white is no ring either. --plate-ink,
+   the ink already on that button, measures 16.82 against it and is the
+   darkest thing the token set has. The outlined one keeps the accent: its
+   ground is still the panel, where the accent measures 11.6 against --s1. */
+.file-regen-go:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: -2px; }
 .file-compare:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

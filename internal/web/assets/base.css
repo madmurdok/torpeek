@@ -16,7 +16,7 @@
    value wins at equal specificity). */
 
 /* THE TYPEFACE, EMBEDDED (TOR-120; the display pair added by TOR-225).
-   Three upstream families, eighteen files, every one of them local. All three
+   Three upstream families, fifteen files, every one of them local. All three
    are SIL Open Font License 1.1; full text in packaging/licenses/fonts/OFL.txt
    and in every release archive under licenses/fonts/. Per-file provenance,
    sizes and sha256: third_party/fonts.lock.
@@ -62,10 +62,16 @@
    not go tofu.
 
    The Plex sans is one variable file per subset spanning 400-700; the Plex mono
-   is two static weights, because Google publishes no variable cut of Plex Mono.
-   Chakra Petch is four static weights, and Share Tech Mono is a single-weight
-   family - see tokens.css for what that costs the rules that used to ask for a
-   bold mono. */
+   was two static weights until TOR-235 - Google publishes no variable cut of
+   Plex Mono, so 600 was a second file per subset rather than a wider range in
+   the same one. TOR-225 had already brought every mono rule down to 400, which
+   left those three 600 files compiled in with no rule any glyph could reach
+   them through (a browser matches weight within a family before falling
+   through the stack, and Torpeek Tech Mono - above, single-weight itself -
+   sits in front of Torpeek Mono in the --mono stack); TOR-235 deleted them
+   rather than invent a use, so the mono is one static weight now, same as
+   Share Tech Mono. Chakra Petch is four static weights - see tokens.css for
+   what a single mono weight costs the rules that used to ask for a bold one. */
 
 /* --- Chakra Petch: the display sans, first in the --sans stack. ---------- */
 @font-face {
@@ -197,31 +203,6 @@
   src: url("fonts/plex-mono-400-cyrillic.woff2") format("woff2");
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
-@font-face {
-  font-family: "Torpeek Mono";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("fonts/plex-mono-600-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Torpeek Mono";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("fonts/plex-mono-600-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Torpeek Mono";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("fonts/plex-mono-600-cyrillic.woff2") format("woff2");
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
-}
-
 /* THE TOKEN RULE MOVED (TOR-189): the whole design system that used to sit
    here as :root - the palette, the type scale, the spacing rhythm, both glow
    tokens, --col-w-* and --compare-aspect included - now lives in its own
@@ -287,11 +268,14 @@ h3 {
    reserved on every row from the first paint, and that level's accordion does
    not exist until the file has something to say.
 
-   NO :focus-visible HERE. Two of the three toggles have one in their own area
-   file and they differ (offset 1px on a file's row, -2px inside the metadata
-   header, because one sits in a list row and the other is a full-width
-   header), and the third has none - see docs/front-end.md's TOR-212 section,
-   which records that as a measured gap rather than fixing it on spec. */
+   NO :focus-visible HERE. All three toggles have one in their own area file
+   and all three differ (offset 1px on a file's row, -2px inside the metadata
+   header, -2px on the torrent row - a list row, a full-width header, and a
+   full-width grid item whose open state paints a 3px rail the ring has to
+   clear). That the offsets differ by where the control sits is exactly why
+   the mark itself declares none. The row's was the one missing until TOR-220
+   added it; docs/front-end.md's TOR-212 section records the gap as it was
+   measured, and its TOR-220 section records the geometry that closed it. */
 .disclosure-mark {
   width: .7em;
   flex: 0 0 auto;

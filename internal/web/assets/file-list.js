@@ -832,10 +832,41 @@ class FileList extends HTMLElement {
     const spendable = n > 0 && entry.tickable && untickedVideos(entry).length > 0;
     const unit = spendable ? " · each tick takes " + framesLabel(n) : "";
 
+    // EVERY TICKABLE FILE HAS ALREADY BEEN ASKED FOR - A THIRD STATE TOR-229's
+    // OWN CRITERION 2 NAMED TWO EDGE CASES FOR (a one-file list, a list with
+    // nothing to tick) AND MISSED, FOUND BY TOR-233 LOOKING AT A REAL ROW
+    // (TOR-241). `unit` above is correctly silent here: `spendable` requires
+    // untickedVideos to be non-empty, and once every video is picked there is
+    // no tick left for the sentence to be about. The strip's own figure
+    // (syncSelectAll) is blank for the same reason one level up - Select all
+    // has nothing left to start. NEITHER GATE IS TOUCHED: loosening either to
+    // reach into this state would print a price for a gesture nobody has,
+    // which is exactly the failure criterion 2 exists to block.
+    //
+    // What both correctly leave unstated is not a gesture's price but the
+    // PASS'S: every video this row holds has been asked for, at the ONE count
+    // this row's run is locked to - DecideRun ignores a count on a tick that
+    // joins a pass already forming, so every picked file here shares this
+    // same n - and that total was never written down anywhere once the last
+    // tick landed. FINAL rows are excluded on purpose: once a run finishes,
+    // its frames are a record (framesOnDisk, the per-file Clear), not a
+    // spend still ahead, and TOR-229's own lifecycle case (coststrip_test.go)
+    // already proves this clause has to go quiet there, same as the other
+    // two - so this state is queued or running only, never done.
+    const everyFileAsked = entry.videos.length > 0 && !FINAL.has(entry.state) &&
+      untickedVideos(entry).length === 0;
+    const passSpend = everyFileAsked
+      ? " · this pass spends " + entry.videos.length + " file(s)" +
+          (n
+            ? " × " + n + " = " + entry.videos.length * n + " frames"
+            : " at the server's own frame count")
+      : "";
+
     if (!entry.fileListKnown) {
-      return entry.videos.length + " video file(s)" + suffix + unit;
+      return entry.videos.length + " video file(s)" + suffix + unit + passSpend;
     }
-    return entry.fileList.length + " file(s), " + entry.videos.length + " video" + suffix + unit;
+    return entry.fileList.length + " file(s), " + entry.videos.length + " video" + suffix + unit +
+      passSpend;
   }
 
   // updateFileCosts re-states every row: whether its box may be clicked, what

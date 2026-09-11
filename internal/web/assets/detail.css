@@ -182,13 +182,23 @@ run-detail { display: block; }
 .run-detail-error { color: var(--bad); font-family: var(--mono); font-size: .72rem; letter-spacing: .06em; }
 
 /* THE SUMMARY IS THE FILE LIST'S CAPTION NOW (TOR-232), not a line adrift in
-   the middle of the block. It says what the torrent IS - the release title,
-   and for a parked row how many files, how many of them video and the size -
-   which is a heading for the list of those files and nothing else. So DETAIL
-   puts it directly above the list (a real reorder of the markup, not `order`,
-   so a keyboard reaches the caption immediately before the list it captions)
-   and it is set like one: mono, small, wide-tracked, hard against the list.
-   --ink-2, never --ink-3: TOR-158 took that token off text at 3.14-4.14. */
+   the middle of the block - a heading for the list of those files and
+   nothing else. So DETAIL puts it directly above the list (a real reorder of
+   the markup, not `order`, so a keyboard reaches the caption immediately
+   before the list it captions) and it is set like one: mono, small,
+   wide-tracked, hard against the list. --ink-2, never --ink-3: TOR-158 took
+   that token off text at 3.14-4.14.
+
+   NOT "the release title", though: that reading (this comment's own, until
+   TOR-239) is what let a settled run's caption repeat detailTitle verbatim,
+   40px above it, the instant this rule gave the paragraph an always-drawn
+   look instead of a line that could sit there empty and unremarkable. A
+   parked row's summaryLine still earns the caption - it appends the video
+   count and "none captured yet", which the heading does not say - a settled
+   one's is the bare confirmed name and draws nothing (run-detail.js's
+   renderSummaryLine decides this per line, not per state; see its own
+   comment). So this rule's job is only ever styling a line the JS already
+   decided is worth a caption - never assume that line is always the name. */
 .torrent-summary {
   opacity: 1;
   font-weight: 400;

@@ -305,6 +305,17 @@ const LIMIT_NOTE = {
       "ordinary ceiling, which is worth doing if whatever filled the roof has since gone.",
 };
 
+// WHAT RETRY DOES, WRITTEN ONCE (TOR-240). renderAgain reaches Retry from
+// three directions - a failed run, a cancelled one, and since TOR-240 a
+// cancelled one the ledger can also price - and each states the same promise
+// with its own lead-in. It was already written twice before this ticket and
+// adding a third copy is how a sentence starts drifting from itself, which is
+// the defect TOR-178 and TOR-239 both removed from this very block of prose.
+// The lead-ins differ because they say something different; the promise does
+// not, so it lives here and the branches supply their own opening.
+const RETRY_SAME_THING =
+  "asks for the same thing again: the same source, the same files, the same ceiling.";
+
 class RunDetail extends HTMLElement {
   constructor() {
     super();
@@ -586,10 +597,26 @@ class RunDetail extends HTMLElement {
   // (events.js's applyMetadataReady and applyNeedsAction); nothing here
   // chooses between them, which is why a parked row's sentence does not change
   // the instant its first tick moves it out of needs-action.
+  //
+  // TOR-239: a settled run's summaryLine (applyMetadataReady) IS the bare
+  // confirmed name, with nothing appended - TOR-178 took the "N of M
+  // selected" clause back out of it a run ago, on the owner's own call that
+  // the row's badge already says whether the selection came out whole. So
+  // once TOR-232 turned this paragraph into a drawn caption instead of a
+  // line that could sit empty and unnoticed, a settled run had nothing left
+  // to caption WITH except the name detailTitle, four lines up, already
+  // states - the repetition TOR-178 removed from this sentence arriving
+  // again from the heading above it instead. A parked row's sentence still
+  // differs from the heading (the video count, "none captured yet"), which
+  // is the caption doing its actual job, so that case is untouched: the
+  // guard below is "does this line say anything the heading does not",
+  // never "which state is this".
   renderSummaryLine() {
     const entry = this.entry;
-    this.torrentSummary.textContent = entry.summaryLine;
-    this.torrentSummary.hidden = !entry.summaryLine;
+    const line = entry.summaryLine;
+    const caption = line && line !== displayName(entry).text ? line : "";
+    this.torrentSummary.textContent = caption;
+    this.torrentSummary.hidden = !caption;
   }
 
   // refreshAgain asks the server what finishing this row would cost, once per
@@ -672,6 +699,25 @@ class RunDetail extends HTMLElement {
     // stale one, or files missing from disk) and still gets drawn below.
     const showRefusal = settled && !!t && !!t.refused && !t.complete;
 
+    // TOR-242: THE ONE READING THAT OUTLIVES A REFUSAL, computed here rather
+    // than inside the canTopUp block alone. t.limit is what absorbCost
+    // (runs.go) last read off a file's own manifest, set BEFORE price() ever
+    // decides whether a top-up is offered - so a set price() refuses (the
+    // roof-floor case: what finishing would cost at the very least is more
+    // than the client-wide roof allows) can still carry a genuine "stopped
+    // at ..." reading from the run that wrote it. Emptying the whole ledger
+    // on every refusal - which is what this used to do - threw that reading
+    // away exactly where a zero-frame finish needed it most: canRetry's own
+    // branches below say a run "produced nothing" or "was cancelled" without
+    // ever saying why. A set with no recorded limit (t.limit === "", or no
+    // record at all - t itself null) still reads as "" here, so the row
+    // stays dropped there rather than drawn beside a blank - absent-is-not-
+    // zero, unchanged from before this ticket.
+    const stopped = t && LIMIT_LEVER[t.limit]
+      ? LIMIT_LEVER[t.limit] +
+          (t.limit === "traffic" && t.ceiling_bytes ? " · " + bytesLabel(t.ceiling_bytes) : "")
+      : "";
+
     this.againRetry.hidden = !canRetry;
     this.againGo.hidden = !canTopUp;
     this.againEl.hidden = !canRetry && !canTopUp && !showRefusal;
@@ -679,7 +725,6 @@ class RunDetail extends HTMLElement {
     if (canTopUp) {
       const short = t.files.filter((f) => f.captured < f.planned).length;
       const asked = t.count * t.files.length;
-      const stopped = LIMIT_LEVER[t.limit];
       // THE ARITHMETIC IS THE LEDGER'S SINCE TOR-232, and the prose line goes
       // quiet for a top-up. These four figures used to be one sentence, and
       // the accepted design's own card kept both - the sentence AND the rows
@@ -687,7 +732,16 @@ class RunDetail extends HTMLElement {
       // defect (TOR-178 removed a line for exactly this reason). The ledger is
       // the better of the two: labels left, figures right, tabular, so they
       // can be read against each other rather than parsed out of a paragraph.
-      this.againLine.textContent = "";
+      //
+      // TOR-240: that emptiness was true only for a top-up ALONE. A cancelled
+      // run can also be one the ledger above prices - the record is settled,
+      // and settled is all canTopUp asks - and this branch used to return
+      // before ever reaching the canRetry branch below, so Retry stood on
+      // screen (againRetry.hidden is set from canRetry alone, above the
+      // branch) with nothing here saying what pressing it does. The ledger
+      // still owns the top-up's arithmetic, so the line is left for retry's
+      // sentence and nothing else - not the two folded into one paragraph.
+      this.againLine.textContent = canRetry ? "Retry " + RETRY_SAME_THING : "";
       // TOR-50's trap is stated by the second row rather than left implied: -n
       // is frames PER VIDEO FILE, so the ceiling a person meets is the
       // per-file figure times the files selected.
@@ -698,11 +752,10 @@ class RunDetail extends HTMLElement {
         // ABSENT IS NOT ZERO, at the one row where it bites: a set nothing
         // stopped has NO answer here, and renderLedger drops the row rather
         // than drawing a label beside a blank. The three rows above always
-        // have one, including a real reading of 0.
-        ["Stopped by", stopped
-          ? stopped + (t.limit === "traffic" && t.ceiling_bytes
-              ? " · " + bytesLabel(t.ceiling_bytes) : "")
-          : ""],
+        // have one, including a real reading of 0. `stopped` is the reading
+        // computed above the branch (TOR-242), so the refused/retry paths
+        // below draw the same one instead of a second copy of this logic.
+        ["Stopped by", stopped],
       ]);
       // The figure, in the accent each file row's own cost line wears, because
       // it is the same promise: this is what pressing the button spends.
@@ -723,9 +776,14 @@ class RunDetail extends HTMLElement {
       // is shown only when there IS one, and a zero says what a zero means
       // instead of rendering as "top up 0 B" - a promise of nothing, on the
       // one control that spends somebody's allowance.
-      this.againTeaser.textContent = t.raise_helps && t.offer_bytes
-        ? "top up " + bytesLabel(t.offer_bytes)
-        : "top up at the ordinary ceiling";
+      // TOR-240: named alongside the top-up rather than only implied by
+      // Retry sitting there unexplained - "retry · " matches the separator
+      // the refused-and-retry teaser below already wears, so the two offers
+      // read the same way wherever they land together.
+      this.againTeaser.textContent = (canRetry ? "retry · " : "") +
+        (t.raise_helps && t.offer_bytes
+          ? "top up " + bytesLabel(t.offer_bytes)
+          : "top up at the ordinary ceiling");
       // Said rather than left to be discovered. Pieces are discarded after
       // every run (REQUIREMENTS.md 2.9), so this is not a download resuming
       // where it stopped: the frames come back for free off disk, and the
@@ -744,10 +802,18 @@ class RunDetail extends HTMLElement {
     // NOTHING TO TOP UP, in every one of the ways there are - and this is the
     // half the teaser has to get right, because a toggle promising a figure
     // over an empty body is a worse interface than the block it replaced.
-    // There is no arithmetic and no ceiling to state on any of these paths, so
-    // both the ledger and the cost line are emptied rather than left holding
-    // the last row's answer.
-    this.renderLedger([]);
+    // There is no ARITHMETIC to state on any of these paths - no ceiling
+    // asked, no traffic figure priced, nothing sized to finish in one press -
+    // so the cost line stays empty exactly as before. The ledger is not
+    // always empty any more (TOR-242): it still carries `stopped`, computed
+    // above, when the record has one. A run that ended having captured
+    // nothing used to read the same "nothing to top up" whether it stalled,
+    // was refused, was cancelled or genuinely left no record at all - four
+    // different facts collapsed into one silence. `stopped` is "" for the
+    // last of those (t is null, or t.limit was never set), so the row still
+    // drops there - absent-is-not-zero, same rule as the canTopUp branch
+    // above, just reached from a path that used to discard it regardless.
+    this.renderLedger(stopped ? [["Stopped by", stopped]] : []);
     this.againCost.textContent = "";
     this.againCost.title = "";
 
@@ -765,10 +831,8 @@ class RunDetail extends HTMLElement {
 
     if (canRetry) {
       this.againLine.textContent = entry.state === "failed"
-        ? "This run produced nothing, so there is nothing to top up — retry asks for the " +
-            "same thing again: the same source, the same files, the same ceiling."
-        : "This run was cancelled — retry asks for the same thing again: the same source, " +
-            "the same files, the same ceiling.";
+        ? "This run produced nothing, so there is nothing to top up — retry " + RETRY_SAME_THING
+        : "This run was cancelled — retry " + RETRY_SAME_THING;
       this.againNote.textContent = "";
       this.againTeaser.textContent = "retry · nothing to top up";
       return;

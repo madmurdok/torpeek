@@ -180,6 +180,34 @@ Keeping the bridge beside the element it bridges is the point. A change to
 `frame-panel.js`'s API that the `.jsx` or the `.d.ts` does not follow shows up
 as a diff in one commit rather than as a broken design weeks later.
 
+**That is only the API half of the rule (TOR-236). A MARKUP change has the
+same call site**, and it is every exported component's own `.jsx` AND `.html`
+under `.design-sync/export`, never only the served assets that
+`internal/web/assets/` compiles from. `wire()` in `frame-panel.js` finds its
+parts by `querySelector` on the class each one is named, not by any API the
+module exposes - so a bridge that still spells a part the old way is
+invisible to a diff on the module's exports and visible only in the markup
+itself. `.lightbox-plate` is the concrete case: it is a REQUIRED part
+(`wire()`'s own `missing` list carries no optional entry), so a `.jsx` or
+`.html` that still names it `.lightbox-marks` - the class TOR-227 renamed away
+from - is not a panel that renders wrong, it is a panel `wire()` never
+finishes wiring.
+And TOR-205 made that failure quiet and late rather than loud and immediate:
+a missing part no longer throws out of `connectedCallback`; `wire()` bails
+into `awaitParts()`, which opens a `MutationObserver` on the element's own
+subtree and only throws once `SETTLE_TIMEOUT_MS` (10000ms, `frame-panel.js`)
+has passed with the part still missing. `accordion.js` earns its own mention
+here for the mechanism it is - `apply()`'s three attribute writes are the
+disclosure's only wire, and none of them is observed - but it has no such
+deadline of its own to name. So a stale bridge fails nothing at upload or at
+build; it fails a console, ten seconds into whoever opens the design next, if
+anyone is watching it at all. This is why the guard belongs on `.jsx` as much
+as `.html`: an export's markup was the file nobody listed FOUR TIMES RUNNING -
+TOR-227's own rename missed it, TOR-229's ticket omitted `RunDetail.html`,
+TOR-230's walk found seven disclosures drawing no chevron, and TOR-234 found
+both bridges still describing a `<table>` and a `.d.ts` advertising a
+property the class does not have.
+
 One thing to know before editing the card: it embeds its sample frame as a
 `data:` URI, which is why that one file is ~23 KB. A card must render without
 scripts and without a network, so an embedded image is the only kind it can be
@@ -549,11 +577,16 @@ So "one stylesheet per component" is not available, it is said rather than
 papered over (README.md, styles.css's own header, and each `.prompt.md`), and
 the export ships the whole closure.
 
-**A GAP WORTH KNOWING: nothing keeps `export/styles.css` in step with
-index.html.** `TestTheConcatenationOrderIsThePagesOwn` holds the Go test
-helper's list to the page's own `<link>` order; the export's `@import` list is
-a third copy of that order with no test at all. Filed as TOR-210 (backlog, no
-release) rather than fixed here.
+**THE GAP IS CLOSED (TOR-210).** `export/styles.css`'s `@import` list is now
+held to `index.html`'s own `<link>` order by
+`TestExportStylesheetOrderMatchesThePage` in `internal/web/stylesheet_test.go`,
+beside `TestTheConcatenationOrderIsThePagesOwn`. It reads `styles.css` from
+DISK (`../../.design-sync/export/styles.css` relative to that package) rather
+than through `embedded.ReadFile`, because this file is not embedded at all -
+`internal/web`'s `//go:embed` directive stops at `internal/web/assets`, and
+`.design-sync/export` sits outside that tree. Deleting one `@import` (tried:
+`detail.css`, the third rule-pair surprise above) fails it and names the file
+and its position: `missing from the export: ["detail.css" at position 4]`.
 
 ## WHAT THE UPLOAD HAS TO DERIVE, and it is more than the panel needed
 
@@ -562,12 +595,28 @@ directory needs the element's module PLUS that module's transitive import
 closure**, because the `.jsx` imports the element and the element imports its
 siblings.
 
-    RunTable/       run-table.js, state.js
-    RunDetail/      run-detail.js, file-list.js, file-detail.js, state.js
-    FileList/       file-list.js, file-detail.js, state.js
-    FileDetail/     file-detail.js, state.js
+    RunTable/       run-table.js, state.js, accordion.js
+    RunDetail/      run-detail.js, file-list.js, file-detail.js, accordion.js, state.js
+    FileList/       file-list.js, file-detail.js, accordion.js, state.js
+    FileDetail/     file-detail.js, accordion.js, state.js
     CompareDialog/  compare-dialog.js, state.js
     FramePanel/     frame-panel.js                     (imports nothing)
+
+`accordion.js` is new to this list as of TOR-210: TOR-212 gave
+`run-table.js`, `run-detail.js` and `file-detail.js` an
+`import { Accordion } from "./accordion.js"` for the disclosure each now
+wraps, and this list was never updated for it - the same silent drift as the
+styles.css gap above, one level down. **Decision: TEST it, same as the
+styles.css list**, rather than trust a fifth hand-maintained copy to stay
+true. `internal/web/exportmodules_test.go`'s `derivedComponentModules` holds
+this exact table in Go and `TestDerivedComponentModulesMatchTheirOwnImports`
+checks it against the entry modules' own `import` statements (read through
+the embedded FS, transitively) rather than against anything hand-copied -
+run against the pre-fix table above (missing `accordion.js` in the first four
+rows) it failed and named exactly that gap in each of the four components, so
+the check is demonstrated rather than assumed. Order does not matter here
+(nothing about JS module inclusion is a cascade), so unlike the stylesheet
+tests this is a completeness check, not a position one.
 
 Plus, as before: `tokens.css`, `base.css`, `intake.css`, `table.css`,
 `detail.css`, `filelist.css`, `framepanel.css`, `compare.css` and `fonts/` at
