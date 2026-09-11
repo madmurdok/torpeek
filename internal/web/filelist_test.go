@@ -123,9 +123,20 @@ func TestTheFileListIsTheRowsContentNotAState(t *testing.T) {
 	// longer read off the state here at all - it is the server's own verdict,
 	// carried on run_state (entry.tickable, runEntry.refuseTick). What is
 	// still parked-only is Select all, and it says so in its own function.
+	//
+	// TOR-247 SPLIT "GATE" FROM "HIDE": syncSelectAll still computes `offer`
+	// off the parked state and is still where that gate lives, but no longer
+	// writes `pickerAll.hidden` itself - the button's own visibility now
+	// collapses over a transition rather than snapping (filelist.css), and
+	// setSelectAllOffered is the function that owns seeing that through
+	// (including deferring `hidden` past it; see its own comment). So the
+	// gate is read off syncSelectAll and the write off the function it hands
+	// the gate to, rather than both off one function's text as before.
 	all := jsMethod(t, js, "syncSelectAll")
+	offered := jsMethod(t, js, "setSelectAllOffered")
 	if !strings.Contains(all, `entry.state === "needs-action"`) ||
-		!strings.Contains(all, "this.pickerAll.hidden") {
+		!strings.Contains(all, "this.setSelectAllOffered(") ||
+		!strings.Contains(offered, "this.pickerAll.hidden") {
 		t.Error("syncSelectAll does not gate Select all on the parked state - \"all of " +
 			"it\" answers a torrent whose whole list is undecided, and on a row already " +
 			"fetching it would undo, in one press, the choice not to take the rest")
