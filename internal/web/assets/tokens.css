@@ -212,14 +212,31 @@
        .status[data-state="live"]        the event stream is live
        .run-badge running / replaying    this run is live
 
-     Nothing else on a resting page may wear it. HOVER AND FOCUS ARE EXEMPT
-     and always were (intake.css: "Focus is where the accent belongs") - the
-     pointer and the ring ARE where you are, and there is never more than one
-     of either. Adding a fifth means demoting one of the four, and the demoted
-     ones each carry their own note saying what they wear instead: the plate
-     (table.css), the progress bar (table.css), the reach strip
-     (framepanel.css), the tick and both file-detail buttons (filelist.css),
-     Take frames (intake.css). */
+     No STATE MARK beyond those four, and a fifth one means demoting one of
+     them. The ones demoted to make room each carry their own note saying what
+     they wear instead: the plate (table.css), the progress bar (table.css),
+     the reach strip (framepanel.css), the tick (filelist.css), Take frames
+     (intake.css). HOVER AND FOCUS ARE EXEMPT and always were (intake.css:
+     "Focus is where the accent belongs") - the pointer and the ring ARE where
+     you are, and there is never more than one of either.
+
+     AND THE BUDGET GOVERNS STATE MARKS, NOT EVERY ACCENT ON THE PAGE - which
+     TOR-238 wrote as "nothing else on a resting page may wear it" and TOR-250
+     had to narrow, because that sentence decided something the budget was
+     never measuring. Regenerate and Compare (filelist.css) are accent at rest
+     again: the ACCEPTED DESIGN gives them that colour, TOR-238 demoted them
+     on this rule alone, and the owner reversed it. What the budget actually
+     measured was MULTIPLICATION - 96 reach blocks in a strip, one tick per
+     file, 25 in a ticked season pack - and a pair of singular buttons inside
+     one open file detail does not multiply: restoring both adds at most two,
+     and only while that detail is open. Measured after: five accent objects
+     with a detail open, four of them state marks.
+
+     SO THE TEST FOR A NEW ACCENT IS NOT THE COUNT ALONE. Does it say live or
+     where you are? Then it is a state mark and it spends the budget of four.
+     Does a design specify it, and does it stay singular? Then it is outside
+     the four and this rule is not the place to overrule the design - that was
+     TOR-238's mistake and it cost a release to find. */
   --accent:     #22E0E8;
   --accent-dim: #093A40;
 
