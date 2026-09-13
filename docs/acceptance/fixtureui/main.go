@@ -28,8 +28,10 @@
 // TOR-238's own record of it. Comparing two builds still works by pointing
 // this at each in turn (`git worktree add --detach <path> <commit>`, since
 // the assets are embedded and the binary carries the stylesheet it was built
-// with); it is no longer TOR-238's "both arms" census, which 1.6.2 reversed
-// on three of the four controls it had demoted.
+// with); it is no longer TOR-238's "both arms" census: 1.6.2 put four of the
+// seven things TOR-238 demoted back on the accent (Regenerate, Compare, Take
+// frames, the ticked checkbox), while the runs title, the reach blocks and
+// the row progress bar stay off it.
 //
 // Like seed.go beside it, it sits under docs/ and ships nowhere, and being a
 // real package under ./... is deliberate: make check compiles and vets it.

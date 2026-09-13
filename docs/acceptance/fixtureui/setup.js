@@ -1,8 +1,9 @@
 // Puts the page into the state a visual check needs: two open run rows, and
 // the first video file's detail open inside each. Written for TOR-238's
 // before/after pair; the "both arms" comparison it was measured for is no
-// longer current practice - 1.6.2 reversed most of what that census counted
-// against (see tokens.css's --accent comment) - but the state itself is
+// longer current practice - 1.6.2 put four of the controls that census
+// demoted back on the accent (see tokens.css's --accent comment) - but the
+// state itself is
 // still a reasonable one for any check that wants open rows and an open
 // file detail on screen.
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));

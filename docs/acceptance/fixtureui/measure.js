@@ -1,8 +1,8 @@
 // Counts every element on the page painting --accent or --accent-dim, by
 // kind and painted area. Written for TOR-238's accent census, which counted
 // two builds against each other under one rule. That rule still lives in
-// tokens.css's own --accent comment, but 1.6.2 reversed three of TOR-238's
-// own verdicts under it: Regenerate/Compare (TOR-250), Take frames (TOR-251)
+// tokens.css's own --accent comment, but 1.6.2 reversed four of TOR-238's
+// own verdicts under it: Regenerate and Compare (TOR-250), Take frames (TOR-251)
 // and the ticked checkbox (TOR-252) are back on the accent as the accepted
 // design's colour, outside the four-object budget that still caps STATE
 // marks alone (where you are, what is live). This script still answers "what
