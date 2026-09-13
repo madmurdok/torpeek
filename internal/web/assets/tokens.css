@@ -219,7 +219,10 @@
      ones each carry their own note saying what they wear instead: the plate
      (table.css), the progress bar (table.css), the reach strip
      (framepanel.css), the tick and both file-detail buttons (filelist.css),
-     Take frames (intake.css). */
+     Take frames (intake.css). TestTheAccentKeepsToItsBudgetOfFour holds the
+     list: a fifth resting wearer fails the build, and so does one of the four
+     losing the accent, so the list cannot rot into a description of a page
+     that is gone. */
   --accent:     #22E0E8;
   --accent-dim: #093A40;
 
