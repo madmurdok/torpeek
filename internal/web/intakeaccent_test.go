@@ -1,9 +1,6 @@
 package web
 
-import (
-	"strings"
-	"testing"
-)
+import "testing"
 
 // TestTakeFramesStaysOnTheAccent is the guard TOR-251 leaves behind, and it
 // exists because this control has already been swept off the accent once by a
@@ -22,12 +19,14 @@ import (
 // TOR-238 paired with its fill. The rule's own comment carries why; this is
 // what makes the comment enforceable.
 //
-// It does NOT check that a hover exists. TOR-251 measured that this control
-// has no perceptible hover at all - the shared button:hover:not(:disabled)
-// sets border-color: var(--accent) on a border that is already --accent - and
-// deliberately did not invent one, because inventing design is the thing that
-// cost this project a release. If a hover is ever chosen for it, that is a
-// ticket with an owner's answer in it, and this guard is where it gets stated.
+// It also holds the hover the owner chose in TOR-254. TOR-251 measured that
+// this control had no perceptible hover - the shared
+// button:hover:not(:disabled) sets border-color: var(--accent) on a border
+// that is already --accent - and put the question to the owner rather than
+// inventing one. The answer ("вариант B") fills the ground with --accent
+// under --plate-ink ink, and what is checked is that exact pair: a hover that
+// collapses back to the resting ground, or drifts to TOR-238's --highlight,
+// is a design decision being undone without an owner's answer.
 func TestTakeFramesStaysOnTheAccent(t *testing.T) {
 	css := stylesheet(t)
 
@@ -46,13 +45,22 @@ func TestTakeFramesStaysOnTheAccent(t *testing.T) {
 		}
 	}
 
-	// TOR-238's own hover went with its fill. A --highlight hover on an
-	// --accent-dim ground is not the pair the owner chose, and its presence
-	// would mean half the demotion had survived the reversal.
-	if strings.Contains(css, `button[type="submit"]:hover`) {
-		t.Error(`a button[type="submit"]:hover rule is back. TOR-238 added one to pair with its ` +
-			`--ink fill and TOR-251 removed it with that fill; this control's hover is the shared ` +
-			`button:hover:not(:disabled) and nothing else. Adding one is a design decision and ` +
-			`needs an owner's answer, not a rule`)
+	// TOR-254: the hover the owner chose. It must fill, and it must not be
+	// the resting ground - identical-to-rest is the eleven-release state
+	// TOR-251 measured, and --highlight is the candidate that lost.
+	hover := block(t, css, `button[type="submit"]:hover:not(:disabled) {`)
+	for _, want := range []struct{ prop, value string }{
+		{"background", "var(--accent)"},
+		{"color", "var(--plate-ink)"},
+	} {
+		if got := hover[want.prop]; got != want.value {
+			t.Errorf("Take frames' hovered %s is %q, want %s - the fill the owner chose in TOR-254 "+
+				"(\"вариант B\") over a --highlight fill and over no hover at all",
+				want.prop, got, want.value)
+		}
+	}
+	if hover["background"] == decls["background"] && hover["color"] == decls["color"] {
+		t.Error("Take frames' hover paints the same ground and ink as its rest, so the page's one " +
+			"primary control no longer answers the pointer - the state TOR-251 measured and TOR-254 fixed")
 	}
 }

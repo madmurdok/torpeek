@@ -198,9 +198,8 @@ select, button {
    computed value is identical at rest and hovered - ground rgb(9,58,64), ink
    and border rgb(34,224,232), the glow unchanged. So the page's one primary
    control does not answer the pointer, and it did not for eleven releases
-   either. Giving it one would be this rule inventing design, which is what
-   TOR-238 did and what this batch exists to undo, so it is left alone and
-   put to the owner as its own question instead. */
+   either. TOR-251 did not invent one and put it to the owner instead; the
+   answer is TOR-254's rule below the shared hover. */
 button[type="submit"] {
   font-family: var(--mono);
   /* 400, not 600: the mono family has one weight (tokens.css). The filled
@@ -227,6 +226,25 @@ button[type="submit"] {
    the argument belongs at the rule. A template that ever draws this bar
    settles it and outranks the pair of them. */
 button:hover:not(:disabled) { border-color: var(--accent); }
+/* TAKE FRAMES ANSWERS THE POINTER BY FILLING (TOR-254). The shared hover
+   above changes nothing on this control, because its border is already
+   --accent. Shown three candidates rendered at rest and hovered, the owner
+   chose "вариант B": the ground fills with --accent and the ink turns to
+   --plate-ink, the inverted look this vocabulary already uses for a filled
+   accent control (Regenerate at rest). --plate-ink on --accent measures
+   12.27, against 7.63 for the resting --accent on --accent-dim.
+
+   The two that lost, recorded so neither comes back as a new idea: A, the
+   --highlight fill that Regenerate and Run again use on hover - a jump from
+   an unfilled resting control straight to the page's loudest ground; and
+   leaving it as it was, identical at rest and hovered. No template draws
+   this bar (TOR-249 above), so this is the owner's choice from the design's
+   vocabulary, not a copy of a design row. :not(:disabled) keeps a disabled
+   button from filling under a pointer it cannot answer. */
+button[type="submit"]:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--plate-ink);
+}
 button:disabled { opacity: .5; }
 
 .hint { font-size: .78rem; color: var(--ink-2); margin: .6rem 0 0; }
