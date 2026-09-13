@@ -167,56 +167,84 @@ select, button {
 /* Take frames is the one filled control on the page: it is the thing that
    spends traffic, and it should look like it.
 
-   IT IS LOUD IN INK NOW, NOT IN THE ACCENT (TOR-238). It used to be
-   --accent-dim ground, accent text, accent border and --glow, which is four
-   accent-tinted layers on one resting control - and this file's own two
-   neighbouring comments already said why that was wrong: "--accent is
-   reserved for 'this is live or this is where you are'; a permanently
-   accented intake would be exactly the furniture-spending that rule exists to
-   prevent", and "Focus is where the accent belongs". A button that has not
-   been pressed is not live and is not where you are; it is the loudest piece
-   of furniture on the page, which is a different thing and now has a
-   different colour. The glow goes with the fill: it is cyan too
-   (--glow's own rgba is the accent's), so keeping it would have kept the
-   accent on the control while claiming to have taken it off.
+   IT IS LOUD IN THE ACCENT AGAIN (TOR-251), REVERSING TOR-238. Shown both
+   treatments rendered side by side, the owner chose the accent: "всё делай
+   как по дизайну". That sentence needs one qualification recorded here,
+   because it is the whole difficulty of this rule - THERE IS NO DESIGN ROW
+   FOR THIS CONTROL. TOR-249 established it and the note below still stands:
+   no accepted template draws the intake bar. So "per the design" is read as
+   the design's VOCABULARY - its controls are accent, and this is what the
+   page carried for eleven releases - rather than as a specification anyone
+   can point at. A later template that does draw this bar outranks this
+   paragraph.
 
-   LIGHT-ON-DARK IS THE PAGE'S AFFIRMATIVE since TOR-238 - the same fill a
-   ticked checkbox and Regenerate wear (filelist.css) - so "the control that
-   acts" reads as one vocabulary across three panels and none of it borrows a
-   state colour. --plate-ink on --ink measures 16.82.
+   TOR-238's ARGUMENT, KEPT BECAUSE IT WAS NOT A BAD ONE. It read the four
+   accent-tinted layers on one resting control against --accent's own rule,
+   and against this file's two neighbouring comments, which predate it and
+   are still here: "--accent is reserved for 'this is live or this is where
+   you are'; a permanently accented intake would be exactly the
+   furniture-spending that rule exists to prevent", and "Focus is where the
+   accent belongs". A button that has not been pressed is not live and is not
+   where you are. That is true, and it lost anyway - to the owner, on a
+   control the budget was never measuring, which is the same correction
+   TOR-250 made for Regenerate and Compare. tokens.css's own note carries the
+   general form of it now: the budget governs state marks, not every accent.
 
-   HOVER HAS TO BE STATED HERE, and the specificity is why: the shared
-   button:hover rule below only lights a border, which on a filled control is
-   a cyan hairline against near-white at 1.07 - invisible, and pointless even
-   if it were not. --highlight is the kit's own filled-control hover
-   (tokens.css), the same one Regenerate takes, and (0,3,1) beats it. */
+   AND THIS CONTROL HAS NO PERCEPTIBLE HOVER, which is a FINDING rather than
+   a decision and is recorded so nobody mistakes it for one. TOR-238's own
+   --highlight hover goes with its fill, and what is left is the shared
+   button:hover:not(:disabled) below, which sets border-color: var(--accent)
+   on a border that is already --accent. Measured under a real pointer, every
+   computed value is identical at rest and hovered - ground rgb(9,58,64), ink
+   and border rgb(34,224,232), the glow unchanged. So the page's one primary
+   control does not answer the pointer, and it did not for eleven releases
+   either. TOR-251 did not invent one and put it to the owner instead; the
+   answer is TOR-254's rule below the shared hover. */
 button[type="submit"] {
   font-family: var(--mono);
   /* 400, not 600: the mono family has one weight (tokens.css). The filled
-     ground is what makes this the loud control, not the weight. */
+     ground and the accent are what make this the loud control, not the
+     weight. */
   font-weight: 400;
   text-transform: uppercase;
   letter-spacing: var(--track);
-  background: var(--ink);
-  color: var(--plate-ink);
-  border-color: var(--ink);
-  box-shadow: none;
-}
-button[type="submit"]:hover:not(:disabled) {
-  background: var(--highlight);
-  border-color: var(--highlight);
+  background: var(--accent-dim);
+  color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: var(--glow);
 }
 /* TOR-249: THE INTAKE BAR IS OUTSIDE EVERY ACCEPTED DESIGN TEMPLATE. The
    seven patches templates/readme.md lists target base.css, tokens.css,
    framepanel.css, compare.css, filelist.css, table.css and detail.css -
    intake.css appears in none of their file tables, and none of the eight
-   authored templates (or their variants) draws this bar. So Take frames'
-   --ink/--highlight vocabulary above is TOR-238's own invention, borrowed
-   from the kit's --highlight convention rather than handed down by a
-   designer - correct by the same reasoning the rest of TOR-238 used, but
-   there is no design row to check it against, and TOR-249 records that
-   rather than guessing at one. */
+   authored templates (or their variants) draws this bar. That finding is
+   unchanged and is why the rule above has to say which reading of "per the
+   design" it is following - TOR-249 wrote this paragraph about TOR-238's
+   --ink vocabulary, TOR-251 reversed that vocabulary, and the thing the
+   paragraph actually establishes survives both: there is no design row for
+   this control, so whatever it wears is argued rather than specified, and
+   the argument belongs at the rule. A template that ever draws this bar
+   settles it and outranks the pair of them. */
 button:hover:not(:disabled) { border-color: var(--accent); }
+/* TAKE FRAMES ANSWERS THE POINTER BY FILLING (TOR-254). The shared hover
+   above changes nothing on this control, because its border is already
+   --accent. Shown three candidates rendered at rest and hovered, the owner
+   chose "вариант B": the ground fills with --accent and the ink turns to
+   --plate-ink, the inverted look this vocabulary already uses for a filled
+   accent control (Regenerate at rest). --plate-ink on --accent measures
+   12.27, against 7.63 for the resting --accent on --accent-dim.
+
+   The two that lost, recorded so neither comes back as a new idea: A, the
+   --highlight fill that Regenerate and Run again use on hover - a jump from
+   an unfilled resting control straight to the page's loudest ground; and
+   leaving it as it was, identical at rest and hovered. No template draws
+   this bar (TOR-249 above), so this is the owner's choice from the design's
+   vocabulary, not a copy of a design row. :not(:disabled) keeps a disabled
+   button from filling under a pointer it cannot answer. */
+button[type="submit"]:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--plate-ink);
+}
 button:disabled { opacity: .5; }
 
 .hint { font-size: .78rem; color: var(--ink-2); margin: .6rem 0 0; }

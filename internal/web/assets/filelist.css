@@ -288,24 +288,41 @@ file-detail[hidden] { display: none; }
   clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
   cursor: pointer;
 }
-/* A TICKED BOX IS LIGHT, NOT ACCENT (TOR-238). It was --accent, ground and
-   border both, and the accent means "this is live or this is where you are"
-   (tokens.css). A tick is neither: on a run still being chosen it says "this
-   file is asked for", and on a finished one it says "this file was taken" -
-   a selection and a record, both facts about intent rather than about state.
-   And it is the accent object that multiplies worst: one per ticked file, so
-   a twenty-five file season pack ticked whole puts twenty-five of them in a
-   view whose budget is four (docs/front-end.md).
-   --ink FILLED, and the mark keeps working unchanged: --tick-mark's ink is
-   --plate-ink's value written out (see its own comment in tokens.css), which
-   measures 16.82 against --ink - where it measured 12.27 against the accent,
-   so the tick is now MORE legible than it was. The box against its own
-   surroundings is --ink on --s1, 15.91. Light-on-dark is this page's new
-   affirmative: the two primary buttons wear the same fill, so "I chose this"
-   and "press this" read as one vocabulary and neither borrows the accent's. */
+/* THE TICK GOES BACK TO THE ACCENT (TOR-252), REVERSING TOR-238's --ink
+   demotion - and unlike TOR-250's Regenerate/Compare two sections below,
+   this reversal does NOT get to say the multiplication argument doesn't
+   apply here. It does. TOR-238's reasoning is kept rather than deleted: the
+   accent means "this is live or this is where you are" (tokens.css), a tick
+   is arguably neither - a selection on a run still being chosen, a record on
+   one already finished - and it is the accent object that multiplies worst,
+   one per ticked file. Measured for real on this rule (harness-built, not a
+   DOM clone): a twenty-five-file season pack ticked whole - every video
+   selected, exactly as writeTorrent leaves every torrent in the fixture -
+   paints 25 resting accent ticks in one picker, against tokens.css's
+   state-mark budget of four. That is the number TOR-238 measured
+   rhetorically and this ticket confirmed on a real list.
+
+   THE OWNER OVERRULED IT ON THE DESIGN ANYWAY, having been shown that exact
+   season-pack view in both treatments. His words, verbatim: "так чекбоксы у
+   нас тоже белые а в дизайне - циановые! всё делай как по дизайну" - the
+   design's colour, unconditionally. The third option this ticket's own
+   description put on the table - accent while parked and quiet once
+   running, or a count threshold - was NOT taken: "как по дизайну" asked for
+   the design plainly, and a conditional treatment keyed off a data
+   attribute is not what that asked for, so no such attribute or guard exists
+   here. docs/templates/filelist-c/filelist-c.css's own rule writes its
+   `.picker` class doubled (preview-host scaffolding this page's single
+   class never carried, same as TOR-227 and TOR-228's own patches); the
+   colour is matched exactly, the doubling is not.
+
+   CONTRAST RECOMPUTED FOR THE GROUND THIS RESTORES, not carried over:
+   --tick-mark's ink is --plate-ink written out (tokens.css), which measures
+   12.27 against --accent - where it measured 16.82 against --ink, so the
+   restoration costs legibility to buy back the design's colour. The owner
+   saw that trade stated before choosing. */
 .picker input[type="checkbox"]:checked {
-  border-color: var(--ink);
-  background-color: var(--ink);
+  border-color: var(--accent);
+  background-color: var(--accent);
   background-image: var(--tick-mark);
   background-repeat: no-repeat;
   background-position: center;
@@ -324,6 +341,20 @@ file-detail[hidden] { display: none; }
    control on this page uses (.file-regen-go and .file-compare's own comment
    below measures it). */
 .picker input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* A CHECKED BOX NEEDS A DIFFERENT RING COLOUR NOW (TOR-252), a consequence
+   of the rule two sections up rather than something asked for on its own:
+   once :checked's ground went back to --accent, the unconditional ring above
+   became --accent on --accent, inset - measured directly (focus a checked
+   box, read computed outlineColor/backgroundColor/borderColor): all three
+   rgb(34, 224, 232), an outline drawn but not seen. Neither TOR-238 nor the
+   template's own rule (which never conditions focus-visible on :checked)
+   anticipated this combination, because on TOR-238's --ink ground the one
+   shared rule above was already safely off the fill. --plate-ink is the
+   same ink already on the tick mark itself (tokens.css's --tick-mark) and
+   measures 12.27 against --accent, the figure this rule's own comment above
+   already carries - restated here as a ring colour rather than derived
+   again. */
+.picker input[type="checkbox"]:checked:focus-visible { outline-color: var(--plate-ink); }
 
 /* A FILE NO FRAME CAN BE TAKEN FROM: the .nfo, the artwork, the subtitles,
    and the sample swarm.SelectVideos drops on purpose. Listed because that is
@@ -1139,80 +1170,100 @@ file-detail[hidden] { display: none; }
   box-shadow: none;
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }
-/* NEITHER BUTTON WEARS THE ACCENT AT REST ANY MORE (TOR-238), and the pair's
-   own sentence above survives it intact: filled versus outlined is still what
-   says which is which, still without a third colour. What changes is which
-   colour, because the one they shared was the accent and a button is not a
-   state. intake.css already draws this line for the controls one panel up -
-   "an idle input is decorative furniture, not live or where you are", with
-   --edge for the resting edge and the accent kept for focus - and these two
-   were the exception to it. Rested: filled --ink for the primary, --edge and
-   --ink-2 for the secondary, which is exactly .picker-all's own resting
-   treatment one level up, so the page now has ONE secondary-button look.
+/* BOTH BUTTONS WEAR THE ACCENT AT REST AGAIN (TOR-250), REVERSING TOR-238.
+   TOR-238's argument here was real, and is corrected in place rather than
+   deleted: --accent means "this is live or this is where you are" (tokens.css'
+   own rule), a button is neither live nor a location, so it demoted both into
+   the light-on-dark vocabulary the same ticket gave every measured fact and
+   finished action - filled --ink for the primary, --edge and --ink-2 for the
+   secondary, "exactly .picker-all's own resting treatment", with the accent
+   kept for hover and focus, where "the pointer or the ring IS where you are".
+   That reasoning was sound and lost anyway: it is recorded here because the
+   next budget sweep needs to find it already argued, not miss it a second
+   time.
 
-   THE ACCENT COMES BACK ON HOVER AND FOCUS, and that is not a loophole: the
-   pointer or the ring IS where you are, which is the accent's own second
-   meaning. button:hover:not(:disabled) in intake.css (0,2,1) already lights
-   every button's border, these two included, so the hover rules below only
-   have to move the ground.
+   THE OWNER OVERRULED IT ON THE BUDGET, not on the argument. TOR-238's own
+   strongest measurement was about MULTIPLICATION - 96 reach blocks per strip,
+   one ticked checkbox per file, a twenty-five file pack putting twenty-five
+   accent objects in one view. Regenerate and Compare are the opposite shape:
+   one of each, inside one open file detail. Restoring both adds at most TWO
+   accent objects to a view, and only while that one detail is open (counted
+   against tokens.css's budget of four where this decision is recorded).
+   docs/templates/filedetail-plate/ (accepted direction A) always drew them
+   filled/outlined in the accent; TOR-238 treated that as an exception it was
+   entitled to correct, and TOR-250 is the decision that a singular, contextual
+   pair of controls is not the multiplying case the budget was written against.
 
-   Measured for the fill: --plate-ink on --ink is 16.82 (it was 12.27 on the
-   accent), and --ink-2 on --s1, the panel the outlined one sits on, is 7.37 -
-   both over text's 4.5. */
+   Measured for the fill, against the ground the accent restores: --plate-ink
+   on --accent is 12.27 (it was 16.82 on --ink), and the outlined one's own
+   ink, --accent against the panel it sits on (--s1), is 11.6 - both clear of
+   text's 4.5 floor by a wide margin. */
 .file-regen-go {
   border: 0;
-  background: var(--ink);
+  background: var(--accent);
   color: var(--plate-ink);
 }
 .file-regen-go:hover { background: var(--highlight); }
 .file-compare {
-  border: 1px solid var(--edge);
+  border: 1px solid var(--accent);
   background: transparent;
-  color: var(--ink-2);
+  color: var(--accent);
 }
-.file-compare:hover { background: var(--hover); color: var(--ink); }
-/* TOR-249 CHECKED THIS HOVER AGAINST THE DESIGN AND LEFT IT AS IS. The
-   accepted template (docs/templates/filedetail-plate/, "FileDetail direction
-   A") predates TOR-238 above and still says `background: var(--accent-dim)`
-   on hover, ink left at the resting --accent it never moved off - because in
-   that template .file-compare was accent border/accent text AT REST too, so
-   its hover only had to add a wash to an already-accent control.
+.file-compare:hover { background: var(--accent-dim); }
+/* TOR-249 CHECKED THIS HOVER AGAINST THE DESIGN AND FOUND IT STALE - AND THAT
+   FINDING IS NOW WRONG, WHICH IS WHY TOR-250 EXISTS. The accepted template
+   (docs/templates/filedetail-plate/, "FileDetail direction A") always said
+   `background: var(--accent-dim)` on hover, ink left at the resting --accent
+   it never moved off, because in that template .file-compare was accent
+   border/accent text AT REST too - so its hover only had to add a wash to an
+   already-accent control.
 
    TOR-238 changed the premise the design's hover was answering: once rest
-   moved to --edge/--ink-2 - "exactly .picker-all's own resting treatment...
-   so the page now has ONE secondary-button look" (this rule's own comment,
-   two sections up) - a hover that kept the old accent-dim wash would have
-   been the one secondary control still answering to the accent's old
+   moved to --edge/--ink-2, a hover that kept the old accent-dim wash would
+   have been the one secondary control still answering to the accent's old
    vocabulary while every sibling around it (.picker-all, .meta-toggle)
-   answers to --hover/--ink instead. The border still does what the design's
-   hover wanted: `button:hover:not(:disabled)` (intake.css) turns it to
-   --accent regardless, unrestated here because nothing more specific
-   competes for border-color on this rule - so "the accent comes back on
-   hover" (TOR-238's own words) still holds for the one carrier the design's
-   ring depended on. What moved is the fill and the ink, onto the same
-   --hover/--ink the rest of the unified secondary-button family already
-   wears.
+   answered to --hover/--ink instead. TOR-249 read that correctly and left the
+   moved hover alone - "design stale against TOR-238; code stands" - which was
+   the right call FOR THAT PREMISE, not a mistake to walk back on its own
+   terms.
 
-   Contrast computed, not recalled: --ink on --hover (this rule) is 13.51,
-   clear of the design's own --accent on --accent-dim (7.63) it superseded
-   and of text's 4.5 floor either way. Design stale against TOR-238; code
-   stands, no colour changed by this ticket. */
-/* AN INSET RING, AND THE CHAMFER IS THE WHOLE REASON. Neither button declared
-   a focus style before this ticket, so both took the UA's own ring - which is
-   an OUTLINE, painted outside the border box. clip-path clips everything an
-   element paints, so a ring outside the box is not cut at the corners, it is
-   not drawn at all: measured in Chrome on this same polygon, +2px renders
-   nothing and -3px renders a ring the two cuts bite into. So the moment these
-   two gained their cut they would have become keyboard-invisible, which is
-   the kind of thing a screenshot of a mouse user never shows.
-   -2px puts every pixel of the ring inside the clip. The offsets stay exactly
-   where TOR-230 measured them; only the filled button's ring COLOUR moves
-   (TOR-238), for the same reason it was --highlight rather than the accent in
-   the first place. That reason was "the accent IS its ground and a cyan ring
-   on cyan is no ring"; the ground is --ink now, and --highlight on --ink
-   measures 1.07 - an acid ring on near-white is no ring either. --plate-ink,
-   the ink already on that button, measures 16.82 against it and is the
-   darkest thing the token set has. The outlined one keeps the accent: its
-   ground is still the panel, where the accent measures 11.6 against --s1. */
+   TOR-250 IS THE PREMISE REVERSING, NOT TOR-249 HAVING BEEN WRONG. The owner
+   restored rest to --accent border/--accent text (the comment above this
+   rule), which is exactly the condition TOR-249's own comment named as the
+   one where the design's original hover would be right again: a control
+   already wearing the accent, adding a wash on hover - the reading the
+   template always intended, and never actually stale.
+
+   Contrast computed, not recalled: --accent on --accent-dim (this rule) is
+   7.63, clear of text's 4.5 floor. TOR-249's own figure for the superseded
+   rule, --ink on --hover at 13.51, no longer applies to anything this
+   selector paints. */
+/* AN INSET RING, AND THE CHAMFER IS THE WHOLE REASON (TOR-245). Neither
+   button declared a focus style before that ticket, so both took the UA's
+   own ring - which is an OUTLINE, painted outside the border box. clip-path
+   clips everything an element paints, so a ring outside the box is not cut
+   at the corners, it is not drawn at all: measured in Chrome on this same
+   polygon, +2px renders nothing and -3px renders a ring the two cuts bite
+   into. So the moment these two gained their cut they would have become
+   keyboard-invisible, which is the kind of thing a screenshot of a mouse user
+   never shows.
+   -2px puts every pixel of the ring inside the clip, and TOR-250 changes
+   nothing about that offset - only the filled button's GROUND moved (back to
+   --accent), and a ring's colour has to be rechecked whenever its ground
+   does, never carried over from a figure measured against a different one.
+
+   RECOMPUTED, NOT CARRIED OVER (TOR-250): --highlight on --accent is 1.46 -
+   still no ring, the mirror of TOR-238's own reason for moving off it in the
+   first place ("the accent IS its ground and a cyan ring on cyan is no
+   ring" - a lime ring on this same accent fares little better, both sitting
+   at the light end of the scale). --plate-ink on --accent is 12.27, verified
+   here rather than trusted from the design's own note, and it is again the
+   strongest candidate the token set offers - the same near-black colour that
+   worked against --ink (16.82 there) still clears the accent by a wide
+   margin, which is why the rule below is unchanged text for a different,
+   recomputed reason. The outlined one was never touched by either ticket's
+   ground change: its own background stays transparent, so its ring always
+   sat on the panel underneath it - --accent on --s1, 11.6, the same figure
+   TOR-245 first recorded and this ticket re-confirms rather than re-derives. */
 .file-regen-go:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: -2px; }
 .file-compare:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

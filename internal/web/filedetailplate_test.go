@@ -465,6 +465,91 @@ func TestAClippedControlKeepsItsFocusRingInsideTheClip(t *testing.T) {
 	}
 }
 
+// TestTheRegenAndCompareControlsStayOnTheAccent is TOR-250's guard.
+//
+// TOR-238 demoted .file-regen-go and .file-compare off --accent, arguing a
+// button is neither live nor a location. That argument was sound and TOR-238
+// even measured it (see filelist.css's own comment at these two rules); the
+// owner overruled it anyway, because these two are singular - one of each,
+// inside one open file detail - while the budget's own strongest evidence was
+// about MULTIPLICATION (96 reach blocks per strip, one tick per file). TOR-250
+// restored both to the accent the accepted design (docs/templates/
+// filedetail-plate/) always gave them.
+//
+// A later budget sweep re-reading "nothing decorative wears the accent" could
+// rediscover TOR-238's argument, not read its own rule's correction, and
+// demote these two a second time - exactly the outcome this ticket's own
+// comment warns the next reader against. This test is the tripwire: it checks
+// the accepted template's rest AND hover for both controls, literally, so a
+// reversion fails the build instead of only reading wrong in a browser nobody
+// opened that day.
+func TestTheRegenAndCompareControlsStayOnTheAccent(t *testing.T) {
+	css := stylesheet(t)
+
+	regen := block(t, css, ".file-regen-go {")
+	if regen["background"] != "var(--accent)" {
+		t.Errorf(".file-regen-go background is %q, want var(--accent) - the accepted "+
+			"template's rest state, restored by TOR-250 over TOR-238's --ink demotion", regen["background"])
+	}
+	if regen["color"] != "var(--plate-ink)" {
+		t.Errorf(".file-regen-go color is %q, want var(--plate-ink) - unchanged by "+
+			"TOR-250, it is the ink the template always asked for on a filled accent", regen["color"])
+	}
+	if regen["border"] != "0" {
+		t.Errorf(".file-regen-go border is %q, want 0 - the template's filled control "+
+			"carries no border", regen["border"])
+	}
+	regenHover := cssRule(t, css, ".file-regen-go:hover {")
+	if !strings.Contains(regenHover, "background: var(--highlight)") {
+		t.Errorf(".file-regen-go:hover is %q, want background: var(--highlight) - the "+
+			"one thing that already agreed with the template before TOR-250 and must "+
+			"keep agreeing after it", regenHover)
+	}
+
+	// Anchored past the shared ".file-regen-go,\n.file-compare {" rule above -
+	// a bare ".file-compare {" would match THAT block first (it is a valid
+	// substring of the combined selector list), so the anchor includes enough
+	// of the first declaration to land on the solo rule instead.
+	compare := block(t, css, ".file-compare {\n  border: 1px solid var(--accent);")
+	if compare["border"] != "1px solid var(--accent)" {
+		t.Errorf(".file-compare border is %q, want 1px solid var(--accent) - the "+
+			"accepted template's rest state, restored by TOR-250 over TOR-238's --edge "+
+			"demotion", compare["border"])
+	}
+	if compare["background"] != "transparent" {
+		t.Errorf(".file-compare background is %q, want transparent", compare["background"])
+	}
+	if compare["color"] != "var(--accent)" {
+		t.Errorf(".file-compare color is %q, want var(--accent) - restored by TOR-250 "+
+			"over TOR-238's --ink-2 demotion", compare["color"])
+	}
+	compareHover := cssRule(t, css, ".file-compare:hover {")
+	if !strings.Contains(compareHover, "background: var(--accent-dim)") {
+		t.Errorf(".file-compare:hover is %q, want background: var(--accent-dim) - "+
+			"TOR-249 found this hover stale against a premise TOR-238 had changed; "+
+			"TOR-250 changed the premise back, which makes the template's original "+
+			"hover correct again, not stale", compareHover)
+	}
+
+	// THE FOCUS RINGS, RECOMPUTED FOR THE RESTORED GROUND (TOR-245's guard
+	// covers "does a ring exist and sit inside the clip" for every clipped
+	// control; this narrows to the COLOUR these two specific rings must be
+	// now that .file-regen-go's ground is --accent again rather than --ink).
+	regenRing := cssRule(t, css, ".file-regen-go:focus-visible {")
+	if !strings.Contains(regenRing, "outline: 2px solid var(--plate-ink)") {
+		t.Errorf(".file-regen-go:focus-visible is %q, want outline: 2px solid "+
+			"var(--plate-ink) - recomputed against --accent (12.27) rather than carried "+
+			"over from the figure TOR-238 measured against --ink (16.82)", regenRing)
+	}
+	compareRing := cssRule(t, css, ".file-compare:focus-visible {")
+	if !strings.Contains(compareRing, "outline: 2px solid var(--accent)") {
+		t.Errorf(".file-compare:focus-visible is %q, want outline: 2px solid "+
+			"var(--accent) - its ground was never --file-compare's own colour, only the "+
+			"panel (--s1) underneath its transparent background, so TOR-250 does not "+
+			"move it", compareRing)
+	}
+}
+
 // TestTheExportDrawsAChevronOnEveryDisclosureItNames is the guard TOR-227
 // learned to write the hard way, pointed at what TOR-229 half-found.
 //
@@ -545,5 +630,63 @@ func TestTheExportDrawsAChevronOnEveryDisclosureItNames(t *testing.T) {
 			"TOR-212 that class is the only rule that draws the triangle, and these "+
 			"cards render with no script to add it - so this disclosure has no chevron "+
 			"at all, in any state", m.path, m.value)
+	}
+}
+
+// TestTheTickedCheckboxStaysOnTheAccent is TOR-252's guard.
+//
+// TOR-238 demoted the ticked checkbox off --accent onto --ink, and its
+// strongest argument was MULTIPLICATION: one accent object per ticked file,
+// a twenty-five file season pack ticked whole putting twenty-five of them on
+// screen. That argument is real and unrefuted - TOR-252 measured it again on
+// a harness-built list (25 real, selected video entries, not a cloned row)
+// and got the same number - but the owner overruled it anyway, shown that
+// exact view in both treatments: "так чекбоксы у нас тоже белые а в дизайне -
+// циановые! всё делай как по дизайну" (his words, verbatim). The design's
+// colour, unconditionally - not the conditional third option (accent while
+// parked, quiet once running, or a count threshold) TOR-252's own
+// description put on the table.
+//
+// A later budget sweep re-reading "no fifth accent object" could rediscover
+// TOR-238's argument, not read its own rule's correction, and demote the
+// tick a second time - exactly the outcome that rule's own comment warns
+// against. This test is the tripwire: it checks the accepted template's
+// colours literally, so a reversion fails the build instead of only reading
+// wrong in a browser nobody opened that day.
+func TestTheTickedCheckboxStaysOnTheAccent(t *testing.T) {
+	css := stylesheet(t)
+
+	checked := block(t, css, `.picker input[type="checkbox"]:checked {`)
+	if checked["border-color"] != "var(--accent)" {
+		t.Errorf(`.picker input[type="checkbox"]:checked border-color is %q, want `+
+			"var(--accent) - the accepted template's colour, restored by TOR-252 over "+
+			"TOR-238's --ink demotion", checked["border-color"])
+	}
+	if checked["background-color"] != "var(--accent)" {
+		t.Errorf(`.picker input[type="checkbox"]:checked background-color is %q, want `+
+			"var(--accent) - restored by TOR-252 over TOR-238's --ink demotion",
+			checked["background-color"])
+	}
+	if checked["background-image"] != "var(--tick-mark)" {
+		t.Errorf(`.picker input[type="checkbox"]:checked background-image is %q, want `+
+			"var(--tick-mark) - the mark itself is unchanged by TOR-252, only its "+
+			"ground moved", checked["background-image"])
+	}
+
+	// THE FOCUS RING, RECOMPUTED FOR THE RESTORED GROUND (TOR-252). The
+	// unconditional ring at .picker input[type="checkbox"]:focus-visible
+	// (TestAClippedControlKeepsItsFocusRingInsideTheClip covers its negative
+	// offset, unaffected by this ticket) stays var(--accent) - fine for an
+	// UNCHECKED box resting on --s2 - but a CHECKED, FOCUSED box needs its
+	// own colour now that its ground is --accent again: measured directly
+	// in Chrome (focus a checked box, read computed outlineColor against
+	// backgroundColor and borderColor), all three came back identical before
+	// this rule existed - an outline painted but not seen.
+	checkedFocus := cssRule(t, css, `.picker input[type="checkbox"]:checked:focus-visible {`)
+	if !strings.Contains(checkedFocus, "outline-color: var(--plate-ink)") {
+		t.Errorf(`.picker input[type="checkbox"]:checked:focus-visible is %q, want `+
+			"outline-color: var(--plate-ink) - --plate-ink on --accent measures 12.27, "+
+			"the same figure already carried at the :checked rule above for the tick "+
+			"mark's own ink", checkedFocus)
 	}
 }
