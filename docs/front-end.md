@@ -1683,17 +1683,66 @@ was ever applied to.
 
 ### What was measured, and how
 
-Measured in Chrome on a page holding two open run rows and two open file
-details - served by an untracked harness (`.tor238/harness.go`, a measuring
-rig, not something the project ships) over a fixture results tree, so no
-torrent had to be seeded to reach that state. Every figure below is a painted
-area or a count, not a timing.
+Measured in Chrome at a 1440px window, by one script applied identically to both
+arms (`docs/acceptance/fixtureui/measure.js`), on pages served by
+`docs/acceptance/fixtureui` over a fixture results tree - so the same page came
+out twice, which a live swarm cannot give. Each before arm was built from a
+`git worktree` at `923f6eb`, since the assets are embedded and the binary
+carries the stylesheet it was built with. Retaken from the tracked rig, the
+after arm reproduces `docs/results/tor-238/after.png` byte for byte.
+
+**The rule.** An element is an accent object when it paints `--accent` or
+`--accent-dim` as a ground, a border, an inset rail, a glow, or the colour of
+its own text. Area counts only accent actually painted: a fill is its whole
+box, a gradient block its box times its own `--fill`, a border its perimeter
+times its width, an inset rail its width times its height, text the rects of
+its own text nodes. `--accent-dim` grounds are reported apart. A *kind* is the
+object, so the open row counts once whether it is `done` or `partial`.
+
+**Page 1 - two open run rows, a file detail open in each** (the brief's page;
+`before.png` / `after.png`):
+
+| kind | before n | before px2 | before % | after n | after px2 | after % |
+|---|---|---|---|---|---|---|
+| `.runs-title` | 1 | 37,741 | 62.1 | - | - | - |
+| `.file-regen-go` | 2 | 11,037 | 18.2 | - | - | - |
+| `.run-detail-cell` rail | 2 | 4,997 | 8.2 | 2 | 4,997 | 89.7 |
+| `.file-compare` | 2 | 2,299 | 3.8 | - | - | - |
+| Take frames | 1 | 1,904 | 3.1 | - | - | - |
+| checked checkbox | 4 | 1,584 | 2.6 | - | - | - |
+| `.reach-block` | 10 painting (192 rendered) | 665 | 1.1 | - | - | - |
+| `.status` live | 1 | 357 | 0.6 | 1 | 357 | 6.4 |
+| `.run-row[data-expanded]` rail | 2 | 216 | 0.4 | 2 | 216 | 3.9 |
+| **total** | **25 in 9 kinds** | **60,800** | | **5 in 3 kinds** | **5,571** | |
+
+The two marks that say where you are: **5,213 px2 - 8.6% before, 93.6% after.**
+
+**Page 2 - the worst case: four running rows open, plus a finished one**
+(`before-states.png` / `after-states.png`), which adds the two objects page 1
+cannot hold, the running badge and the row's progress bar:
 
 | | before | after |
 |---|---|---|
-| accent kinds in one view | 9 | 4 |
-| accent elements | 25 | 5 |
-| share of painted accent held by the marks that say *where you are* | 8.6% | 93.6% |
+| kinds | 11 | 4 |
+| elements painting | 63 (445 whose rules name the accent) | 19 |
+| accent painted | 91,732 px2 | 14,551 px2 |
+| the marks' share | 11.3% | 70.9% |
+| the running badge's share | 4.2% | 26.6% |
+
+These are this page's own numbers, not TOR-233's: that pass measured a
+different set of torrents (41 reach blocks, 69,658 px2 in all). The
+proportions agree - a heading at 54-62%, the marks at 7-9% - and the census
+rule reproduces TOR-233's nine kinds exactly on page 1.
+
+**Criterion 1, read both ways, because the two readings differ.** By kind, the
+detail's rail is the largest accent object on both pages. The open row's own
+full-strength paint is only its 3px rail - 108 px2 a row - which is *smaller*
+than the word "live" (357 px2) on page 1 and than a running badge on page 2.
+Counting the row's `--accent-dim` ground, which is half of what that mark is,
+the open row is by far the largest accent-family object on either page (42,231
+px2 a row). Nothing decorative outranks either mark under either reading; what
+outranks the row's rail alone is the page's two statements that something is
+live.
 
 `.runs-title` alone painted 37,741 px2 - **62% of all the accent on the page** -
 against 5,213 px2 for the four elements that mark a location. A heading
@@ -1741,6 +1790,38 @@ focus ring moved to `--plate-ink` because `--highlight` on `--ink` is **1.07** -
 an acid ring on near-white is no ring, the same defect `--highlight` was chosen
 to avoid back when the ground was cyan.
 
+### What still reads, by rendering (criterion 5)
+
+Read off the rendered page 2, computed style on the element that paints each
+state, then looked at:
+
+- **All four cell states, distinct.** Exact: the picture, no mark. Shifted: a
+  3px `--warn` foot and the word SHIFTED. Failed: a dashed `--bad` border on
+  `--bad-dim`, with the reason code inside. Pending: an empty `--s2` box with
+  the hairline, the quietest of the four. Pending only exists mid-run - a replay
+  off disk cannot produce one - which is why the rig scripts a live run.
+- **The swarm chip, its own box in all four healths**: ok `2.41×`, warn
+  `0.62×`, bad `1.14×` on three live rows, unknown `—` on a disk row. Each has a
+  1px border in its own colour, a ground and a dot in the same, and sits 10px
+  clear of the strip. The strip's marks are now `--ink` rather than cyan, which
+  if anything separates them further: nothing on that row shares a colour with
+  any of the chip's four.
+
+### The budget is a test
+
+`TestTheAccentKeepsToItsBudgetOfFour` reads every served rule outside `:root`
+that names the accent, dimmed or not, or one of its own glows. Hover, focus,
+active and drag are exempt only when every part of a selector list is one; the
+lightbox, the compare dialog and the drop overlay are other views. A fifth
+resting wearer fails, and so does one of the four losing the accent.
+
+Shown able to fail, each against that test and reverted: the plate taking the
+accent back, a wearer written inside a `@media` block (why it parses by brace
+depth rather than reusing `splitRules`), a resting selector listed beside a
+`:hover` one, the reach blocks reverting, Take frames regaining its glow, and
+the detail's rail losing the accent. Two controls still pass: a focus rule
+gaining an accent border, and a lightbox rule gaining the accent.
+
 ### What was deliberately not counted, and not reopened
 
 - **The lightbox and the compare dialog keep their accent.** Both are overlays
@@ -1750,6 +1831,15 @@ to avoid back when the ground was cyan.
   separate ticket, not a silent sweep.
 - **`base.css`'s drop zone** is a drag-over state - live by definition, and
   transient.
+- **`--rule-lit`, the row separator in the accent's hue at .22 alpha, is not
+  counted and was not demoted.** It is the one judgment call here that could
+  go the other way: a lit hairline under every row is decorative, and it is the
+  accent's hue. It stays because it is its own token with its own recorded
+  reason (TOR-231: "reads as neon without a glow on every row rule"), because
+  the census that produced the number four never counted a 1px translucent
+  rule as an accent object, and because counting it now would be a different
+  standard from the one being applied. If the owner reads it as accent, it is
+  the next demotion, and the guard's comment says where to add it.
 - **1.5.0's open-row decision is untouched.** The owner took it from two
   renders and the section above records the cost of reversing it. This ticket
   changes what *competes* with those marks, never what they are, and
