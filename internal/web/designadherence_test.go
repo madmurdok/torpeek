@@ -455,8 +455,8 @@ func sameTerms(a, b []string) bool {
 // ---------------------------------------------------------------------------
 
 var (
-	applyRowRe  = regexp.MustCompile("(?m)^\\|\\s*\\d+\\s*\\|[^|]*\\|\\s*`([a-z0-9-]+)/`\\s*\\|")
-	keptRecRe   = regexp.MustCompile("`([a-z0-9-]+)/`")
+	applyRowRe   = regexp.MustCompile("(?m)^\\|\\s*\\d+\\s*\\|[^|]*\\|\\s*`([a-z0-9-]+)/`\\s*\\|")
+	keptRecRe    = regexp.MustCompile("`([a-z0-9-]+)/`")
 	templatesDir = filepath.Join("..", "..", "docs", "templates")
 )
 
