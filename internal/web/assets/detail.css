@@ -131,12 +131,25 @@ run-detail { display: block; }
      panel of prose, specs and captions that used to render at body size in a
      pane of its own. */
   font-size: var(--text);
+  /* rundetail-b2.css's own root rule (TOR-258): a flex column, not the block
+     flow this ended up with by default. The accepted card offers `order` on
+     top of it as a CSS-only fallback for putting the files first - this page
+     does not need that half, because the reorder already lives in the
+     MARKUP (run-detail.js's DETAIL: the file list is inserted ahead of
+     .run-again, not left in source order and pushed around with `order`) -
+     the same reasoning that comment gives for why a keyboard has to see the
+     real order rather than a merely visual one. So only the container's own
+     display/flex-direction are matched here; DOM order already is the
+     visual order, and no child carries an `order` of its own. */
+  display: flex;
+  flex-direction: column;
 }
 .run-detail-header { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
 /* The run's name, in the sans at the one weight above body the family ships a
    face for - 600, covered by chakra-petch-600 (font_test.go's weight guard).
-   It is an <h2>, so base.css already sizes it 1rem; what is added here is the
-   weight and the family, because the detail sets its own type otherwise. */
+   It is a <span> (rundetail-b2), not a heading - this rule states its own
+   size instead of leaning on base.css's `h2 { font-size: 1rem }`, because the
+   detail sets its own type otherwise. */
 .run-detail-title {
   overflow-wrap: anywhere;
   font-family: var(--sans);
