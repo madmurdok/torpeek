@@ -475,9 +475,20 @@ run-table { display: block; }
    it was position: sticky until TOR-221 moved the sticky up to the band, and
    that rule says why the position stayed behind - so this needs nothing extra
    to anchor to its header rather than to the band.
-   Transparent at rest, --accent-dim on hover/focus/drag - deliberately
-   narrow, since a column border sits inside a clickable sort control and must
-   not read as large a target as that. */
+   --accent-dim on hover/focus/drag - deliberately narrow, since a column
+   border sits inside a clickable sort control and must not read as large a
+   target as that.
+
+   NO LONGER TRANSPARENT AT REST, SINCE TOR-268. The owner, 2026-09-14: "место
+   за которое тянуть - тоже визуально не видно, только по изменению курсора
+   ловится. Может добавим вертикальные полоски?" - the resting handle carried
+   no mark at all, so a border only READ as draggable once a person's cursor
+   had already found it. Three candidates were rendered (a rule in the header
+   only; the same rule run down the rows; a short grip mark in the header) and
+   the owner chose the first: "A · полоски в заголовке (рекомендую)" - a thin
+   rule at each resizable header border, rows left clean. The mark itself is
+   .col-resizer::after below; this rule keeps the hover/drag fill it sits on
+   top of. */
 .col-resizer {
   position: absolute;
   top: 0;
@@ -489,6 +500,42 @@ run-table { display: block; }
   touch-action: none;
 }
 .col-resizer:hover, .col-resizer.dragging { background: var(--accent-dim); }
+/* THE RESTING MARK ITSELF (TOR-268), inset 2px from the header's own right
+   edge (i.e. from the actual column border .col-resizer sits on) and running
+   the middle 60% of the header's height, in --edge - the token this file's
+   other resting borders already draw with (tokens.css: "the resting border
+   of an interactive control"), not --accent-dim, which is reserved for
+   hover/drag on this same element two lines up. That reservation is what
+   keeps a drag's own feedback reading as MORE than the resting mark rather
+   than the same colour at a different width - checked on the fixture rig,
+   both states rendered side by side (this ticket's own screenshots).
+   Transparent is still what --edge draws against everywhere this rule does
+   not reach: a column with no data-sort carries no .col-resizer at all
+   (.run-actions-header, TOR-215), so the one border nothing ever drags stays
+   unmarked, same as before this ticket. */
+.col-resizer::after {
+  content: "";
+  position: absolute;
+  top: 20%;
+  bottom: 20%;
+  right: 2px;
+  width: 1px;
+  background: var(--edge);
+}
+/* NO ownerException NEEDED FOR THIS RULE, CHECKED RATHER THAN ASSUMED. This
+   ticket's own brief expected TestNoServedStyleDriftsOffTheAcceptedDesignWithoutTheOwnersWord
+   to flag it ("it will: the template's .col-resizer is transparent at
+   rest") - it does not, run after this rule landed: designadherence_test.go
+   only compares an element/family a TEMPLATE rule actually dresses
+   (designDivergences walks RunTableA1.dc.html's own markup against contexts
+   its OWN rules define), and runtable-a1.css draws no ::after of
+   .col-resizer at all, in any state - only :hover/.dragging's background,
+   already unchanged here. A wholly new pseudo-element the template never
+   drew is outside what the guard compares, the same way this file's own
+   geometry (widths, this rule's top/bottom/right/width) already is by that
+   test's own stated scope ("COLOUR, TYPE AND SHAPE; NOT GEOMETRY"). Adding
+   an ownerException the guard does not need would itself fail
+   TestNoOwnerExceptionHasGoneStale - checked, not assumed either. */
 
 /* THE LIT SEPARATOR (TOR-231). Direction A1 carried both a 28px data-grid
    ground and a row rule, which drew the same separation twice; only the rule
