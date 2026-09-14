@@ -169,6 +169,71 @@ func TestRunProducesFramesForEveryVideoFile(t *testing.T) {
 		cfg.Plan.Count, done.Elapsed.Round(time.Millisecond), done.DownloadedByte/1024)
 }
 
+// TestFileStartedAlwaysPrecedesThatFilesFramesAndProgress is TOR-266's guard.
+//
+// The report was a fixture screen showing "3 of 6 frames" for a file whose
+// Metadata panel looked empty - which reads as the engine having captured
+// frames for a file before it published that file's probe results
+// (FileStarted.Media, the codec/resolution/duration/tracks the panel draws
+// from - not core.MetadataReady, which is the TORRENT's own name/file list
+// and is a separate, earlier event). It never happens: processFile publishes
+// FileStarted only after prober.Inspect returns (engine.go), and every
+// FrameReady/FrameSkipped/Progress for that file is published from inside the
+// capture loop that follows it. What the report actually shows is the
+// Metadata disclosure's default-collapsed state (file-detail.js's
+// setMetaExpanded, started collapsed with no auto-expand exception) sitting
+// under an already-populated summary line - not a missing fact.
+//
+// This test is the check that keeps that true. Two files run in parallel
+// (runConfig's Parallelism: 2), so a regression that raced FileStarted
+// against the frame loop - rather than merely mis-ordering two statements in
+// one goroutine - has two independently-scheduled goroutines to be caught by.
+// It is provably able to fail: swapping processFile's FileStarted publish to
+// after its capture loop (engine.go) turns this red before being reverted.
+func TestFileStartedAlwaysPrecedesThatFilesFramesAndProgress(t *testing.T) {
+	tools := locateTools(t)
+	torrentPath, seeder := multiFileTorrent(t, tools, 2, 30, "200k")
+
+	cfg := runConfig(t, torrentPath, seeder)
+	cfg.Swarm.Peers = []string{seeder}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
+	defer cancel()
+
+	events, err := NewEngine(tools).Run(ctx, cfg)
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+
+	started := map[int]bool{}
+	checked := 0
+	for _, ev := range collect(t, events) {
+		file := -1
+		switch e := ev.(type) {
+		case FileStarted:
+			started[e.File] = true
+			continue
+		case FrameReady:
+			file = e.File
+		case FrameSkipped:
+			file = e.File
+		case Progress:
+			file = e.File
+		default:
+			continue
+		}
+		checked++
+		if !started[file] {
+			t.Fatalf("%T for file %d arrived before that file's own FileStarted - "+
+				"the engine reported frame/progress data for a file whose probe "+
+				"results were never published", ev, file)
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no FrameReady/FrameSkipped/Progress event arrived to check - the guard proved nothing")
+	}
+}
+
 // TestSharedBudgetStopsTheRun: the ceiling applies across files, and a stopped
 // run keeps what it already produced (section 2.6).
 func TestSharedBudgetStopsTheRun(t *testing.T) {
