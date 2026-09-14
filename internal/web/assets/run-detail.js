@@ -732,23 +732,33 @@ class RunDetail extends HTMLElement {
     if (canTopUp) {
       const short = t.files.filter((f) => f.captured < f.planned).length;
       const asked = t.count * t.files.length;
-      // THE ARITHMETIC IS THE LEDGER'S SINCE TOR-232, and the prose line goes
-      // quiet for a top-up. These four figures used to be one sentence, and
-      // the accepted design's own card kept both - the sentence AND the rows
-      // saying the same four things - which is this page's most-corrected
-      // defect (TOR-178 removed a line for exactly this reason). The ledger is
-      // the better of the two: labels left, figures right, tabular, so they
-      // can be read against each other rather than parsed out of a paragraph.
+      // THE PROSE LINE RESTATES THE LEDGER'S ARITHMETIC AS A SENTENCE
+      // (TOR-258), exactly as rundetail-b2.css's own settled-state mock draws
+      // it above the ledger: "19 of 24 frames taken — the ceiling asked for
+      // was 8 × 3 file(s), and 5 point(s) are still missing across 2
+      // file(s)." TOR-232 (c392c65) left this line empty for a pure top-up
+      // instead, on the grounds that the sentence and the rows say the same
+      // four figures twice - true, and still the reason the ledger is the
+      // BETTER of the two (labels left, figures right, tabular, readable
+      // against each other) - but "the accepted design's own card kept both"
+      // was that commit's own observation about the template, not an
+      // owner's word for dropping half of what it draws, and THE RULE (the
+      // template is the spec) does not accept the former as the latter. So
+      // the sentence is back, built from the same numbers the ledger below
+      // renders rather than a second copy of that arithmetic.
       //
-      // TOR-240: that emptiness was true only for a top-up ALONE. A cancelled
-      // run can also be one the ledger above prices - the record is settled,
-      // and settled is all canTopUp asks - and this branch used to return
-      // before ever reaching the canRetry branch below, so Retry stood on
-      // screen (againRetry.hidden is set from canRetry alone, above the
-      // branch) with nothing here saying what pressing it does. The ledger
-      // still owns the top-up's arithmetic, so the line is left for retry's
-      // sentence and nothing else - not the two folded into one paragraph.
-      this.againLine.textContent = canRetry ? "Retry " + RETRY_SAME_THING : "";
+      // TOR-240: a cancelled run can also be one the ledger above prices -
+      // the record is settled, and settled is all canTopUp asks - so this
+      // branch is reached whether or not canRetry is also true. When it is,
+      // Retry's own sentence still wins here (that combination is not one
+      // rundetail-b2 draws, and the ledger's arithmetic is the top-up's
+      // regardless of which sentence sits above it), the same as before this
+      // ticket.
+      this.againLine.textContent = canRetry
+        ? "Retry " + RETRY_SAME_THING
+        : t.captured + " of " + asked + " frames taken — the ceiling asked for was " +
+            t.count + " × " + t.files.length + " file(s), and " + t.remaining +
+            " point(s) are still missing across " + short + " file(s).";
       // TOR-50's trap is stated by the second row rather than left implied: -n
       // is frames PER VIDEO FILE, so the ceiling a person meets is the
       // per-file figure times the files selected.
