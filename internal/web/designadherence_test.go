@@ -796,10 +796,32 @@ type ownerException struct {
 	selector string // the deciding design rule's selector, normalised
 	family   string // the property family (declaredFamilies)
 	served   string // the deciding served rule's selector, normalised; "" when nothing is served
+	// approves is what the owner's answer allows the served value to be - so
+	// the exception covers the value he chose, not whatever that served rule
+	// might later say.
+	approves approval
 	asked    string // what the owner was asked, in brief
 	answer   string // the owner's words, verbatim
 	date     string
 }
+
+type approval struct {
+	what string
+	ok   func(served resolved, tokens map[string]string) bool
+}
+
+// servesColour approves exactly one colour, token-expanded.
+func servesColour(value string) approval {
+	return approval{"serves " + value, func(r resolved, tokens map[string]string) bool {
+		return r.ok && sameTerms(r.terms, expandTerms(tokens, colourTerms(value), 0))
+	}}
+}
+
+// insideTheClip approves any negative outline offset: the answer was "inside",
+// not a number of pixels.
+var insideTheClip = approval{"a negative outline-offset", func(r resolved, _ map[string]string) bool {
+	return r.ok && strings.HasPrefix(r.text, "-")
+}}
 
 const (
 	ownerRingInside = "Внутри, видно (рекомендую)"
@@ -819,13 +841,13 @@ var ownerExceptions = []ownerException{
 	// an outline painted outside the border box is clipped away entirely
 	// (TOR-245 measured it: +2px draws no ring at all).
 	{`.picker input[type="checkbox"]:focus-visible`, "outline-offset",
-		`.picker input[type="checkbox"]:focus-visible`, askedRingInside, ownerRingInside, ownerDate},
+		`.picker input[type="checkbox"]:focus-visible`, insideTheClip, askedRingInside, ownerRingInside, ownerDate},
 	{`.lightbox .lightbox-close:focus-visible`, "outline-offset",
-		`.lightbox-close:focus-visible`, askedRingInside, ownerRingInside, ownerDate},
+		`.lightbox-close:focus-visible`, insideTheClip, askedRingInside, ownerRingInside, ownerDate},
 	{`.lightbox-close:focus-visible`, "outline-offset", // the compare dialog's close cross, patch 2's rule reused
-		`.lightbox-close:focus-visible`, askedRingInside, ownerRingInside, ownerDate},
+		`.lightbox-close:focus-visible`, insideTheClip, askedRingInside, ownerRingInside, ownerDate},
 	{`.compare-flip:focus-visible`, "outline-offset",
-		`.compare-flip:focus-visible`, askedRingInside, ownerRingInside, ownerDate},
+		`.compare-flip:focus-visible`, insideTheClip, askedRingInside, ownerRingInside, ownerDate},
 
 	// The dark ring on an accent-filled control: the ticked checkbox. The
 	// same answer covers Regenerate, and has no entry here because the design
@@ -833,17 +855,18 @@ var ownerExceptions = []ownerException{
 	// plate writes none and its render inherited none; the quote is at
 	// filelist.css's .file-regen-go:focus-visible all the same.
 	{`.picker input[type="checkbox"]:focus-visible`, "outline-color",
-		`.picker input[type="checkbox"]:checked:focus-visible`, askedRingDark, ownerRingDark, ownerDate},
+		`.picker input[type="checkbox"]:checked:focus-visible`, servesColour("var(--plate-ink)"), askedRingDark, ownerRingDark, ownerDate},
 
 	// Faint text at --ink-2, not the design's --ink-3.
-	{`.runs .run-th-unit`, "color", `.run-th-unit`, askedInk2, ownerInk2, ownerDate},
-	{`.runs .run-cell-metric[data-absent="true"]`, "color", `.run-cell-metric[data-absent="true"]`, askedInk2, ownerInk2, ownerDate},
-	{`.picker .picker-mark`, "color", `.picker-mark`, askedInk2, ownerInk2, ownerDate},
+	{`.runs .run-th-unit`, "color", `.run-th-unit`, servesColour("var(--ink-2)"), askedInk2, ownerInk2, ownerDate},
+	{`.runs .run-cell-metric[data-absent="true"]`, "color", `.run-cell-metric[data-absent="true"]`,
+		servesColour("var(--ink-2)"), askedInk2, ownerInk2, ownerDate},
+	{`.picker .picker-mark`, "color", `.picker-mark`, servesColour("var(--ink-2)"), askedInk2, ownerInk2, ownerDate},
 }
 
-func findOwnerException(selector, family, served string) (int, bool) {
+func findOwnerException(d divergence, tokens map[string]string) (int, bool) {
 	for i, e := range ownerExceptions {
-		if e.selector == selector && e.family == family && e.served == served {
+		if e.selector == d.designSel && e.family == d.family && e.served == d.servedSel && e.approves.ok(d.served, tokens) {
 			return i, true
 		}
 	}
@@ -1236,7 +1259,7 @@ func designDivergences(t *testing.T) (undeclared []divergence, used map[int]dive
 			usedIntents[idx] = true
 			continue
 		}
-		if idx, ok := findOwnerException(d.designSel, d.family, d.servedSel); ok {
+		if idx, ok := findOwnerException(d, tokens); ok {
 			if prev, seen := used[idx]; seen {
 				d.count += prev.count
 			}
@@ -1358,9 +1381,10 @@ func TestNoOwnerExceptionHasGoneStale(t *testing.T) {
 	_, used, _ := designDivergences(t)
 	for i, e := range ownerExceptions {
 		if _, ok := used[i]; !ok {
-			t.Errorf("ownerException{%q, %q, %q} is stale: no divergence in this run needed it - the "+
-				"served rule now agrees with the design, or one of the rules it names no longer "+
-				"exists. Remove the entry and its quote at the rule", e.selector, e.family, e.served)
+			t.Errorf("ownerException{%q, %q, %q, %s} is stale: no divergence in this run needed it - the "+
+				"served rule now agrees with the design, serves something other than what the owner "+
+				"approved, or one of the rules it names no longer exists. Remove the entry and its "+
+				"quote at the rule, or put back what he approved", e.selector, e.family, e.served, e.approves.what)
 		}
 	}
 }
