@@ -644,8 +644,9 @@ run-table { display: block; }
    section measured and filed it rather than fixing it there, since criterion
    4 of that ticket took appearance from what existed, and no ring existed).
    var(--accent) is the token every other :focus-visible rule in this file
-   already uses - not a new accent object against tokens.css's four-object
-   budget, since that budget's own comment exempts focus (and hover) outright.
+   already uses - not a new use needing its own justification, since
+   tokens.css's own note on --accent treats focus (and hover) as reaching for
+   the accent regardless of what the element wears at rest.
 
    -2px, NOT .run-grid-head's neighbouring rule copied blind - checked against
    what makes THIS control different: an OPEN row (.run-row[data-expanded])
