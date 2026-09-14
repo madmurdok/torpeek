@@ -297,19 +297,35 @@ func TestTheFourCellStatesStillReadAsFour(t *testing.T) {
 func TestTheSwarmChipStaysItsOwnBoxAgainstASegmentedStrip(t *testing.T) {
 	css := stylesheet(t)
 
+	// THE KNOWN-STATE GROUND IS --ok-dim (TOR-260, reversing TOR-230's --bg
+	// below). TOR-230's objection was real - --ok-dim is a SEMANTIC green
+	// already spent six millimetres away on this row, .avail-swarm
+	// [data-health="ok"]'s own fill - but it is an objection to the
+	// template, not a reading of it: filedetail-plate.css:287 draws this
+	// ground as --ok-dim, and the template is the specification (the owner,
+	// 2026-09-14), not a conflation risk to defend against unasked. The risk
+	// this guard was written for - the swarm's reading painted onto the
+	// strip's own per-position axis - is still checked below, on the
+	// reach-block layer the reading could actually leak onto; a shared
+	// GROUND colour is not that, and the chip beside it still carries its
+	// own border, fill and dot regardless of what the strip sits on.
 	strip := cssRule(t, css, ".reach-strip {")
 	if !strings.Contains(strip, "background: var(--bg)") {
-		t.Errorf(".reach-strip is %q. Its ground shows only in the gaps between "+
-			"segments, so it has to be the one colour on the page that means nothing - "+
-			"--bg. The accepted patch asks for --ok-dim here and does not get it: that "+
-			"is a SEMANTIC green, and it is already spent on this very row as the "+
-			"healthy swarm chip's own fill six millimetres away", strip)
+		t.Errorf(".reach-strip is %q, want background: var(--bg) as the BASE ground - "+
+			"the not-known-yet state hatches over it, and it is what the strip falls "+
+			"back to absent the known-state override checked below", strip)
 	}
-	for _, semantic := range []string{"var(--ok", "var(--warn", "var(--bad"} {
-		if strings.Contains(strip, semantic) {
-			t.Errorf(".reach-strip is %q and wears %s. Pieces the run ordered are not a "+
-				"warning or a fault, they are the thing the tool did - the accent "+
-				"carries them and nothing else does", strip, semantic)
+	known := cssRule(t, css, `.reach-strip[data-known="true"] {`)
+	if !strings.Contains(known, "background: var(--ok-dim)") {
+		t.Errorf(`.reach-strip[data-known="true"] is %q, want background: var(--ok-dim) - `+
+			"filedetail-plate.css:287's own value, restored by TOR-260 over TOR-230's "+
+			"--bg", known)
+	}
+	for _, semantic := range []string{"var(--warn", "var(--bad"} {
+		if strings.Contains(strip, semantic) || strings.Contains(known, semantic) {
+			t.Errorf(".reach-strip is %q / %q and wears %s. Pieces the run ordered are "+
+				"not a warning or a fault, they are the thing the tool did - the accent "+
+				"carries them and nothing else does", strip, known, semantic)
 		}
 	}
 

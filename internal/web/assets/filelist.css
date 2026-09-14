@@ -862,24 +862,24 @@ file-detail[hidden] { display: none; }
    this container is the obvious place for a later ticket to write
    `display: grid`, and the cost of that mistake is a detail that will not
    close. */
-/* THE BOTTOM EDGE IS THE SLOT'S OWN, AND THE ACCEPTED PATCH ASKS FOR
-   `padding: 0`. That is the one place the design's own mock and torpeek's
-   real DOM disagree, and the mock is the one that is wrong about torpeek:
+/* THE BOTTOM EDGE IS .file-regen's OWN, MATCHING THE PATCH'S `padding: 0`
+   (TOR-260, reversing TOR-230/TOR-195's reasoning below).
+   TOR-230 found the design's own mock and torpeek's real DOM disagreeing -
    FileDetailPlate.dc.html puts .file-regen LAST and hangs the panel's bottom
-   room on that element's own margin-bottom. file-detail.js's BODY has always
-   built meta, links, REGEN, progress, reach, GRID - the controls sit third of
-   six and the frame grid is last - so folding `padding: 0` in unchanged put
-   the last row of thumbnails hard against the border, with the design's
-   bottom room drawn in the middle of the block instead. Seen in a browser on
-   the real markup; no text check could have said it.
-   Reordering the DOM would have fixed it too and is not this ticket's to do -
-   docs/templates/readme.md lists every markup change the seven patches need
-   and a FileDetail reorder is not among them, and the order also decides what
-   a keyboard reaches first. So the box owns its own bottom edge, which is
-   right whichever child happens to be last. */
+   room on that element's own margin-bottom, while file-detail.js's BODY built
+   meta, links, REGEN, progress, reach, GRID, the controls third of six and
+   the frame grid last - and called the MOCK wrong about torpeek rather than
+   reorder the DOM, because no accepted patch listed a FileDetail reorder as
+   one of its markup changes.
+   THE RULE SINCE (the owner, 2026-09-14): the template is the specification,
+   not a reference to be argued with, and an inventory audit (TOR-256) is what
+   found this row still open. TOR-260 reorders BODY instead - reach, grid,
+   then .file-regen last - so this box goes back to owning nothing at its own
+   bottom edge and .file-regen's own margin-bottom (below) carries the room
+   the design always drew there. */
 .file-detail {
   margin: .35rem 0 .7rem 1.05rem;
-  padding: 0 0 .9rem;
+  padding: 0;
   border: 1px solid var(--rule);
   background: var(--s1);
 }
@@ -1134,12 +1134,12 @@ file-detail[hidden] { display: none; }
   gap: .6rem;
   flex-wrap: wrap;
   margin-top: .5rem;
-  /* .9rem in the patch, where this element is the last child and its margin
-     IS the panel's bottom room. Here it is the third of six, so the panel's
-     bottom room moved onto .file-detail itself (see its own note) and this
-     goes back to matching its top - the row is spaced evenly wherever the
-     DOM puts it. */
-  margin-bottom: .5rem;
+  /* .9rem, MATCHING THE PATCH (TOR-260): this element is the last child of
+     .file-detail again since BODY's reorder, so its own margin-bottom IS the
+     panel's bottom room, exactly as filedetail-plate.css:173 draws it. See
+     .file-detail's own note above for why this used to be .5rem (matching
+     its top) with the room living on the slot's padding instead. */
+  margin-bottom: .9rem;
   padding-top: .8rem;
   border-top: 1px solid var(--rule);
 }

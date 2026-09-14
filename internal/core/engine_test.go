@@ -179,10 +179,14 @@ func TestRunProducesFramesForEveryVideoFile(t *testing.T) {
 // and is a separate, earlier event). It never happens: processFile publishes
 // FileStarted only after prober.Inspect returns (engine.go), and every
 // FrameReady/FrameSkipped/Progress for that file is published from inside the
-// capture loop that follows it. What the report actually shows is the
-// Metadata disclosure's default-collapsed state (file-detail.js's
-// setMetaExpanded, started collapsed with no auto-expand exception) sitting
-// under an already-populated summary line - not a missing fact.
+// capture loop that follows it. What the report actually showed was the
+// Metadata disclosure's then-default-collapsed state (file-detail.js's
+// setMetaExpanded started collapsed at the time) sitting under an
+// already-populated summary line - not a missing fact. TOR-260 later made the
+// panel open by default (matching FileDetailPlate.dc.html), which was itself
+// prompted by the same "no metadata" report recurring - so a fresh run of
+// this scenario would no longer show a collapsed panel at all, but the race
+// this test guards is unrelated to either state.
 //
 // This test is the check that keeps that true. Two files run in parallel
 // (runConfig's Parallelism: 2), so a regression that raced FileStarted
