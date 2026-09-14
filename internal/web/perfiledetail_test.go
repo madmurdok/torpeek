@@ -528,7 +528,7 @@ func TestTheMovedBlocksKeepTheReasonsAttachedToThem(t *testing.T) {
 
 	// Every element that travelled, still built.
 	for _, element := range []string{
-		// The metadata disclosure, collapsed by default.
+		// The metadata disclosure, open by default since TOR-260.
 		`class="meta-toggle"`, `class="meta-body"`, `class="specs"`, `class="tracks"`,
 		// The reach strip and the swarm chip beside it - two elements
 		// sharing one row, which is the whole point of TOR-153's merge.
