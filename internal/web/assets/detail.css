@@ -434,7 +434,19 @@ run-detail { display: block; }
    rundetail-b2.css's own settled-state mock draws it above the ledger rather
    than leaving it empty, and THE RULE puts it back rather than keeping
    TOR-232's argument for the empty line (never an owner's own words). */
-.run-again-line { margin: 0 0 .55rem; font-size: .76rem; line-height: 1.6; }
+/* font-family: var(--mono) explicitly (TOR-258), matching its own siblings
+   (.run-again-cost, .run-again-note below) - this line drew no text before
+   this ticket, so its inherited sans (base.css's body rule) never showed;
+   now that it states the ceiling sentence, it needs the same face the rest
+   of the block wears rather than the one property here that quietly forgot
+   to set it. Measured against the template, this still reads as a
+   font-family divergence: the mock's page wrapper inlines the reserved face
+   name directly (not written out here - see rundetailb2_test.go's own guard
+   against that literal, and docs/licensing.md for why), while --mono
+   resolves to "Torpeek Tech Mono" first, the locally renamed alias that
+   rule requires everywhere on this page. span.picker-name (filelist.css)
+   carries the identical, unfixable-without-violating-that-rule gap. */
+.run-again-line { margin: 0 0 .55rem; font-size: .76rem; line-height: 1.6; font-family: var(--mono); }
 /* THE CEILING SENTENCE SITS ABOVE THE ARITHMETIC, not under it, and that is a
    rule of this component rather than a preference: the figure is a ceiling
    sized to finish in one press, NOT an estimate of what it will cost, and a
