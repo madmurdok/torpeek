@@ -78,6 +78,37 @@ confirmed this pass (`disk` + `scrollHeight: 3878` fresh vs `partial` +
 they're just not the same state. For a reproducibility comparison, run the
 identical script sequence on both arms, not "some setup script or other."
 
+## "N of M frames" beside a closed Metadata disclosure is not a bug (TOR-266)
+
+Running `states.js` and looking at `live-pend`'s file (`episode.mkv`) shows
+`3 of 6 frames` on its row while the `> METADATA` disclosure right below sits
+closed - which reads, at a glance, as "frames were captured before this
+file's probe results existed". They were not, and this rig cannot produce
+that: `main.go`'s live runner publishes `core.MetadataReady`, then
+`core.FileStarted` (carrying the full probe `Media` - codec, resolution,
+duration, tracks, everything the Metadata panel draws from), and only then
+the `core.FrameReady`/`core.FrameSkipped`/`core.Progress` events for that
+file (main.go:326-387) - the same order `internal/core/engine.go`'s
+`processFile` and `internal/core/cached.go`'s `cacheHit.publish` enforce for
+a real run and a real replay (`TestFileStartedAlwaysPrecedesThatFilesFrames-
+AndProgress` and `TestReplayPublishesFileStartedBeforeThatFilesFrames`,
+`internal/core/engine_test.go` and `cached_test.go`, are TOR-266's guards on
+exactly this).
+
+What is actually on screen: the Metadata panel is fully populated (specs and
+both track groups) the moment `file_started` arrives - `episode.mkv`'s
+`> METADATA`, clicked open, shows its real resolution, codec, bitrate and
+duration - it is just collapsed by default (`file-detail.js`'s
+`setMetaExpanded`, TOR-71: every file starts with its Metadata closed, no
+auto-expand exception, so a person who wants it clicks once). The frame-count
+summary (`captured of planned frames`, `file-detail.js`'s
+`updateFileSummary`) is drawn on the row regardless of whether that
+disclosure is open, by the accepted design (`docs/templates/filelist-c`'s own
+closed row `d2` shows `1280×720 · 5 of 8 frames` with nothing expanded) - so a
+frame count next to a closed Metadata toggle is the normal shape of this page
+for ANY file mid-run, not a `live-pend`-specific state and not evidence
+metadata is missing. Click `> METADATA` before concluding otherwise.
+
 ## Driving it with cdp233.py
 
 Start a dedicated headless Chrome, pointed at the fixture server, with its
