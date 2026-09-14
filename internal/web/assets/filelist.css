@@ -263,7 +263,13 @@ file-detail[hidden] { display: none; }
   cursor: pointer;
 }
 .picker-file:hover { background: var(--hover); }
-.picker-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+/* MONO, LIKE ITS ROW SIBLINGS (TOR-259): .picker-size, .picker-cost,
+   .picker-state, .picker-summary and .picker-mark are already var(--mono) -
+   the name was the one data cell on this row still in --sans, inherited
+   rather than declared. filelist-c's own card wraps everything in Share Tech
+   Mono (its page's own inline style), which is what its .picker-name reads
+   as; nothing here asked the design to differ file by file. */
+.picker-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-family: var(--mono); }
 .picker-size { flex: 0 0 auto; font-family: var(--mono); font-size: .72rem; letter-spacing: .04em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 
 /* THE TICK, CHAMFERED (TOR-229): 4px mirrored, a quarter of the cut the

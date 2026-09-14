@@ -533,9 +533,19 @@ class FileList extends HTMLElement {
       // (TestEveryColourComesFromAToken).
       item.dataset.video = String(video);
 
-      // A <label> only for a row that has a control to label; a label wrapping
-      // no input is furniture pretending to be interactive.
-      const row = document.createElement(video ? "label" : "span");
+      // ALWAYS A <label> (TOR-259). filelist-c's own template draws
+      // `label.picker-file` for an untickable row too
+      // (docs/templates/filelist-c/FileListC.dc.html's `data-video="false"`
+      // row) - the accepted design is the specification
+      // (docs/results/design-divergence-inventory.md, "THE RULE"), and a
+      // divergent tag counts as one even where the label ends up with
+      // nothing to associate with. It is still safe: a non-video row's label
+      // gets no `for` (video-only, below), and there is no labelable
+      // descendant inside it either - its own .picker-open is a <span>, never
+      // a <button>, and .picker-mark is a <span> too - so it stays exactly as
+      // inert as the <span> this used to be, without the trap the disclosure
+      // note further down warns about for a row that DOES have one.
+      const row = document.createElement("label");
       row.className = "picker-file";
 
       // THE DISCLOSURE (TOR-182), first in the row and the same mark the
