@@ -875,9 +875,28 @@ run-table { display: block; }
    No `width` here, and none since TOR-157: a column's width is its track's
    (see --col-w-peers etc. and .run-row's own comment), so a cell's own width
    is never consulted for layout - the figure just sits wherever its column
-   ends up. */
+   ends up.
+
+   OVERFLOW: HIDDEN; TEXT-OVERFLOW: ELLIPSIS, ADDED BY TOR-267. white-space:
+   nowrap alone (the only line this rule had before) stops a figure from
+   WRAPPING, but does nothing to stop it PAINTING past its own track into the
+   next column's - exactly what a realistic rate value did at this rule's old
+   3.4rem default (see tokens.css's --col-w-download_bps) and what a drag
+   still can, on any of this rule's six columns (peers/seeds/both rates/
+   availability/queue), since --run-tracks stays a BARE LENGTH per TOR-214/
+   TOR-215 - a track that shrank for a drag must not grow back for content.
+   The owner's own choice, 2026-09-14 (also tokens.css): "Шире + обрезать
+   «…» (рекомендую)" - wide-enough defaults AND a narrower column clips with
+   an ellipsis rather than bleeding sideways. The full figure stays reachable
+   either way: every cell this rule dresses already carries a `title` with
+   the untruncated value (run-table.js: rateCellTitle, peersCellTitle,
+   seedsCellTitle, availabilityCellTitle, queueCellTitle - none of that is
+   new here). text-align: right below still puts the "…" at the reading end
+   of the text (LTR), which is the visual right for these figures too. */
 .run-cell-metric {
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: right;
   font-family: var(--mono);
   font-size: .72rem;
@@ -918,8 +937,20 @@ run-table { display: block; }
    copies-per-piece figure on top, and how many pieces no connected peer
    holds at all directly under it - both from the one swarm reading
    (listing.go's Availability), never shown split across two rows' worth of a
-   person's attention. */
-.run-cell-availability-value { display: block; }
+   person's attention.
+
+   OWN nowrap/overflow/ellipsis, ADDED BY TOR-267, rather than relying on
+   inheriting them from .run-cell-metric above: this is a nested block (a
+   separate block formatting context), and text-overflow does not reach into
+   a descendant's own line box - only overflow:hidden's hard clip would have
+   (harmless here since this figure does not overflow at any measured value,
+   but the meta line right below already earns the same belt-and-braces). */
+.run-cell-availability-value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* nowrap + ellipsis rather than letting this wrap: measured in a real
    browser, "N of M unavailable" wrapped to three lines at this column's
    width and made the row taller than every other one - the row height this
@@ -953,8 +984,17 @@ run-table { display: block; }
    verbs. Wider than the 2.6rem TOR-139 gave it because "normal" is not shown
    but "high" and "low" are, and a wrapped level would make the row taller
    than every other one - the same measurement .run-cell-availability-meta
-   records. */
-.run-cell-queue-value { display: block; }
+   records.
+
+   OWN nowrap/overflow/ellipsis, ADDED BY TOR-267 - same reason as
+   .run-cell-availability-value above: a nested block .run-cell-metric's own
+   text-overflow cannot reach into. */
+.run-cell-queue-value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .run-cell-queue-meta {
   display: block;
   margin-top: .05rem;

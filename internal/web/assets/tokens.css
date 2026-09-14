@@ -78,14 +78,31 @@
      slack has somewhere to go - its 3.8rem is that track's minimum, stated in
      --run-tracks below. Defaults below match the widths this table rendered at
      before TOR-157 (see .run-cell-metric and its siblings), so a page that
-     has never stored anything looks unchanged. */
+     has never stored anything looks unchanged - EXCEPT the two rate columns,
+     widened by TOR-267 (see that rule below for the measurement). */
   --col-w-name: 20rem;
   --col-w-when: 6.5rem;
   --col-w-status: 8.75rem;
   --col-w-peers: 3.4rem;
   --col-w-seeds: 3.4rem;
-  --col-w-download_bps: 3.4rem;
-  --col-w-upload_bps: 3.4rem;
+  /* TOR-267: 3.4rem (the pre-TOR-157 default) is too narrow for a realistic
+     three-digit rate - "999.9 MB/s" painted past its own cell into the next
+     column's, on this rig and on runtable-a1's own rendered card alike
+     ("61.8 MB/s60.0 KB/s", the two rates run together). Measured on this
+     rig, live: a Range over the text node of "999.9 MB/s" in a real
+     .run-cell-down (Torpeek Tech Mono, .72rem, loaded and confirmed via
+     document.fonts) is 62.21875px; the cell's own .3rem/.3rem horizontal
+     padding (box-sizing: border-box, see .run-grid-head/.run-cell below) adds
+     4.8px a side, so the column needs at least 71.81875px (4.49rem) to paint
+     the worst realistic case with no clipping at all. 5.3rem (84.8px) is
+     picked over that bare minimum for headroom against a locale/font this
+     rig did not render (the fallback stack below --mono's own webfont) - the
+     OWNER'S OWN CHOICE, 2026-09-14, asked defaults wide enough vs. clip-with-
+     ellipsis vs. both: "Шире + обрезать «…» (рекомендую)" - both: wide
+     enough for the real value AND a narrower drag still clips rather than
+     overflowing (table.css's .run-cell-metric, this ticket). */
+  --col-w-download_bps: 5.3rem;
+  --col-w-upload_bps: 5.3rem;
   --col-w-availability: 5.4rem;
   --col-w-priority: 3.4rem;
 
