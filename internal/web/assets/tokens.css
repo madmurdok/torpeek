@@ -213,10 +213,13 @@
        .run-badge running / replaying    this run is live
 
      No STATE MARK beyond those four, and a fifth one means demoting one of
-     them. The ones demoted to make room each carry their own note saying what
-     they wear instead: the plate (table.css), the progress bar (table.css),
-     the reach strip (framepanel.css), Take frames (intake.css). HOVER AND
-     FOCUS ARE EXEMPT and always were (intake.css:
+     them. Two demoted to make room still carry their own note saying what
+     they wear instead: the reach strip (framepanel.css), Take frames
+     (intake.css). THE PLATE AND THE PROGRESS BAR (table.css) ARE NOT AMONG
+     THEM ANY MORE (TOR-257): both are back on the accent, as RunTableA1.dc.html
+     draws them - the accepted template outranks this budget's count the same
+     way TOR-250 and TOR-252 already established for Regenerate/Compare and the
+     tick, below. HOVER AND FOCUS ARE EXEMPT and always were (intake.css:
      "Focus is where the accent belongs") - the pointer and the ring ARE where
      you are, and there is never more than one of either.
 
