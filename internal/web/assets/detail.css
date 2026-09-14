@@ -276,8 +276,20 @@ run-detail { display: block; }
   border-color: var(--accent);
   color: var(--ink);
 }
-/* Cancel is the destructive one of the four and says so under the pointer. */
-.run-detail-cancel:hover {
+/* Cancel is the destructive one of the four and says so under the pointer.
+
+   :not(:disabled) IS LOAD-BEARING, and not for the behaviour - this button is
+   never actually disabled, only reserved via `visibility` (data-idle, above).
+   It is here for the SPECIFICITY, the same trap filelist.css's own
+   .picker-clear:hover and .picker-all[data-armed] comments document:
+   intake.css's `button:hover:not(:disabled)` sets border-color to the accent
+   and weighs (0,2,1), which beats a plain `.run-detail-cancel:hover`'s
+   (0,2,0) regardless of which file loads later. Matching its own
+   :not(:disabled) brings this rule to (0,3,0), which wins on the class
+   column - without it Cancel turned cyan under the pointer instead of
+   staying --bad, the one control on the page that says "this loses
+   something" rather than "this is live". */
+.run-detail-cancel:hover:not(:disabled) {
   background: var(--bad-dim);
   border-color: var(--bad);
   color: var(--bad);
