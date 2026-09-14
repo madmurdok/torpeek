@@ -301,13 +301,14 @@ function badgeLabel(entry) {
 }
 
 // What the row says under its badge. The panel is the one genuinely tight
-// surface in the layout, so this is deliberately terse: a finished run's
-// counts are a bare ratio rather than a sentence, because "1 / 1 file(s)
-// complete" was long enough to push the whole table wider than the panel and
-// collapse the torrent's name to an ellipsis (TOR-121). The ratio still says
-// what the badge cannot - PARTIAL tells you a run is incomplete, 3/6 tells
-// you how incomplete - and metaTitle below keeps the full sentence for the
-// tooltip, so nothing is actually lost.
+// surface in the layout, so this is deliberately terse - TOR-121's own
+// finding was that "1 / 1 file(s) complete" was long enough to push the
+// whole table wider than the panel and collapse the torrent's name to an
+// ellipsis. RunTableA1.dc.html's own phrase for a finished run, "N of M
+// frames" (TOR-257), is no longer than that file ratio and is what the
+// branches below reach for once a frame count is available; metaTitle below
+// keeps the full sentence for the tooltip regardless, so nothing is lost
+// either way.
 // TOR-141: a stall reading (or, before there is even a torrent to read
 // peers from, one of startupWait's two phases) takes priority over the plain
 // frame ratio. Distinguishable from a run that is merely slow is that
@@ -332,9 +333,28 @@ function metaLabel(entry, now) {
     case "opening":
       return "metadata in, nothing read yet, " + stallDuration(clock - entry.metadataAt);
   }
+  // TOR-257: as RunTableA1.dc.html draws a queued row - the Queue column's
+  // own position figure already says the same thing as a number; this is
+  // the sentence under the name.
+  if (entry.state === "queued") return "waiting for a slot";
   if (entry.progress) return entry.progress;
+  // A disk-only row's frame count is not something this page has ever been
+  // told (GET /runs sends Files/Complete/Selected - file counts - and
+  // nothing about frames for a row with no live history here), so it keeps
+  // TOR-121's own file ratio rather than a frame count this page would have
+  // to invent. RunTableA1.dc.html draws "N of M frames" here too; matching
+  // it needs a server-side frame total this page does not have today - open
+  // question, not a client-side wording change.
   if (entry.disk) return entry.complete + "/" + entry.selected;
   if (entry.error) return entry.error;
+  // TOR-257: a run that finished WHILE this page was watching (partial or
+  // fully done - TOR-123's "frames landed out of frames planned" draws no
+  // line between the two) still has its last live framesDone/framesTotal:
+  // applyDone/applyFailed (events.js) clear entry.progress but leave these
+  // two alone. A row that arrived already finished, never live on this
+  // page, has neither (both default 0) and falls through to blank below,
+  // same reasoning as the disk branch above.
+  if (entry.framesTotal > 0) return entry.framesDone + " of " + entry.framesTotal + " frames";
   return "";
 }
 
