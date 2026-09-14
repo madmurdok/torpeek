@@ -824,7 +824,9 @@ class FileDetail extends HTMLElement {
     addSpec(this.specs, "Video",
       [media.codec, media.profile, media.fps ? media.fps.toFixed(2) + " fps" : "",
         bitrateLabel(media.videoBitrate)].filter(Boolean).join(" · "));
-    addSpec(this.specs, "Overall bitrate", bitrateLabel(media.bitrate));
+    // "Bitrate", as filedetail-plate labels the row (TOR-260); the value is the
+    // container's overall rate, the video line above carries the stream's own.
+    addSpec(this.specs, "Bitrate", bitrateLabel(media.bitrate));
     addSpec(this.specs, "Duration", seconds(media.durationMs));
 
     this.tracks.replaceChildren(
