@@ -575,19 +575,25 @@ class RunTable extends HTMLElement {
     statusCell.className = "run-cell run-cell-status";
     const badge = document.createElement("span");
     badge.className = "run-badge";
-    const meta = document.createElement("span");
-    meta.className = "run-meta";
+    statusCell.append(badge);
+
+    // .run-meta and .run-progress sit under the torrent name, in the name
+    // cell, not the status cell beside the badge - RunTableA1.dc.html draws
+    // them there (TOR-257; TOR-194 had put both in .run-cell-status, under
+    // the badge, and TOR-231 folded that markup into this file unchanged).
     // Progress as a graphic (TOR-123), directly under the line that says what
     // it is counting - the bar is the glance and the text is the number.
-    const bar = document.createElement("span");
+    const meta = document.createElement("span");
+    meta.className = "run-meta";
+    const bar = document.createElement("div");
     bar.className = "run-progress";
     bar.hidden = true;
-    statusCell.append(badge, meta, bar);
+    nameCell.append(meta, bar);
 
     // The six live columns (TOR-139), in the same order as LIVE_COLUMNS'
     // headers above. peers/seeds/down/up are one text node each; availability
-    // carries a second, muted line for "N unavailable" the same way the status
-    // cell's own badge carries .run-meta under it.
+    // carries a second, muted line for "N unavailable" the same way the name
+    // cell's own row line carries .run-meta under it.
     const peersCell = document.createElement("div");
     peersCell.className = "run-cell run-cell-metric run-cell-peers";
     const seedsCell = document.createElement("div");
@@ -818,8 +824,10 @@ class RunTable extends HTMLElement {
     // TOR-246: NEVER LEAVE THIS ELEMENT WITH ZERO CHILD NODES, and a class,
     // not table.css reading :empty off the text directly - two separate
     // findings behind these two lines, both measured against this exact
-    // element (table.css's own comment on .run-cell-status's
-    // grid-template-rows rule has the numbers). A :has() selector tracking a
+    // element (table.css's own comment on .run-cell-name's
+    // grid-template-rows rule has the numbers - moved there from
+    // .run-cell-status by TOR-257, the mechanism unchanged). A :has()
+    // selector tracking a
     // CLASS on this element transitions cleanly in both directions; tracking
     // :empty only transitioned growing, never shrinking back. Switching the
     // selector to the class (next line) was not enough on its own, though:
