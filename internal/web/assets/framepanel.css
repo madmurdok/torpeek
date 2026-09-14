@@ -107,18 +107,24 @@
    of gap and 2px of padding on a ground DARKER than any block turns the same
    twelve into segments.
 
-   --bg IS THE GROUND, and the accepted patch's --ok-dim is the one value in
-   it that was not folded in. That token is a SEMANTIC green, and it is
-   already spent six millimetres away on this very row: .avail-swarm
-   [data-health="ok"]'s own fill below. A strip whose gaps are the same green
-   as a healthy swarm chip puts "what the swarm holds" and "what this run
-   ordered" into one colour on one row - the exact conflation this file's
-   comment above spends four paragraphs keeping apart, and the one
-   avail_test.go guards. --bg carries no meaning at all, which is what a gap
-   between segments needs to carry.
-
-   The hairline goes with it: at 2px of padding the ground IS the frame, and
-   an inset rule on top of it drew a second edge 2px inside the first. */
+   THE GROUND IS --ok-dim WHEN THE STRIP IS KNOWN (TOR-260, restoring the
+   patch's own value). TOR-230 folded every value the accepted patch asked
+   for except this one, arguing --ok-dim is a SEMANTIC green already spent six
+   millimetres away on this row - .avail-swarm[data-health="ok"]'s own fill
+   below - and that a strip whose gaps read the same green as a healthy swarm
+   chip conflates "what the swarm holds" with "what this run ordered", which
+   is exactly what avail_test.go's
+   TestTheSwarmReadingIsAChipAndNeverAFillOnTheStrip guards against. That
+   argument was never wrong about the risk - it is wrong about outranking the
+   template: filedetail-plate.css:287 draws this ground as --ok-dim, the
+   template is the specification (the owner, 2026-09-14), and the guard test
+   itself does not pin the strip's ground - it pins the chip staying a
+   separate element with its own health states and the block layer staying
+   free of data-health, neither of which this change touches. The conflation
+   the comment warns about would need the SAME colour reused as a per-position
+   claim; a shared ground is not that - the chip beside it still carries its
+   own border, fill and dot, and the blocks on top of this ground still carry
+   the run's own reading in their own colour (see the mark rule below). */
 .reach-strip {
   display: flex;
   flex: 1 1 auto;
@@ -139,42 +145,36 @@
   background: var(--bg);
   box-shadow: none;
 }
+.reach-strip[data-known="true"] { background: var(--ok-dim); }
 .reach-strip[data-known="false"] {
   background-image: repeating-linear-gradient(135deg,
     var(--s2) 0 6px, var(--s1) 6px 12px);
 }
-/* THE MARKS ARE INK, NOT THE ACCENT (TOR-238), and the paragraph above keeps
-   every word of its reasoning except the colour's name. "Marks on a ground
-   rather than two competing colours" is exactly what this still is; what it
-   is not, any more, is a state. The accent means "this is live or this is
-   where you are" (tokens.css), and a filled block means "the run ordered
-   these pieces" - past tense, and it goes on saying it identically on a run
-   that finished an hour ago, which is decoration wearing a state colour.
-   It is also the accent object that multiplies hardest: MAX_BLOCKS is 96 per
-   strip (file-detail.js) and there is a strip per open file, so the two
-   budgeted marks were being outnumbered by up to ninety-six to one inside a
-   single detail.
-
-   --ink RATHER THAN A SEMANTIC, and the two candidates that lost are worth
-   naming. --ok is the swarm chip's own healthy colour six millimetres away
-   on this very row, and .reach-strip's ground comment above spends four
-   paragraphs keeping "what the swarm holds" and "what this run ordered"
-   apart - avail_test.go guards it, so green was never available. --highlight
-   is tokens.css's declared non-semantic (the gradient's third stop and a
-   filled control's hover) and putting a reading in it would make it a fourth
-   semantic, which that token's own comment forbids. --ink carries no meaning
-   at all, which is what a mark on a ground needs to carry, and it measures
-   17.02 against --bg, the strip's ground - a UI part's floor is 3.0.
-   It is also the same light-on-dark this page now gives a ticked box and a
-   primary button: measured facts and offered actions are light, state is
-   coloured, and the two vocabularies no longer share a colour. */
+/* THE MARKS ARE THE ACCENT AGAIN (TOR-260, reversing TOR-238's --ink below).
+   TOR-238's budget argument was real - MAX_BLOCKS is 96 per strip
+   (file-detail.js) and there is a strip per open file, so the accent object
+   was being multiplied up to ninety-six to one inside a single detail - but
+   it is an argument against the template, not a reading of it:
+   filedetail-plate.css:98 draws these blocks in --accent over an --ok-dim
+   ground, and the template is the specification (the owner, 2026-09-14), not
+   a budget to be defended against. TOR-250 already found the same shape of
+   argument true and still overruled once the multiplying case was checked
+   against what actually multiplies (see filelist.css's .file-regen-go
+   comment) - this row went unrevisited until the inventory audit (TOR-256)
+   found it.
+   --accent measures 9.45 against the --ok-dim ground the strip now draws
+   (.reach-strip[data-known="true"] above), clear of a UI part's 3.0 floor -
+   so the budget's real cost (many accent objects in one view) is not paid for
+   by an invisible mark here, and TOR-238's kept half of the argument - "marks
+   on a ground rather than two competing colours" - still holds; only the
+   colour's name changes back. */
 .reach-block {
   flex: 1 1 0;
   min-width: 1px;
   /* to top: an ordered piece grows from the floor, so a partly-ordered block
      reads as a column and a full one as a solid mark. */
   background: linear-gradient(to top,
-    var(--ink) calc(var(--fill, 0) * 100%),
+    var(--accent) calc(var(--fill, 0) * 100%),
     var(--s3) 0);
 }
 /* THE CHIP KEEPS ITS SEMANTIC COLOUR AND GAINS A BORDER OF THAT SAME COLOUR
@@ -357,7 +357,16 @@
    corners - see .grid's own note for why - and the chamfer is reserved for a
    panel edge and a CONTROL. This is the control, so it wears the cut, at 6px
    rather than the panel's --cut because the box is a fraction of a panel's
-   size and a 26px cut on a 22px button is the whole button. */
+   size and a 26px cut on a 22px button is the whole button.
+
+   font-family IS SET HERE (TOR-260): intake.css's bare `select, button {
+   font: inherit }` reset otherwise leaves this control on the page's default
+   sans, the one button in the grid with no mono declaration of its own - the
+   inventory (TOR-256) caught it against filedetail-plate.css:161's Share Tech
+   Mono. Set on the class rather than in intake.css, which resets every
+   button on the page and is not this component's to touch; .thumb-code and
+   the figcaption beside this button already override the same reset the same
+   way. */
 .thumb-delete {
   position: absolute;
   top: .25rem;
@@ -370,6 +379,7 @@
   clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
   background: var(--scrim);
   color: var(--ink);
+  font-family: var(--mono);
   font-size: .95rem;
   line-height: 1;
   cursor: pointer;
@@ -707,6 +717,14 @@
    its own job the scrim used to (nothing of the picture shows through it,
    whatever the frame), plus reads as the panel's one other HUD-style
    control. */
+/* font-family (TOR-261): intake.css's shared `select, button { font: inherit }`
+   reset left this control's family to whatever the page inherits (body's
+   var(--sans), Chakra Petch) with nothing here to override it, so it read as
+   the display face while every other panel control (the tab, the zoom pill,
+   the key hints) is mono. The design draws it mono too - a class selector
+   beats intake.css's bare `button` at equal source order, so this alone
+   settles it without touching that shared reset. Shared by CompareDialog's
+   own close button, which uses this same class and gets the same fix. */
 .lightbox-close {
   position: absolute;
   top: .4rem;
@@ -719,6 +737,7 @@
   border-radius: 0;
   background: var(--accent);
   color: var(--plate-ink);
+  font-family: var(--mono);
   font-size: 1.15rem;
   line-height: 1;
   cursor: pointer;
@@ -732,7 +751,14 @@
    two do not coexist: an outline is painted outside the border box, and
    clip-path clips everything the element paints, so the ring was never
    drawn at all, not merely cut at the corners. -2px puts it back inside the
-   clip. */
+   clip.
+
+   THE OWNER'S EXCEPTION, 2026-09-14, for this cross in the lightbox and in
+   the compare dialog alike. framepanel-hud-a draws the ring outside, at +2px.
+   Asked whether to keep it inside at a negative offset (visible) or outside
+   as the design draws it (clipped away, invisible), the owner chose:
+   "Внутри, видно (рекомендую)". designadherence_test.go's ownerExceptions
+   carries the same words. */
 .lightbox-close:focus-visible { outline: 2px solid var(--highlight); outline-offset: -2px; }
 
 /* The keys, in the panel's bottom strip. Same shape as .compare-keys, for the

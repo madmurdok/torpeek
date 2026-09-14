@@ -131,12 +131,25 @@ run-detail { display: block; }
      panel of prose, specs and captions that used to render at body size in a
      pane of its own. */
   font-size: var(--text);
+  /* rundetail-b2.css's own root rule (TOR-258): a flex column, not the block
+     flow this ended up with by default. The accepted card offers `order` on
+     top of it as a CSS-only fallback for putting the files first - this page
+     does not need that half, because the reorder already lives in the
+     MARKUP (run-detail.js's DETAIL: the file list is inserted ahead of
+     .run-again, not left in source order and pushed around with `order`) -
+     the same reasoning that comment gives for why a keyboard has to see the
+     real order rather than a merely visual one. So only the container's own
+     display/flex-direction are matched here; DOM order already is the
+     visual order, and no child carries an `order` of its own. */
+  display: flex;
+  flex-direction: column;
 }
 .run-detail-header { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
 /* The run's name, in the sans at the one weight above body the family ships a
    face for - 600, covered by chakra-petch-600 (font_test.go's weight guard).
-   It is an <h2>, so base.css already sizes it 1rem; what is added here is the
-   weight and the family, because the detail sets its own type otherwise. */
+   It is a <span> (rundetail-b2), not a heading - this rule states its own
+   size instead of leaning on base.css's `h2 { font-size: 1rem }`, because the
+   detail sets its own type otherwise. */
 .run-detail-title {
   overflow-wrap: anywhere;
   font-family: var(--sans);
@@ -189,16 +202,15 @@ run-detail { display: block; }
    wide-tracked, hard against the list. --ink-2, never --ink-3: TOR-158 took
    that token off text at 3.14-4.14.
 
-   NOT "the release title", though: that reading (this comment's own, until
-   TOR-239) is what let a settled run's caption repeat detailTitle verbatim,
-   40px above it, the instant this rule gave the paragraph an always-drawn
-   look instead of a line that could sit there empty and unremarkable. A
-   parked row's summaryLine still earns the caption - it appends the video
-   count and "none captured yet", which the heading does not say - a settled
-   one's is the bare confirmed name and draws nothing (run-detail.js's
-   renderSummaryLine decides this per line, not per state; see its own
-   comment). So this rule's job is only ever styling a line the JS already
-   decided is worth a caption - never assume that line is always the name. */
+   IT IS THE RELEASE TITLE (TOR-258), same as rundetail-b2.css's own comment
+   puts it: "the release title, how many files, how many of them video, the
+   size". A settled run's summaryLine (events.js's applyMetadataReady) states
+   all four now; a parked row's still appends the video count and "none
+   captured yet" instead. Both differ from detailTitle, four lines up, which
+   is what keeps this from repeating it - not a rule that only one state's
+   line is worth a caption. This rule's job is only ever styling the line the
+   JS decided to write; see run-detail.js's renderSummaryLine for what that
+   line says and why. */
 .torrent-summary {
   opacity: 1;
   font-weight: 400;
@@ -263,8 +275,20 @@ run-detail { display: block; }
   border-color: var(--accent);
   color: var(--ink);
 }
-/* Cancel is the destructive one of the four and says so under the pointer. */
-.run-detail-cancel:hover {
+/* Cancel is the destructive one of the four and says so under the pointer.
+
+   :not(:disabled) IS LOAD-BEARING, and not for the behaviour - this button is
+   never actually disabled, only reserved via `visibility` (data-idle, above).
+   It is here for the SPECIFICITY, the same trap filelist.css's own
+   .picker-clear:hover and .picker-all[data-armed] comments document:
+   intake.css's `button:hover:not(:disabled)` sets border-color to the accent
+   and weighs (0,2,1), which beats a plain `.run-detail-cancel:hover`'s
+   (0,2,0) regardless of which file loads later. Matching its own
+   :not(:disabled) brings this rule to (0,3,0), which wins on the class
+   column - without it Cancel turned cyan under the pointer instead of
+   staying --bad, the one control on the page that says "this loses
+   something" rather than "this is live". */
+.run-detail-cancel:hover:not(:disabled) {
   background: var(--bad-dim);
   border-color: var(--bad);
   color: var(--bad);
@@ -351,6 +375,37 @@ run-detail { display: block; }
 }
 .run-again-toggle:hover { background: var(--hover); color: var(--ink); }
 .run-again-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* THE MARK IS ITS OWN SHAPE, NOT THE SHARED CHEVRON (TOR-258,
+   rundetail-b2.css:216). Every other disclosure on the page (the row, a
+   file's picker toggle, its Metadata header) wears base.css's
+   `.disclosure-mark` - a 7px `::before` chevron in `currentColor` at .6
+   opacity, in a `.7em` flex box - because the accordion-scale template
+   decided one mark for all levels (see that template's own table). The
+   run's own offer is drawn differently in THIS template: a rotated square in
+   `--warn`, full opacity, on the SPAN ITSELF rather than on a `::before` -
+   which is why the properties below are overridden individually instead of
+   just adding a rule beside the shared one: `.run-again-mark` and
+   `.disclosure-mark` are both single classes (0,1,0), so this file winning
+   on load order (detail.css after base.css) is what lets it restate rather
+   than fight the shared rule.
+
+   `content: none` on the pseudo-element is not a style choice among others -
+   it is what turns the chevron OFF. Without it the shared `::before` still
+   draws its own 7px box beside this one, because suppressing the properties
+   above does not remove content generated by a different selector. */
+.run-again-mark {
+  display: block;
+  opacity: 1;
+  width: 8px;
+  height: 8px;
+  align-items: normal;
+  justify-content: normal;
+  border-right: 2px solid var(--warn);
+  border-bottom: 2px solid var(--warn);
+  transform: rotate(-45deg);
+}
+.run-again-toggle[aria-expanded="true"] .run-again-mark { transform: rotate(45deg); }
+.run-again-mark::before { content: none; }
 /* THE FIGURE THAT SURVIVES BEING COLLAPSED, and it is the whole reason this
    block may be collapsed at all: a settled run's only action is behind this
    toggle, so the toggle has to say what is there. renderAgain() writes it
@@ -374,11 +429,24 @@ run-detail { display: block; }
    makes the rule simply not match while the region is hidden. */
 .run-again-body { padding: .85rem .75rem; }
 .run-again-body:not([hidden]) { display: flex; flex-direction: column; }
-/* The prose line, which since TOR-232 carries only what the ledger cannot: a
-   refusal's own sentence, or what a retry asks for. The arithmetic moved into
-   .run-ledger below rather than being said twice, once as prose and once as
-   figures. */
-.run-again-line { margin: 0 0 .55rem; font-size: .76rem; line-height: 1.6; }
+/* The prose line: a refusal's own sentence, what a retry asks for, or (TOR-258)
+   the ledger's own arithmetic restated as a sentence for a pure top-up -
+   rundetail-b2.css's own settled-state mock draws it above the ledger rather
+   than leaving it empty, and THE RULE puts it back rather than keeping
+   TOR-232's argument for the empty line (never an owner's own words). */
+/* font-family: var(--mono) explicitly (TOR-258), matching its own siblings
+   (.run-again-cost, .run-again-note below) - this line drew no text before
+   this ticket, so its inherited sans (base.css's body rule) never showed;
+   now that it states the ceiling sentence, it needs the same face the rest
+   of the block wears rather than the one property here that quietly forgot
+   to set it. Measured against the template, this still reads as a
+   font-family divergence: the mock's page wrapper inlines the reserved face
+   name directly (not written out here - see rundetailb2_test.go's own guard
+   against that literal, and docs/licensing.md for why), while --mono
+   resolves to "Torpeek Tech Mono" first, the locally renamed alias that
+   rule requires everywhere on this page. span.picker-name (filelist.css)
+   carries the identical, unfixable-without-violating-that-rule gap. */
+.run-again-line { margin: 0 0 .55rem; font-size: .76rem; line-height: 1.6; font-family: var(--mono); }
 /* THE CEILING SENTENCE SITS ABOVE THE ARITHMETIC, not under it, and that is a
    rule of this component rather than a preference: the figure is a ceiling
    sized to finish in one press, NOT an estimate of what it will cost, and a
@@ -476,9 +544,9 @@ run-detail { display: block; }
 .run-again-go:hover { background: var(--highlight); }
 .run-again-go:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: -4px; }
 /* An empty line still costs its margins, and this section shows some of these
-   at a time - a top-up has a ledger and no prose line, a refusal has a line
-   and neither ledger nor cost, a retry has a line alone. Collapsing the empty
-   ones is what keeps the block the same shape whichever it is. */
+   at a time - a top-up has a line AND a ledger (TOR-258), a refusal has a
+   line and neither ledger nor cost, a retry has a line alone. Collapsing the
+   empty ones is what keeps the block the same shape whichever it is. */
 .run-again-line:empty,
 .run-again-cost:empty,
 .run-ledger:empty,

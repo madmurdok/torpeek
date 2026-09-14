@@ -1,0 +1,94 @@
+/* GENERATED - docs/acceptance/designguard/gen_inherited.py; do not edit by hand.
+
+   What filedetail-plate draws and does not write: the declarations its render took
+   from torpeek's own stylesheets at ace183e, the commit the templates
+   were drawn on. The template's own patch is the specification for what it
+   writes; this file is the specification for what it left to the stylesheet
+   of its day (TOR-265, owner 2026-09-14: the accepted design is the
+   specification of appearance). Census: filedetail.
+
+   Only declarations that read the same when the template is rendered on the
+   stylesheets Claude Design serves today (a117202) are rules here; the ones
+   that read two ways are listed at the end, not guarded, because the design
+   itself does not say which reading it means.
+
+   internal/web/designadherence_test.go reads these rules as design rules
+   BELOW every accepted template: a template that writes the same selector
+   and property wins over this file. */
+
+/* base.css:143 at ace183e - drawn on h3.meta-title */
+h3 { color: var(--ink-2); }
+/* base.css:141 at ace183e - drawn on h3.meta-title */
+h3 { font-family: var(--mono); }
+/* base.css:145 at ace183e - drawn on h3.meta-title */
+h3 { letter-spacing: var(--track); }
+/* base.css:144 at ace183e - drawn on h3.meta-title */
+h3 { text-transform: uppercase; }
+/* filelist.css:456 at ace183e - drawn on button.meta-toggle x2 */
+.meta-toggle { font: inherit; }
+/* filelist.css:487 at ace183e - drawn on ul x2 */
+.track-group ul { color: var(--ink-2); }
+/* filelist.css:487 at ace183e - drawn on ul x2 */
+.track-group ul { font-family: var(--mono); }
+/* filelist.css:487 at ace183e - drawn on ul x2 */
+.track-group ul { font-size: .8rem; }
+/* filelist.css:504 at ace183e - drawn on a */
+.file-links a { color: inherit; }
+/* framepanel.css:84 at ace183e - drawn on div.reach-strip[data-known=true] x4 */
+.reach-strip { border-radius: .2rem; }
+/* framepanel.css:98 at ace183e - drawn on span.reach-block x24 */
+.reach-block { background: linear-gradient(to top, var(--accent) calc(var(--fill, 0) * 100%), var(--s3) 0); }
+/* framepanel.css:114 at ace183e - drawn on div.avail-swarm[data-health=bad] */
+.avail-swarm { color: var(--ink-2); }
+/* framepanel.css:108 at ace183e - drawn on div.avail-swarm[data-health=bad] x4 */
+.avail-swarm { border-radius: 1rem; }
+/* framepanel.css:124 at ace183e - drawn on span.avail-swarm-dot x2 */
+.avail-swarm[data-health="bad"] .avail-swarm-dot { background: var(--bad); }
+/* framepanel.css:127 at ace183e - drawn on figcaption.reach-note */
+.reach-note { font-family: var(--mono); }
+/* framepanel.css:212 at ace183e - drawn on button.thumb-delete x4 */
+.thumb-delete { color: var(--ink); }
+/* framepanel.css:211 at ace183e - drawn on button.thumb-delete x8 */
+.thumb-delete { background: var(--scrim); }
+/* framepanel.css:209 at ace183e - drawn on button.thumb-delete x16 */
+.thumb-delete { border: none; }
+/* intake.css:161 at ace183e - drawn on button.file-compare x2, button.file-regen-go x2, button.thumb-delete x12 */
+button { font: inherit; }
+/* framepanel.css:213 at ace183e - drawn on button.thumb-delete x4 */
+.thumb-delete { font-size: .95rem; }
+/* framepanel.css:194 at ace183e - drawn on figcaption x6 */
+.thumb figcaption { font-family: var(--mono); }
+/* framepanel.css:195 at ace183e - drawn on span.shifted */
+.thumb .shifted { color: var(--warn); }
+/* framepanel.css:182 at ace183e - drawn on span.thumb-code x2 */
+.thumb-code { color: var(--bad); }
+/* framepanel.css:181 at ace183e - drawn on span.thumb-code x2 */
+.thumb-code { font-family: var(--mono); }
+
+/* STATES, from the baseline sheets, each confirmed by the render's forced-state census. */
+/* filelist.css at ace183e - forced on 1 element(s) */
+.meta-toggle:hover { background: var(--hover); }
+/* filelist.css at ace183e - forced on 1 element(s) */
+.meta-toggle:focus-visible { outline: 2px solid var(--accent); }
+/* filelist.css at ace183e - forced on 1 element(s) */
+.meta-toggle:focus-visible { outline-offset: -2px; }
+
+/* NOT GUARDED, and listed so the gap is visible.
+
+   First, declarations that READ TWO WAYS: the template renders them one way
+   on the stylesheets it was drawn on and another on the ones Claude Design
+   serves today. The design does not say which reading it means; the owner
+   decides. Then state rules the render did NOT CONFIRM: a template rule or
+   another stylesheet rule wins in that state, or the state was not forced.
+
+   h3 { font-weight: 600; }   (base.css:142)
+       Claude Design today: font-weight: 400
+   .avail-swarm { box-shadow: inset 0 0 0 1px var(--rule); }   (framepanel.css:110)
+       Claude Design today: box-shadow: none
+   .thumb-box { border-radius: .25rem; }   (framepanel.css:158)
+       Claude Design today: border-radius: 0
+   button:hover:not(:disabled) { border-color: var(--accent); }   (intake.css, a state the render did not confirm on 11 element(s))
+   .thumb-delete:hover { background: var(--bad); }   (framepanel.css, a state the render did not confirm on 8 element(s))
+   .thumb-delete:focus-visible { outline: 2px solid var(--ink); }   (framepanel.css, a state the render did not confirm on 4 element(s))
+   .thumb-delete:focus-visible { outline-offset: 1px; }   (framepanel.css, a state the render did not confirm on 4 element(s))
+*/

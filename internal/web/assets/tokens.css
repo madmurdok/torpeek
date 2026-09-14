@@ -78,14 +78,31 @@
      slack has somewhere to go - its 3.8rem is that track's minimum, stated in
      --run-tracks below. Defaults below match the widths this table rendered at
      before TOR-157 (see .run-cell-metric and its siblings), so a page that
-     has never stored anything looks unchanged. */
+     has never stored anything looks unchanged - EXCEPT the two rate columns,
+     widened by TOR-267 (see that rule below for the measurement). */
   --col-w-name: 20rem;
   --col-w-when: 6.5rem;
   --col-w-status: 8.75rem;
   --col-w-peers: 3.4rem;
   --col-w-seeds: 3.4rem;
-  --col-w-download_bps: 3.4rem;
-  --col-w-upload_bps: 3.4rem;
+  /* TOR-267: 3.4rem (the pre-TOR-157 default) is too narrow for a realistic
+     three-digit rate - "999.9 MB/s" painted past its own cell into the next
+     column's, on this rig and on runtable-a1's own rendered card alike
+     ("61.8 MB/s60.0 KB/s", the two rates run together). Measured on this
+     rig, live: a Range over the text node of "999.9 MB/s" in a real
+     .run-cell-down (Torpeek Tech Mono, .72rem, loaded and confirmed via
+     document.fonts) is 62.21875px; the cell's own .3rem/.3rem horizontal
+     padding (box-sizing: border-box, see .run-grid-head/.run-cell below) adds
+     4.8px a side, so the column needs at least 71.81875px (4.49rem) to paint
+     the worst realistic case with no clipping at all. 5.3rem (84.8px) is
+     picked over that bare minimum for headroom against a locale/font this
+     rig did not render (the fallback stack below --mono's own webfont) - the
+     OWNER'S OWN CHOICE, 2026-09-14, asked defaults wide enough vs. clip-with-
+     ellipsis vs. both: "Шире + обрезать «…» (рекомендую)" - both: wide
+     enough for the real value AND a narrower drag still clips rather than
+     overflowing (table.css's .run-cell-metric, this ticket). */
+  --col-w-download_bps: 5.3rem;
+  --col-w-upload_bps: 5.3rem;
   --col-w-availability: 5.4rem;
   --col-w-priority: 3.4rem;
 
@@ -194,71 +211,38 @@
      the :focus-visible rules on #source, input[type="number"] and select. */
   --edge: #42778D;
 
-  /* One accent, and it means "this is live or this is where you are" -
-     nothing decorative wears it.
-
-     AND IT HAS A BUDGET (TOR-238): FOUR OBJECTS IN ONE VIEW. The rule above
-     was written first and kept, but for eleven releases nothing counted, and
-     the count is what the rule is worth. Measured on the running page, the
-     page carried nine kinds and 25 painted elements, of which the two marks
-     that say where you are held 8.6% of the accent actually painted while a
-     heading with no state at all held 62%. docs/front-end.md had meanwhile
-     rejected a proposed file plate for putting "four accent objects in one
-     view" - so the standard existed, applied to a patch that never shipped,
-     and not to what had. The four that spend the budget today:
+  /* One accent, and it means "this is live or this is where you are" for the
+     handful of marks that carry it for that reason:
 
        .run-row[data-expanded="true"]   where you are
        .run-detail-cell's rail           where you are, continued
        .status[data-state="live"]        the event stream is live
        .run-badge running / replaying    this run is live
 
-     No STATE MARK beyond those four, and a fifth one means demoting one of
-     them. The ones demoted to make room each carry their own note saying what
-     they wear instead: the plate (table.css), the progress bar (table.css),
-     the reach strip (framepanel.css), Take frames (intake.css). HOVER AND
-     FOCUS ARE EXEMPT and always were (intake.css:
-     "Focus is where the accent belongs") - the pointer and the ring ARE where
-     you are, and there is never more than one of either.
+     HOVER AND FOCUS reach for it too, and always have (intake.css: "Focus is
+     where the accent belongs") - the pointer and the ring ARE where you are,
+     and neither multiplies: there is never more than one of either on screen.
 
-     AND THE BUDGET GOVERNS STATE MARKS, NOT EVERY ACCENT ON THE PAGE - which
-     TOR-238 wrote as "nothing else on a resting page may wear it" and TOR-250
-     had to narrow, because that sentence decided something the budget was
-     never measuring. Regenerate and Compare (filelist.css) are accent at rest
-     again: the ACCEPTED DESIGN gives them that colour, TOR-238 demoted them
-     on this rule alone, and the owner reversed it. What the budget actually
-     measured was MULTIPLICATION - 96 reach blocks in a strip, one tick per
-     file, 25 in a ticked season pack - and a pair of singular buttons inside
-     one open file detail does not multiply: restoring both adds at most two,
-     and only while that detail is open. Measured after: five accent objects
-     with a detail open, four of them state marks.
+     THE ACCEPTED TEMPLATES (docs/templates) ARE THE SPECIFICATION FOR WHAT
+     THE REST OF THE PAGE WEARS, not this note (the owner, 2026-09-14; see
+     docs/results/design-divergence-inventory.md, "а не просто как
+     референс"). Plenty of elements that are neither live nor a location wear
+     the accent because a template puts it there - the runs plate, the row's
+     progress bar, the reach strip, a ticked checkbox, Regenerate/Compare,
+     Take frames among them - and how many of those one view ends up holding
+     is not this token's business to limit.
 
-     SO THE TEST FOR A NEW ACCENT IS NOT THE COUNT ALONE. Does it say live or
-     where you are? Then it is a state mark and it spends the budget of four.
-     Does a design specify it, and does it stay singular? Then it is outside
-     the four and this rule is not the place to overrule the design - that was
-     TOR-238's mistake and it cost a release to find.
-
-     THE TICK (filelist.css) IS THE CASE THIS TEST DOES NOT COVER, AND IT IS
-     BACK ON THE ACCENT ANYWAY (TOR-252). It fails "stays singular" on
-     purpose: one accent object per ticked file, and TOR-252 re-measured
-     TOR-238's own rhetorical count on a real, harness-built list rather than
-     trusting it - 25 resting accent ticks in one picker, on a season pack
-     ticked whole, the worst multiplier this budget has ever named. The
-     owner was shown that exact view, in both treatments, and chose the
-     design's colour unconditionally: "так чекбоксы у нас тоже белые а в
-     дизайне - циановые! всё делай как по дизайну" (his words, verbatim) -
-     not the conditional third option (accent while parked, quiet once
-     running, or a count threshold) that ticket's own description offered.
-
-     So "stays singular" two paragraphs up is a test for when THIS RULE can
-     settle the question alone, not a ceiling on what the owner may decide
-     having been shown the real cost. TOR-250 is one end of that distinction
-     - a design that does not multiply at all, restored without a fight.
-     TOR-252 is the other end - a design that multiplies worst, restored the
-     same way regardless. A resting view can now legitimately carry dozens of
-     accent objects if every file in it is ticked, and that is the recorded
-     exception rather than a silent one: the next budget sweep needs to find
-     this decided, not rediscover TOR-238's count and think it was missed. */
+     TOR-238 (2026, eleven releases after this token shipped) read the
+     sentence above as a hard ceiling instead - four state marks, a fifth
+     means demoting one of them - and demoted every element just listed on
+     that reading. Every one of those demotions has since been reversed,
+     checked against a template or against the owner directly (TOR-250,
+     TOR-251, TOR-252, TOR-257, TOR-260-263); none of it is current guidance,
+     and the per-site history of what each element used to wear and why lives
+     at that element's own rule, not here. A page-wide accent count can still
+     be taken - docs/front-end.md keeps TOR-238's old numbers as a dated
+     record of what that count once was - but it describes the page, and it
+     never decided what a template specifies. */
   --accent:     #22E0E8;
   --accent-dim: #093A40;
 

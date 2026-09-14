@@ -1667,93 +1667,65 @@ focus ring and `:not([hidden])` are all techniques already on the page.
   ("sent to /srv/watch") it renders in the mono at `--ink-2` directly under the
   header, above the caption; empty, both it and its paragraph's margins are gone.
 
-## The accent has a budget now, and it was applied to what shipped (TOR-238)
+## The accent budget, and why it no longer decides anything (TOR-238)
 
-`--accent` has meant "this is live or this is where you are - nothing
-decorative wears it" since TOR-113, and for eleven releases **nothing counted**.
-The rule was written, quoted in review, and never once turned into a number.
+`--accent` has meant "this is live or this is where you are" for the handful
+of state marks listed below since TOR-113. TOR-238 (2026) measured how much of
+the page's accent that reading actually accounted for, found the answer was
+almost none, and turned the finding into a rule: a four-object budget that
+demoted everything else wearing the accent - the runs plate, the row's
+progress bar, the reach strip's blocks, a ticked checkbox, Regenerate and
+Compare, Take frames - regardless of what the accepted design templates drew
+for each of them.
 
-This document is where that failure is visible, which is why the fix is
-recorded here rather than only beside the token. Two sections up, the file
-plate was rejected for putting "four accent objects in one view" and for being
-"the loudest object in the frame, louder than the run row header that is its
-own parent". Both sentences were true, unchanged, **of what had already
-shipped** - and the plate, which never shipped, is the only object the argument
-was ever applied to.
+**That rule no longer stands.** The owner's instruction of 2026-09-14 makes
+the accepted templates under `docs/templates` the specification for torpeek's
+appearance, not a reference a count may outrank
+(`docs/results/design-divergence-inventory.md`). Every demotion TOR-238 made
+has since been checked against its template, or against the owner directly,
+and reversed: the runs plate and the progress bar (TOR-257), the reach strip
+(TOR-260), Take frames (TOR-251), Regenerate and Compare (TOR-250), the ticked
+checkbox (TOR-252). None of it is current guidance; each element's own rule in
+its stylesheet carries the up-to-date reasoning and the contrast figures for
+what it wears now.
 
-### What was measured, and how
+### What is still true
 
-Measured in Chrome on a page holding two open run rows and two open file
-details - served by an untracked harness (`.tor238/harness.go`, a measuring
-rig, not something the project ships) over a fixture results tree, so no
-torrent had to be seeded to reach that state. Every figure below is a painted
-area or a count, not a timing.
+- **The four marks the accent's meaning actually describes** have not
+  changed - they are still the whole of what "live or where you are" refers
+  to, they just no longer cap what else may wear the accent:
 
-| | before | after |
-|---|---|---|
-| accent kinds in one view | 9 | 4 |
-| accent elements | 25 | 5 |
-| share of painted accent held by the marks that say *where you are* | 8.6% | 93.6% |
+      .run-row[data-expanded="true"]    where you are
+      .run-detail-cell's rail           where you are, continued
+      .status[data-state="live"]        the event stream is live
+      .run-badge running / replaying    this run is live
 
-`.runs-title` alone painted 37,741 px2 - **62% of all the accent on the page** -
-against 5,213 px2 for the four elements that mark a location. A heading
-naming a panel is neither live nor where you are. It did not compete with the
-marks; it buried them.
+- **Hover and focus reach for the accent regardless of what an element wears
+  at rest**, and always have - `intake.css` has said "Focus is where the
+  accent belongs" since it was written, and neither state multiplies: there is
+  never more than one pointer or one ring on screen.
+- **The measurement method remains a reasonable way to see how the page
+  reads**: on a page holding two open run rows and two open file details
+  (`.tor238/harness.go`, an untracked measuring rig, not something the project
+  ships), TOR-238 counted 9 accent kinds and 25 painted elements before its
+  demotions, with the four state marks above holding 8.6% of the painted
+  accent against 62% for `.runs-title` alone. That is a description of what a
+  resting page looked like on 2026's design, not a ceiling - the design has
+  since put the accent back on most of what TOR-238 counted against, and nothing
+  requires that count to stay low.
 
-### The four that spend the budget
-
-    .run-row[data-expanded="true"]    where you are
-    .run-detail-cell's rail           where you are, continued
-    .status[data-state="live"]        the event stream is live
-    .run-badge running / replaying    this run is live
-
-Nothing else on a resting page may wear it. **Hover and focus are exempt and
-always were** - `intake.css` has said "Focus is where the accent belongs" since
-it was written, and the pointer and the ring *are* where you are, with never
-more than one of either on screen. Adding a fifth means demoting one of these
-four.
-
-### What was demoted, and what it wears instead
-
-The demotions are not an absence. They are one new vocabulary: **light-on-dark
-for what was measured and for what acts, colour for state.** No token was
-added and nothing moved off a token.
-
-| object | file | why it lost |
-|---|---|---|
-| the runs plate | `table.css` | a heading is furniture |
-| the row's progress bar | `table.css` | its own row already says live in the badge, in a word as well as a colour |
-| the reach strip's blocks | `framepanel.css` | a measurement, past tense - and 96 blocks per strip |
-| a ticked checkbox | `filelist.css` | a selection, and one per ticked file |
-| Regenerate and Compare | `filelist.css` | a button is not a state |
-| Take frames | `intake.css` | four accent-tinted layers on one resting control |
-
-Each rule carries its own reasoning at its own site, which is where the next
-person editing it will be looking. The progress bar is the one demotion whose
-object had a real claim: it is the one thing in the row that *moves*, and
-movement is as literal a reading of "this is live" as the page has. It lost on
-the budget, not on the meaning.
-
-Contrasts checked wherever ink changed: `--plate-ink` on `--ink` 16.82 (the
-tick was 12.27 on the accent, so it is *more* legible now), `--ink` on `--s3`
-12.91, `--ink-2` on `--s1` 7.37, `--ink` on `--bg` 17.02. The filled button's
-focus ring moved to `--plate-ink` because `--highlight` on `--ink` is **1.07** -
-an acid ring on near-white is no ring, the same defect `--highlight` was chosen
-to avoid back when the ground was cyan.
-
-### What was deliberately not counted, and not reopened
+### What was deliberately not counted then, and is unaffected now
 
 - **The lightbox and the compare dialog keep their accent.** Both are overlays
-  drawn over the page, not objects in it, and each is its own view with its own
-  count (the lightbox carries four: the tab label, the live dot, the zoom pill
-  at full, and Close). The budget is per view; extending it over them is a
-  separate ticket, not a silent sweep.
+  drawn over the page, not objects in it, each with its own count (the
+  lightbox carries four: the tab label, the live dot, the zoom pill at full,
+  and Close).
 - **`base.css`'s drop zone** is a drag-over state - live by definition, and
   transient.
 - **1.5.0's open-row decision is untouched.** The owner took it from two
-  renders and the section above records the cost of reversing it. This ticket
-  changes what *competes* with those marks, never what they are, and
-  `TestTheOpenRowIsMarkedByTheChevronAlone` still passes.
+  renders (see "The open file row is marked by its chevron", above), and
+  nothing here changes what those marks are, only what else may share the
+  accent with them. `TestTheOpenRowIsMarkedByTheChevronAlone` still passes.
 
 ## The row's own disclosure gets the ring the other two already had (TOR-220)
 
@@ -1819,10 +1791,11 @@ The rule, in `table.css` beside `.run-row-main`:
     .run-row-main:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 `var(--accent)` is the token every other rule in this list already reads, so
-this is not a new accent object against `tokens.css`'s four-object budget
-(TOR-238, above) - that budget's own comment exempts hover and focus outright,
-and the rule's comment says so at the site rather than leaving the next
-reader to re-derive it from the token file.
+this needs no separate justification against the accent budget (TOR-238,
+above) - focus reaches for the accent regardless of what an element wears at
+rest, and `tokens.css`'s own note on `--accent` says so, so the rule's comment
+says so at the site rather than leaving the next reader to re-derive it from
+the token file.
 
 ### Measured with a real Tab, not `.focus()`
 

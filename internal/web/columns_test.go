@@ -2376,6 +2376,13 @@ func TestFileDoneNoLongerLinksManifest(t *testing.T) {
 // closed run-again reading is blank only because no closed AND rendered one
 // existed at that moment, not because it differs.
 //
+// NO LONGER TRUE OF run-again-mark AS OF TOR-258: rundetail-b2.css draws the
+// run's own offer with a different mark than the other three (a rotated
+// square in --warn directly on the span, not base.css's chevron), which
+// detail.css now restates for that one class. The other three disclosures in
+// the table above are unaffected and still share base.css's 89-count chevron;
+// this record's own count is what it measured at the time, not current.
+//
 // CHECK 4 - COLUMN WIDTHS ACROSS A RELOAD, THE CORRUPT-localStorage FALLBACK,
 // AND THE ALIGNMENT DEVIATION. A real pointer drag (`pointerdown`, four
 // `pointermove`s with `buttons: 1`, `pointerup`, all dispatched on the
@@ -2510,6 +2517,14 @@ func TestFileDoneNoLongerLinksManifest(t *testing.T) {
 // solid accent bar the full width of the table, 54% of the page's accent, over
 // a heading that marks nothing. Filed as its own ticket rather than folded in
 // here; this record's job is the count.
+//
+// NOT CURRENT GUIDANCE: TOR-238's rule that grew from this count (docs/front-
+// end.md) has since been superseded - the owner's 2026-09-14 instruction
+// makes the accepted templates the specification and a count description
+// only, and the runs plate itself went back to the design's own accent
+// (TOR-257) along with the progress bar, the reach strip, Regenerate/Compare
+// and the tick. This record's own numbers are what the page measured at the
+// time, not what it looks like now.
 //
 // WHAT ELSE LOOKING FOUND, all filed separately rather than folded in: the
 // detail states the torrent's name TWICE, 40px apart, under TOR-232's own

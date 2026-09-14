@@ -78,6 +78,41 @@ confirmed this pass (`disk` + `scrollHeight: 3878` fresh vs `partial` +
 they're just not the same state. For a reproducibility comparison, run the
 identical script sequence on both arms, not "some setup script or other."
 
+## "N of M frames" beside the Metadata disclosure is not a bug (TOR-266)
+
+Before TOR-260, running `states.js` and looking at `live-pend`'s file
+(`episode.mkv`) showed `3 of 6 frames` on its row while the `> METADATA`
+disclosure right below sat closed - which read, at a glance, as "frames were
+captured before this file's probe results existed". They were not, and this
+rig cannot produce that: `main.go`'s live runner publishes
+`core.MetadataReady`, then `core.FileStarted` (carrying the full probe
+`Media` - codec, resolution, duration, tracks, everything the Metadata panel
+draws from), and only then the
+`core.FrameReady`/`core.FrameSkipped`/`core.Progress` events for that file
+(main.go:326-387) - the same order `internal/core/engine.go`'s `processFile`
+and `internal/core/cached.go`'s `cacheHit.publish` enforce for a real run and
+a real replay (`TestFileStartedAlwaysPrecedesThatFilesFrames-
+AndProgress` and `TestReplayPublishesFileStartedBeforeThatFilesFrames`,
+`internal/core/engine_test.go` and `cached_test.go`, are TOR-266's guards on
+exactly this).
+
+What was actually on screen at the time: the Metadata panel was fully
+populated (specs and both track groups) the moment `file_started` arrived,
+just collapsed by default (`file-detail.js`'s `setMetaExpanded`, TOR-71:
+every file started with its Metadata closed, no auto-expand exception) - so a
+frame count next to a closed Metadata toggle was the normal shape of the
+page, not evidence metadata was missing.
+
+**That default is gone.** TOR-260 found the owner reporting "no metadata"
+against exactly this collapsed-by-default panel and matched
+`docs/templates/filedetail-plate`'s own initial state instead
+(`meta-toggle aria-expanded="true"`, `.meta-body` undressed of `hidden`):
+`setMetaExpanded` now opens every file's Metadata unconditionally at mount,
+so `episode.mkv`'s specs and tracks are on screen without a click. The event
+ordering TOR-266 guards is unrelated to the disclosure's default state and
+still holds regardless - it is what makes the panel's CONTENT trustworthy the
+instant it opens, whether that is at mount or on a later click.
+
 ## Driving it with cdp233.py
 
 Start a dedicated headless Chrome, pointed at the fixture server, with its

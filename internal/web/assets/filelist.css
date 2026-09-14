@@ -121,6 +121,13 @@ file-detail[hidden] { display: none; }
   border-bottom: 1px solid var(--rule);
   transition: background-color .2s ease, border-bottom-color .2s ease;
 }
+/* THE [hidden] COMPANION (TOR-258), the same trap this file's own header
+   names: `display: flex` above would beat the UA's own `[hidden] { display:
+   none }` at equal specificity, so file-list.js's `pickerHead.hidden = true`
+   (a settled row with nothing left this strip says beyond the bare count -
+   fileListTitle's own `informative` flag) would leave a zero-content band
+   standing, tinted and bordered, over an otherwise-empty row. */
+.picker-head[hidden] { display: none; }
 .picker[data-parked="true"] .picker-head {
   background: var(--warn-dim);
   border-bottom-color: var(--warn);
@@ -263,7 +270,13 @@ file-detail[hidden] { display: none; }
   cursor: pointer;
 }
 .picker-file:hover { background: var(--hover); }
-.picker-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+/* MONO, LIKE ITS ROW SIBLINGS (TOR-259): .picker-size, .picker-cost,
+   .picker-state, .picker-summary and .picker-mark are already var(--mono) -
+   the name was the one data cell on this row still in --sans, inherited
+   rather than declared. filelist-c's own card wraps everything in Share Tech
+   Mono (its page's own inline style), which is what its .picker-name reads
+   as; nothing here asked the design to differ file by file. */
+.picker-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-family: var(--mono); }
 .picker-size { flex: 0 0 auto; font-family: var(--mono); font-size: .72rem; letter-spacing: .04em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 
 /* THE TICK, CHAMFERED (TOR-229): 4px mirrored, a quarter of the cut the
@@ -298,14 +311,17 @@ file-detail[hidden] { display: none; }
    one per ticked file. Measured for real on this rule (harness-built, not a
    DOM clone): a twenty-five-file season pack ticked whole - every video
    selected, exactly as writeTorrent leaves every torrent in the fixture -
-   paints 25 resting accent ticks in one picker, against tokens.css's
-   state-mark budget of four. That is the number TOR-238 measured
-   rhetorically and this ticket confirmed on a real list.
+   paints 25 resting accent ticks in one picker, against the four elements
+   tokens.css names as carrying that specific meaning. That is the count
+   TOR-238 measured rhetorically and this ticket confirmed on a real list.
 
-   THE OWNER OVERRULED IT ON THE DESIGN ANYWAY, having been shown that exact
-   season-pack view in both treatments. His words, verbatim: "так чекбоксы у
-   нас тоже белые а в дизайне - циановые! всё делай как по дизайну" - the
-   design's colour, unconditionally. The third option this ticket's own
+   THE OWNER SIDED WITH THE DESIGN OVER THE COUNT, having been shown that
+   exact season-pack view in both treatments. His words, verbatim: "так
+   чекбоксы у нас тоже белые а в дизайне - циановые! всё делай как по
+   дизайну" - the design's colour, unconditionally, which is the same rule
+   the owner later stated in general (2026-09-14; see
+   docs/results/design-divergence-inventory.md): the template specifies, a
+   count does not overrule it. The third option this ticket's own
    description put on the table - accent while parked and quiet once
    running, or a count threshold - was NOT taken: "как по дизайну" asked for
    the design plainly, and a conditional treatment keyed off a data
@@ -339,9 +355,22 @@ file-detail[hidden] { display: none; }
    with was never drawn at all, on any of the several hundred checkboxes a
    season pack can put on screen. -2px is the same inset every other clipped
    control on this page uses (.file-regen-go and .file-compare's own comment
-   below measures it). */
+   below measures it).
+
+   THE OWNER'S EXCEPTION, 2026-09-14. filelist-c draws this ring OUTSIDE,
+   at +2px, where the clip removes it. Asked whether to keep it inside at a
+   negative offset (visible) or outside as the design draws it (clipped away,
+   invisible), the owner chose: "Внутри, видно (рекомендую)". designadherence_
+   test.go's ownerExceptions carries the same words. */
 .picker input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-/* A CHECKED BOX NEEDS A DIFFERENT RING COLOUR NOW (TOR-252), a consequence
+/* THE OWNER'S EXCEPTION, 2026-09-14: the ring on a ticked box is --plate-ink,
+   not the design's --accent. Asked whether an accent-filled control's focus
+   ring stays --plate-ink (visible) or takes the design's --highlight/--accent
+   ring (1.46 contrast on --accent), the owner chose: "Тёмное, видно
+   (рекомендую)". designadherence_test.go's ownerExceptions carries the same
+   words.
+
+   A CHECKED BOX NEEDS A DIFFERENT RING COLOUR (TOR-252), a consequence
    of the rule two sections up rather than something asked for on its own:
    once :checked's ground went back to --accent, the unconditional ring above
    became --accent on --accent, inset - measured directly (focus a checked
@@ -391,12 +420,12 @@ file-detail[hidden] { display: none; }
    browser, not reasoned about - the accepted design's own card has the same
    4px step in it.
 
-   --ink-2 AND NEVER --ink-3, which the accepted patch asks for here and does
-   not get: TOR-158 took the third ink level off text altogether after
-   measuring it at 3.14-4.14 against the surfaces it is painted on, under AA's
-   4.5 on every one of them, and "the em dash every absent cell renders" is
-   named in that ticket as one of the places it was failing. An em dash is
-   text. See :root's own ink table. */
+   --ink-2, NOT THE DESIGN'S --ink-3 - THE OWNER'S EXCEPTION, 2026-09-14.
+   filelist-c draws this mark in --ink-3, which measures 3.14-4.14 against the
+   surfaces it is painted on (TOR-158), under AA's 4.5 on every one; an em
+   dash is text. Asked whether faint text keeps --ink-2 or takes --ink-3 as
+   drawn, the owner chose: "--ink-2, читаемо (рекомендую)".
+   designadherence_test.go's ownerExceptions carries the same words. */
 .picker-mark {
   flex: 0 0 auto;
   width: 18px;
@@ -849,24 +878,24 @@ file-detail[hidden] { display: none; }
    this container is the obvious place for a later ticket to write
    `display: grid`, and the cost of that mistake is a detail that will not
    close. */
-/* THE BOTTOM EDGE IS THE SLOT'S OWN, AND THE ACCEPTED PATCH ASKS FOR
-   `padding: 0`. That is the one place the design's own mock and torpeek's
-   real DOM disagree, and the mock is the one that is wrong about torpeek:
+/* THE BOTTOM EDGE IS .file-regen's OWN, MATCHING THE PATCH'S `padding: 0`
+   (TOR-260, reversing TOR-230/TOR-195's reasoning below).
+   TOR-230 found the design's own mock and torpeek's real DOM disagreeing -
    FileDetailPlate.dc.html puts .file-regen LAST and hangs the panel's bottom
-   room on that element's own margin-bottom. file-detail.js's BODY has always
-   built meta, links, REGEN, progress, reach, GRID - the controls sit third of
-   six and the frame grid is last - so folding `padding: 0` in unchanged put
-   the last row of thumbnails hard against the border, with the design's
-   bottom room drawn in the middle of the block instead. Seen in a browser on
-   the real markup; no text check could have said it.
-   Reordering the DOM would have fixed it too and is not this ticket's to do -
-   docs/templates/readme.md lists every markup change the seven patches need
-   and a FileDetail reorder is not among them, and the order also decides what
-   a keyboard reaches first. So the box owns its own bottom edge, which is
-   right whichever child happens to be last. */
+   room on that element's own margin-bottom, while file-detail.js's BODY built
+   meta, links, REGEN, progress, reach, GRID, the controls third of six and
+   the frame grid last - and called the MOCK wrong about torpeek rather than
+   reorder the DOM, because no accepted patch listed a FileDetail reorder as
+   one of its markup changes.
+   THE RULE SINCE (the owner, 2026-09-14): the template is the specification,
+   not a reference to be argued with, and an inventory audit (TOR-256) is what
+   found this row still open. TOR-260 reorders BODY instead - reach, grid,
+   then .file-regen last - so this box goes back to owning nothing at its own
+   bottom edge and .file-regen's own margin-bottom (below) carries the room
+   the design always drew there. */
 .file-detail {
   margin: .35rem 0 .7rem 1.05rem;
-  padding: 0 0 .9rem;
+  padding: 0;
   border: 1px solid var(--rule);
   background: var(--s1);
 }
@@ -1121,12 +1150,12 @@ file-detail[hidden] { display: none; }
   gap: .6rem;
   flex-wrap: wrap;
   margin-top: .5rem;
-  /* .9rem in the patch, where this element is the last child and its margin
-     IS the panel's bottom room. Here it is the third of six, so the panel's
-     bottom room moved onto .file-detail itself (see its own note) and this
-     goes back to matching its top - the row is spaced evenly wherever the
-     DOM puts it. */
-  margin-bottom: .5rem;
+  /* .9rem, MATCHING THE PATCH (TOR-260): this element is the last child of
+     .file-detail again since BODY's reorder, so its own margin-bottom IS the
+     panel's bottom room, exactly as filedetail-plate.css:173 draws it. See
+     .file-detail's own note above for why this used to be .5rem (matching
+     its top) with the room living on the slot's padding instead. */
+  margin-bottom: .9rem;
   padding-top: .8rem;
   border-top: 1px solid var(--rule);
 }
@@ -1178,21 +1207,22 @@ file-detail[hidden] { display: none; }
    finished action - filled --ink for the primary, --edge and --ink-2 for the
    secondary, "exactly .picker-all's own resting treatment", with the accent
    kept for hover and focus, where "the pointer or the ring IS where you are".
-   That reasoning was sound and lost anyway: it is recorded here because the
-   next budget sweep needs to find it already argued, not miss it a second
-   time.
+   That reasoning was sound and lost anyway: it is recorded here so a later
+   accent count finds it already argued, not mistaken for an oversight.
 
-   THE OWNER OVERRULED IT ON THE BUDGET, not on the argument. TOR-238's own
-   strongest measurement was about MULTIPLICATION - 96 reach blocks per strip,
-   one ticked checkbox per file, a twenty-five file pack putting twenty-five
-   accent objects in one view. Regenerate and Compare are the opposite shape:
-   one of each, inside one open file detail. Restoring both adds at most TWO
-   accent objects to a view, and only while that one detail is open (counted
-   against tokens.css's budget of four where this decision is recorded).
+   THE OWNER SIDED WITH THE DESIGN OVER THE ARGUMENT. TOR-238's own strongest
+   point was about MULTIPLICATION - 96 reach blocks per strip, one ticked
+   checkbox per file, a twenty-five file pack putting twenty-five accent
+   objects in one view. Regenerate and Compare are the opposite shape: one of
+   each, inside one open file detail - restoring both adds at most two accent
+   objects to a view, and only while that one detail is open.
    docs/templates/filedetail-plate/ (accepted direction A) always drew them
    filled/outlined in the accent; TOR-238 treated that as an exception it was
-   entitled to correct, and TOR-250 is the decision that a singular, contextual
-   pair of controls is not the multiplying case the budget was written against.
+   entitled to correct, and TOR-250 is the decision that a template's own
+   colour does not need multiplication on its side to stand - the general
+   form of that, stated once rather than argued per control, is the owner's
+   2026-09-14 rule that the template is the specification
+   (docs/results/design-divergence-inventory.md).
 
    Measured for the fill, against the ground the accent restores: --plate-ink
    on --accent is 12.27 (it was 16.82 on --ink), and the outlined one's own
@@ -1264,6 +1294,13 @@ file-detail[hidden] { display: none; }
    recomputed reason. The outlined one was never touched by either ticket's
    ground change: its own background stays transparent, so its ring always
    sat on the panel underneath it - --accent on --s1, 11.6, the same figure
-   TOR-245 first recorded and this ticket re-confirms rather than re-derives. */
+   TOR-245 first recorded and this ticket re-confirms rather than re-derives.
+
+   THE OWNER, 2026-09-14, on this ring: asked whether an accent-filled
+   control's focus ring stays --plate-ink (visible) or takes a --highlight/
+   --accent ring (1.46 on --accent), he chose: "Тёмное, видно (рекомендую)".
+   No ownerException carries it, because filedetail-plate draws Regenerate no
+   focus ring of its own for this rule to diverge from; the answer is the
+   reason this rule may not become one. */
 .file-regen-go:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: -2px; }
 .file-compare:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

@@ -18,10 +18,13 @@
    .run-progress lands here, not in framepanel.css, even though its own
    banner comment below ("in the panel row") reads like it could belong to
    a file's frame panel: run-table.js builds it inside the run TABLE row's
-   status cell (newRow), not inside a file's own detail - it is the row's
-   segmented progress bar, one level above any file. This is exactly the kind
-   of banner TOR-190 asked to be checked against the JS that actually builds
-   the markup rather than assumed from its prose. */
+   name cell (newRow), under the torrent name, not inside a file's own
+   detail - it is the row's segmented progress bar, one level above any file.
+   (It lived in the status cell, under the badge, from TOR-194 through
+   TOR-256; TOR-257 moved it and .run-meta into the name cell, matching
+   RunTableA1.dc.html.) This is exactly the kind of banner TOR-190 asked to be
+   checked against the JS that actually builds the markup rather than assumed
+   from its prose. */
 
 /* TOR-194 wrapped the whole section in a <run-table> custom element, whose
    behaviour lives in run-table.js. An unknown element is display: inline by
@@ -45,32 +48,28 @@ run-table { display: block; }
    as one continuous header WITH that band rather than as a floating label
    above it, so the gap goes.
 
-   IT IS NO LONGER FILLED WITH THE ACCENT (TOR-238), and the sentence that
-   changed is this rule's own. TOR-231 wrote that a heading "takes the accent
-   without competing with an open or a live row: it names the panel rather
-   than marking a state inside it". Measured on the running page rather than
-   reasoned about: this one element painted 37,741 px2 of accent - 62% of all
-   the accent on a page holding two open run rows and two open file details -
-   against 5,213 px2 for the four marks that do say where you are. It did not
-   compete with them; it buried them. --accent's own rule in tokens.css is
-   "this is live or this is where you are - nothing decorative wears it", and
-   a heading naming a panel is neither, so the fill went rather than the rule.
-   docs/front-end.md rejected the file plate in these exact terms - "the
-   loudest object in the frame", "four accent objects in one view" - while
-   this plate, which is the same object one level up, kept its fill; TOR-238
-   is that argument applied where it was already true.
+   FILLED WITH THE ACCENT, --plate-ink in the void, as RunTableA1.dc.html
+   draws it (TOR-257). TOR-238 demoted this to --s3/--ink on a budget
+   argument - that this one element painted 37,741 px2 of accent, 62% of all
+   the accent on a page holding two open run rows and two open file details,
+   against 5,213 px2 for the four marks that say where you are - and that
+   argument stood for a while. It does not stand over the accepted template:
+   the owner's rule is that the templates are the specification, not a
+   reference a budget may outrank ("а не просто как референс", 2026-09-14;
+   see docs/results/design-divergence-inventory.md). The plate goes back to
+   the design's own colours; the budget's count is a fact about what else
+   this page paints, not a veto on what a template specifies.
 
    IT IS STILL A PLATE. Only the two colours move: the strip, the zero margin,
    the mono, the uppercase and the .3em tracking are all TOR-231's and all
-   still say "header band". --s3 is the top rung of the surface ladder, one
-   step above the band's own --plate-ground directly below it, so the strip
-   still reads as a lifted strip rather than merging into the band; --ink on
-   --s3 measures 12.91 (:root's own ink table) against text's 4.5 floor. */
+   still say "header band". --plate-ink on --accent is the design's own pair
+   for "ink on a filled accent strip" (tokens.css's own comment on
+   --plate-ink). */
 .runs-title {
   margin: 0;
   padding: .5rem .85rem;
-  background: var(--s3);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--plate-ink);
   font-family: var(--mono);
   /* 400, not 600: the mono family has one weight (tokens.css). */
   font-weight: 400;
@@ -326,30 +325,35 @@ run-table { display: block; }
    long as either phase lasts).
 
    THE OWNER'S OWN DECISION (this ticket's handoff) is that a variable-height
-   row is acceptable - the status cell is allowed to grow past the other
-   nine, and it does. What centering cannot survive is being the TALLEST
-   item in its own row: align-items: center positions a cell's BOX inside
-   the track, but once a cell's own content defines the track height, that
-   box already fills the track top-to-bottom - there is no room left to
-   center it further, so its first line (the badge) is pinned to y=0
-   regardless of the align-items value. .run-cell-name's one line, meanwhile,
-   keeps getting centered inside whatever the now-taller track measures, so
-   it drifts down as the status cell grows while the badge stays put.
-   Measured on this build (a real "running" row, harness under
-   .tor246/harness.go): badge top offset holds at a constant 8px through
-   every meta length while name top offset climbs 7.25px -> 14.69px ->
-   22.13px -> 29.56px as the meta line goes from absent to one line to
-   wrapped to the pre-existing stall sentence's own worst case - the two
-   never share a line once any meta text appears at all, not only once it
-   wraps.
+   row is acceptable - the cell carrying the meta line is allowed to grow past
+   the other nine, and it does. What centering cannot survive is being the
+   TALLEST item in its own row: align-items: center positions a cell's BOX
+   inside the track, but once a cell's own content defines the track height,
+   that box already fills the track top-to-bottom - there is no room left to
+   center it further, so its first line is pinned to y=0 regardless of the
+   align-items value. The other cell of the pair, meanwhile, keeps getting
+   centered inside whatever the now-taller track measures, so it drifts down
+   as its neighbour grows while its own single line stays put. Measured on
+   this build (a real "running" row, harness under .tor246/harness.go, back
+   when the meta line was still status's own - TOR-194 through TOR-256, before
+   TOR-257 moved .run-meta and .run-progress into the name cell): the fixed
+   cell's top offset held at a constant 8px through every meta length while
+   the other's climbed 7.25px -> 14.69px -> 22.13px -> 29.56px as the meta
+   line went from absent to one line to wrapped to the pre-existing stall
+   sentence's own worst case - the two never share a line once any meta text
+   appears at all, not only once it wraps. TOR-257 swapped which cell of the
+   pair does the growing (the name cell carries the meta line and the
+   progress bar now, so IT is the tall one and the status cell, holding only
+   the badge, is the fixed one) but not the shape of the problem: whichever
+   cell owns the growing content is still the tallest item in its own row.
 
    THE FIX: align-self: start on both, so neither is ever centered inside a
    track it does not define the height of - both simply sit at the row's own
-   top edge, which is exactly where the badge already had to be. Every other
-   column keeps align-items: center from .run-row (the queue/availability
-   two-line cells centering against whatever the row's height happens to be,
-   same as before this ticket) - this pair is the only one whose two members
-   must move together, so it is the only one pulled out. */
+   top edge. Every other column keeps align-items: center from .run-row (the
+   queue/availability two-line cells centering against whatever the row's
+   height happens to be, same as before this ticket) - this pair is the only
+   one whose two members must move together, so it is the only one pulled
+   out. */
 .run-cell-name,
 .run-cell-status {
   align-self: start;
@@ -471,9 +475,20 @@ run-table { display: block; }
    it was position: sticky until TOR-221 moved the sticky up to the band, and
    that rule says why the position stayed behind - so this needs nothing extra
    to anchor to its header rather than to the band.
-   Transparent at rest, --accent-dim on hover/focus/drag - deliberately
-   narrow, since a column border sits inside a clickable sort control and must
-   not read as large a target as that. */
+   --accent-dim on hover/focus/drag - deliberately narrow, since a column
+   border sits inside a clickable sort control and must not read as large a
+   target as that.
+
+   NO LONGER TRANSPARENT AT REST, SINCE TOR-268. The owner, 2026-09-14: "место
+   за которое тянуть - тоже визуально не видно, только по изменению курсора
+   ловится. Может добавим вертикальные полоски?" - the resting handle carried
+   no mark at all, so a border only READ as draggable once a person's cursor
+   had already found it. Three candidates were rendered (a rule in the header
+   only; the same rule run down the rows; a short grip mark in the header) and
+   the owner chose the first: "A · полоски в заголовке (рекомендую)" - a thin
+   rule at each resizable header border, rows left clean. The mark itself is
+   .col-resizer::after below; this rule keeps the hover/drag fill it sits on
+   top of. */
 .col-resizer {
   position: absolute;
   top: 0;
@@ -485,6 +500,42 @@ run-table { display: block; }
   touch-action: none;
 }
 .col-resizer:hover, .col-resizer.dragging { background: var(--accent-dim); }
+/* THE RESTING MARK ITSELF (TOR-268), inset 2px from the header's own right
+   edge (i.e. from the actual column border .col-resizer sits on) and running
+   the middle 60% of the header's height, in --edge - the token this file's
+   other resting borders already draw with (tokens.css: "the resting border
+   of an interactive control"), not --accent-dim, which is reserved for
+   hover/drag on this same element two lines up. That reservation is what
+   keeps a drag's own feedback reading as MORE than the resting mark rather
+   than the same colour at a different width - checked on the fixture rig,
+   both states rendered side by side (this ticket's own screenshots).
+   Transparent is still what --edge draws against everywhere this rule does
+   not reach: a column with no data-sort carries no .col-resizer at all
+   (.run-actions-header, TOR-215), so the one border nothing ever drags stays
+   unmarked, same as before this ticket. */
+.col-resizer::after {
+  content: "";
+  position: absolute;
+  top: 20%;
+  bottom: 20%;
+  right: 2px;
+  width: 1px;
+  background: var(--edge);
+}
+/* NO ownerException NEEDED FOR THIS RULE, CHECKED RATHER THAN ASSUMED. This
+   ticket's own brief expected TestNoServedStyleDriftsOffTheAcceptedDesignWithoutTheOwnersWord
+   to flag it ("it will: the template's .col-resizer is transparent at
+   rest") - it does not, run after this rule landed: designadherence_test.go
+   only compares an element/family a TEMPLATE rule actually dresses
+   (designDivergences walks RunTableA1.dc.html's own markup against contexts
+   its OWN rules define), and runtable-a1.css draws no ::after of
+   .col-resizer at all, in any state - only :hover/.dragging's background,
+   already unchanged here. A wholly new pseudo-element the template never
+   drew is outside what the guard compares, the same way this file's own
+   geometry (widths, this rule's top/bottom/right/width) already is by that
+   test's own stated scope ("COLOUR, TYPE AND SHAPE; NOT GEOMETRY"). Adding
+   an ownerException the guard does not need would itself fail
+   TestNoOwnerExceptionHasGoneStale - checked, not assumed either. */
 
 /* THE LIT SEPARATOR (TOR-231). Direction A1 carried both a 28px data-grid
    ground and a row rule, which drew the same separation twice; only the rule
@@ -504,11 +555,18 @@ run-table { display: block; }
    .run-detail-cell), so an open torrent and its detail read as one block
    rather than as a row and a loose panel under it.
 
-   The bottom rule goes transparent rather than away: a line between the
-   torrent and its own detail would cut that block in half at exactly the
-   place it must not be. Transparent rather than `border-bottom: none`, so the
-   row keeps the same height open as closed and opening one does not nudge
-   every row below it by a pixel.
+   THE BOTTOM RULE IS NOT TOUCHED HERE, as RunTableA1.dc.html draws it
+   (TOR-257; runtable-a1/runtable-a1.css's own `[data-expanded="true"]` rule
+   restates the background and the rail and says nothing else, leaving the
+   base `.run-row` rule's lit separator in place underneath). A served-only
+   rule used to demote it to transparent, on the argument that a line between
+   the torrent and its own detail would cut that block in half - a real
+   concern, but a stylesheet comment's, not the template's, and the owner's
+   rule is that the template decides the look (2026-09-14; see
+   docs/results/design-divergence-inventory.md). If the lit hairline ever
+   does read as cutting the block once someone looks at it, that is a design
+   question for the owner, not a reason to hold this rule off the template
+   alone.
 
    NOT LEVEL-SCOPED, DELIBERATELY (TOR-226's own template proposed
    `[data-accordion-level="1"] > .run-row[data-expanded="true"]` here).
@@ -524,7 +582,6 @@ run-table { display: block; }
 .run-row[data-expanded="true"] {
   background: var(--accent-dim);
   box-shadow: inset 3px 0 0 var(--accent);
-  border-bottom-color: transparent;
 }
 
 /* THE LIVE RUN, heated in acid (TOR-231) - the state this table did not mark
@@ -571,6 +628,26 @@ run-table { display: block; }
 .run-row:where(:has(.run-badge[data-state="failed"])) {
   background: var(--bad-wash);
 }
+
+/* TOR-257: a live or a failed row keeps its own wash on hover, as
+   RunTableA1.dc.html draws it - :hover on either state measures the SAME
+   background as rest (--ok-wash/--bad-wash again, not a darker or a
+   different one), not the plain .run-row:hover grey every other row wears.
+   Without this, .run-row:hover above (one class plus :hover, (0,2,0)) always
+   wins over the :where()-wrapped state rules (specificity zero regardless of
+   what they wrap, so (0,1,0) alone) whenever both match, which is every
+   live/failed row a pointer sits over. These two are written at the same
+   specificity as .run-row:hover - one class, :hover, and a zero-specificity
+   :where() - and placed after it, so cascade order is what wins them,
+   exactly the mechanism the live/open interaction above already relies on. */
+.run-row:hover:where(:has(.run-badge[data-state="running"])),
+.run-row:hover:where(:has(.run-badge[data-state="replaying"])) {
+  background: var(--ok-wash);
+}
+.run-row:hover:where(:has(.run-badge[data-state="failed"])) {
+  background: var(--bad-wash);
+}
+
 /* Live figures at full ink, dormant ones at --ink-2 (below, .run-cell-metric's
    own rule) - except an absent one, which keeps its own dimming and its em
    dash regardless of row state: a running row can still be waiting on its
@@ -614,8 +691,9 @@ run-table { display: block; }
    section measured and filed it rather than fixing it there, since criterion
    4 of that ticket took appearance from what existed, and no ring existed).
    var(--accent) is the token every other :focus-visible rule in this file
-   already uses - not a new accent object against tokens.css's four-object
-   budget, since that budget's own comment exempts focus (and hover) outright.
+   already uses - not a new use needing its own justification, since
+   tokens.css's own note on --accent treats focus (and hover) as reaching for
+   the accent regardless of what the element wears at rest.
 
    -2px, NOT .run-grid-head's neighbouring rule copied blind - checked against
    what makes THIS control different: an OPEN row (.run-row[data-expanded])
@@ -650,13 +728,37 @@ run-table { display: block; }
 .run-name {
   flex: 1 1 auto;
   min-width: 0;
-  font-weight: 500;
   /* TOR-231: a step larger, to carry the row now that the header band above
      it is a filled plate rather than a bare label. */
   font-size: .86rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* TOR-257: mono, as RunTableA1.dc.html draws it - the card's own page
+     wrapper sets the whole card's font-family to Share Tech Mono and .run-
+     name never overrode it, so the design's torrent names are mono; this
+     rule never set a family of its own and so inherited the page's --sans
+     instead. var(--mono) resolves to the same local Share Tech Mono
+     (tokens.css), not a literal, so it stays in step with whatever --mono
+     names later.
+
+     font-weight DROPS FROM 500 TO 400 IN THE SAME BREATH, and that is a real
+     divergence, raised for the owner rather than decided here: the design
+     measured 500 on Share Tech Mono, but this repo's local Share Tech Mono
+     woff2 covers only weight 400 (font_test.go's own
+     TestEveryWeightTheCSSAsksForIsCovered, the guard against a browser
+     silently synthesising a weight no @font-face declares - tokens.css's own
+     reason for shipping fonts locally rather than over the network is that a
+     seedbox behind somebody's proxy cannot be trusted to fetch one at all).
+     500 on --sans (Chakra Petch, which does ship a 500 weight) was a real,
+     deliberate choice, not a leftover - so matching the design's family
+     without a synthesised weight means EITHER shipping a 500 Share Tech Mono
+     woff2 (a second binary asset TOR-225 did not ask for) OR accepting 400.
+     Every other mono text in this file (.runs-title, .run-meta, .run-th-unit)
+     already reads 400 for the same reason (their own comments say so), so
+     400 is the consistent choice pending that answer, not a guess. */
+  font-family: var(--mono);
+  font-weight: 400;
 }
 .run-meta { display: block; font-family: var(--mono); font-size: .62rem; letter-spacing: .06em; color: var(--ink-2); overflow-wrap: anywhere; white-space: normal; margin-top: .1rem; }
 
@@ -682,45 +784,41 @@ run-table { display: block; }
 
 .run-cell-when { white-space: nowrap; font-family: var(--mono); font-size: .68rem; letter-spacing: .08em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .run-cell-status { white-space: nowrap; }
-/* Deliberately NOT nowrap-with-a-max-width, which is what this was first and
+/* TOR-257 moved .run-meta and .run-progress out of this cell and into
+   .run-cell-name, under the name, matching RunTableA1.dc.html (TOR-194 had
+   put both here, under the badge, and TOR-231 folded that markup into this
+   file unchanged without folding the template's placement). This cell now
+   holds only the badge - one line, fixed height - so the wrap/no-max-width
+   history below (TOR-121, TOR-157, TOR-215) and the animated-height
+   mechanism TOR-246/TOR-248 built for the growing meta line moved with it;
+   see .run-cell-name below for the current rules.
+
+   Deliberately NOT nowrap-with-a-max-width, which is what this was first and
    why TOR-121 exists: before TOR-157 an unshrinkable cell here would have
    taken its width from .run-cell-name's own `max-width: 0` trick, which gave
    the somewhere it stole from a name. TOR-157's table-layout: fixed removed
    that trick - no column can grow for content any more - and TOR-215's bare
-   tracks keep it removed, so today an unshrinkable, over-long line here would
-   simply overflow its own column instead.
+   tracks keep it removed, so an unshrinkable, over-long line would simply
+   overflow its own column instead. The max-width that used to sit here (`max-
+   width: 11rem`, 176px, against a track whose content box measured 130.40px)
+   never once bound for the same reason, and was removed rather than
+   renumbered. */
 
-   THE WRAP IS NO LONGER JUST FOR AN ERROR MESSAGE (TOR-246). It used to be:
-   metaLabel's other branches were all short, so a long line here meant
-   something had gone wrong. TOR-248 put a second long sentence on this same
-   cell for every ticked row - "waiting for metadata, <duration>" and
-   "metadata in, nothing read yet, <duration>" - for as long as either
-   startup phase lasts, which is the page's own most-watched moment, not an
-   edge case. The owner's decision on this ticket (see .run-cell-name's own
-   align-self rule above) is that the row is allowed to grow to fit it:
-   nowrap+ellipsis, shortening the sentence, and widening the track were all
-   considered and rejected. So both the label and every long sentence that
-   can land here wrap on the same terms now, and there is nothing left this
-   cell's own max-width could still be protecting against.
+/* TOR-246: SMOOTHING THE GROWTH THE OWNER ACCEPTED, moved onto .run-cell-name
+   by TOR-257 along with the content it smooths. metaLabel's other branches
+   were short, so a long line used to mean something had gone wrong; TOR-248
+   put a second long sentence here for every ticked row - "waiting for
+   metadata, <duration>" and "metadata in, nothing read yet, <duration>" -
+   for as long as either startup phase lasts, which is the page's own
+   most-watched moment, not an edge case. The owner's decision on that ticket
+   is that the row is allowed to grow to fit it: nowrap+ellipsis, shortening
+   the sentence, and widening the track were all considered and rejected.
 
-   THE MAX-WIDTH THAT USED TO SIT HERE IS GONE, NOT RENUMBERED (criterion 4).
-   It read `max-width: 11rem` - 176px - against a track whose content box
-   (measured on this build) is 130.40px: 140px column less .3rem padding on
-   each side. Wider than what it guards can never bind, so it never once
-   constrained this cell; the track's own width was always the real limit,
-   the same as it is for every other bare-track cell in this file. A number
-   that COULD bind (anything under 130.4px) would only wrap the text
-   earlier than the track already forces it to, which buys nothing now that
-   wrapping itself is accepted - so removing it, not fixing its number, is
-   what leaves no guard that cannot bind. */
-
-/* TOR-246: SMOOTHING THE GROWTH THE OWNER ACCEPTED. Once the row is allowed
-   to grow (see .run-cell-name's align-self rule above), the growth measured
-   instant: 37.79px -> 65.95px between two frames as metaLabel's text goes
-   from absent to wrapped, and back the same way when it clears. height:auto
-   cannot be transitioned - it is not an interpolable value, only a keyword -
-   and this cell's height is exactly that: content-driven, off a line count
-   metaLabel decides.
+   The growth measured instant: 37.79px -> 65.95px between two frames as
+   metaLabel's text goes from absent to wrapped, and back the same way when
+   it clears. height:auto cannot be transitioned - it is not an interpolable
+   value, only a keyword - and this cell's height is exactly that:
+   content-driven, off a line count metaLabel decides.
 
    THREE CANDIDATES, in the order they were ruled on:
      - interpolate-size: allow-keywords with height: calc-size(auto) is the
@@ -739,15 +837,15 @@ run-table { display: block; }
        machine (Screen Recording denied, Apple Events JS off) - stated as
        unverified rather than assumed to match.
 
-   THE MECHANISM: .run-cell-status becomes its own (nested) grid - unrelated
-   to being an item of .run-row's outer grid, the two nest without
-   conflict - with three rows: the badge (auto, always full height), the
-   meta line (collapsed while empty, grown once metaLabel has text - the row
-   that grows), and the progress bar (auto; TOR-123's own [hidden] toggle
-   already handles its visibility, untouched here). overflow: hidden and
-   min-height: 0 on .run-meta are what let its own track collapse without
-   its content propagating a minimum. */
-.run-cell-status {
+   THE MECHANISM: .run-cell-name becomes its own (nested) grid - unrelated to
+   being an item of .run-row's outer grid, the two nest without conflict -
+   with three rows: the disclosure button (auto, always full height, carrying
+   the icon and the name), the meta line (collapsed while empty, grown once
+   metaLabel has text - the row that grows), and the progress bar (auto;
+   TOR-123's own [hidden] toggle already handles its visibility, untouched
+   here). overflow: hidden and min-height: 0 on .run-meta are what let its
+   own track collapse without its content propagating a minimum. */
+.run-cell-name {
   display: grid;
   /* minmax(0, 0fr), NOT a bare 0fr - measured, not styled from habit. Headless
      Chrome 152 (this build's own check) never animates a bare `0fr <-> 1fr`
@@ -782,14 +880,24 @@ run-table { display: block; }
    run-name-provisional this file's .run-name-provisional rule already reads
    the same way, in favour of a structural pseudo-class this engine does not
    treat symmetrically. */
-.run-cell-status:has(.run-meta.run-meta-has-text) { grid-template-rows: auto minmax(0, 1fr) auto; }
-.run-cell-status .run-meta { overflow: hidden; min-height: 0; }
+.run-cell-name:has(.run-meta.run-meta-has-text) { grid-template-rows: auto minmax(0, 1fr) auto; }
+.run-cell-name .run-meta { overflow: hidden; min-height: 0; }
+/* TOR-263: the meta line and the progress bar start at the NAME, not at the
+   chevron. runtable-a1 draws name, meta and bar on one left edge, and
+   accordion-scale puts the level-1 mark in front of the name; honouring both
+   means indenting the two lines under the name by exactly what stands in
+   front of it - .disclosure-mark's .7em box plus .run-row-main's .3rem gap,
+   the em being .run-grid's .82rem, which is the row's own font-size. Written
+   in rem because .run-meta sets its own smaller font-size, where .7em would
+   resolve to a different width. */
+.run-cell-name > .run-meta,
+.run-cell-name > .run-progress { margin-left: calc(.82rem * .7 + .3rem); }
 /* A person who asked the OS for less motion gets today's instant change,
    which is not a regression for them - it is what every row already does
    without this rule. Verified by toggling the emulated media feature, not
    by reading the query. */
 @media (prefers-reduced-motion: reduce) {
-  .run-cell-status { transition: none; }
+  .run-cell-name { transition: none; }
 }
 
 /* THE SIX LIVE COLUMNS (TOR-139): peers, seeds, both rates, availability and
@@ -814,9 +922,28 @@ run-table { display: block; }
    No `width` here, and none since TOR-157: a column's width is its track's
    (see --col-w-peers etc. and .run-row's own comment), so a cell's own width
    is never consulted for layout - the figure just sits wherever its column
-   ends up. */
+   ends up.
+
+   OVERFLOW: HIDDEN; TEXT-OVERFLOW: ELLIPSIS, ADDED BY TOR-267. white-space:
+   nowrap alone (the only line this rule had before) stops a figure from
+   WRAPPING, but does nothing to stop it PAINTING past its own track into the
+   next column's - exactly what a realistic rate value did at this rule's old
+   3.4rem default (see tokens.css's --col-w-download_bps) and what a drag
+   still can, on any of this rule's six columns (peers/seeds/both rates/
+   availability/queue), since --run-tracks stays a BARE LENGTH per TOR-214/
+   TOR-215 - a track that shrank for a drag must not grow back for content.
+   The owner's own choice, 2026-09-14 (also tokens.css): "Шире + обрезать
+   «…» (рекомендую)" - wide-enough defaults AND a narrower column clips with
+   an ellipsis rather than bleeding sideways. The full figure stays reachable
+   either way: every cell this rule dresses already carries a `title` with
+   the untruncated value (run-table.js: rateCellTitle, peersCellTitle,
+   seedsCellTitle, availabilityCellTitle, queueCellTitle - none of that is
+   new here). text-align: right below still puts the "…" at the reading end
+   of the text (LTR), which is the visual right for these figures too. */
 .run-cell-metric {
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: right;
   font-family: var(--mono);
   font-size: .72rem;
@@ -841,20 +968,36 @@ run-table { display: block; }
    signal: it cannot be mistaken for a digit regardless of colour.
 
    SINCE TOR-231 this rule and the base above resolve to the same value for a
-   dormant row - both --ink-2 - and that is fine and left written out rather
-   than deleted: a running row's :not([data-absent="true"]) override (above)
-   still needs an explicit absent exception to not lift an absent cell to
-   full ink, and the patch file this direction came from reached for --ink-3
-   here instead, which TOR-158 already ruled out for text on this page's
-   surfaces. --ink-2 is the correct, deliberate value, not a leftover. */
+   dormant row - both --ink-2 - and that is left written out rather than
+   deleted: a running row's :not([data-absent="true"]) override (above) still
+   needs an explicit absent exception to not lift an absent cell to full ink.
+
+   --ink-2, NOT THE DESIGN'S --ink-3 - THE OWNER'S EXCEPTION, 2026-09-14.
+   runtable-a1 draws the absent dash in --ink-3, which measures 3.14-4.14
+   against this page's surfaces (TOR-158), under AA's 4.5. Asked whether faint
+   text keeps --ink-2 or takes --ink-3 as drawn, the owner chose: "--ink-2,
+   читаемо (рекомендую)". designadherence_test.go's ownerExceptions carries
+   the same words. */
 .run-cell-metric[data-absent="true"] { color: var(--ink-2); }
 
-/* Two lines, the same shape .run-cell-status gives a badge and its .run-meta
-   underneath: the copies-per-piece figure on top, and how many pieces no
-   connected peer holds at all directly under it - both from the one swarm
-   reading (listing.go's Availability), never shown split across two rows'
-   worth of a person's attention. */
-.run-cell-availability-value { display: block; }
+/* Two lines, the same shape a badge and its .run-meta make: the
+   copies-per-piece figure on top, and how many pieces no connected peer
+   holds at all directly under it - both from the one swarm reading
+   (listing.go's Availability), never shown split across two rows' worth of a
+   person's attention.
+
+   OWN nowrap/overflow/ellipsis, ADDED BY TOR-267, rather than relying on
+   inheriting them from .run-cell-metric above: this is a nested block (a
+   separate block formatting context), and text-overflow does not reach into
+   a descendant's own line box - only overflow:hidden's hard clip would have
+   (harmless here since this figure does not overflow at any measured value,
+   but the meta line right below already earns the same belt-and-braces). */
+.run-cell-availability-value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* nowrap + ellipsis rather than letting this wrap: measured in a real
    browser, "N of M unavailable" wrapped to three lines at this column's
    width and made the row taller than every other one - the row height this
@@ -866,6 +1009,16 @@ run-table { display: block; }
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* TOR-257: neither the size nor the tracking is .run-meta's own generic
+     .62rem/.06em here - RunTableA1.dc.html lets this line inherit its
+     ancestor .run-cell-metric's own .72rem/normal instead, the same way the
+     "live figures at full ink" rule below reaches it through inheritance
+     too. font-size/letter-spacing on .run-meta (above) still apply as
+     documented everywhere .run-meta is not inside a .run-cell-metric cell
+     (the badge's own status line). */
+  font-size: inherit;
+  letter-spacing: normal;
+  color: inherit;
 }
 
 /* Two lines, the same shape .run-cell-availability uses: the position the
@@ -878,14 +1031,28 @@ run-table { display: block; }
    verbs. Wider than the 2.6rem TOR-139 gave it because "normal" is not shown
    but "high" and "low" are, and a wrapped level would make the row taller
    than every other one - the same measurement .run-cell-availability-meta
-   records. */
-.run-cell-queue-value { display: block; }
+   records.
+
+   OWN nowrap/overflow/ellipsis, ADDED BY TOR-267 - same reason as
+   .run-cell-availability-value above: a nested block .run-cell-metric's own
+   text-overflow cannot reach into. */
+.run-cell-queue-value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .run-cell-queue-meta {
   display: block;
   margin-top: .05rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* TOR-257: same reason as .run-cell-availability-meta above - inherits its
+     ancestor .run-cell-metric's own .72rem/normal rather than .run-meta's
+     generic .62rem/.06em, as the design draws it. */
+  font-size: inherit;
+  letter-spacing: normal;
 }
 
 /* THE LABEL INSIDE EVERY HEADER, all ten of them since TOR-215 - the three
@@ -916,10 +1083,13 @@ run-table { display: block; }
   font-weight: 400;
   text-transform: none;
   /* .12em, not the patch file's 0: direction A1 widens the tracking to match
-     the label above it. The patch's own colour, --ink-3, is NOT taken - TOR-158
-     took --ink-3 off text after measuring 3.14-4.14 contrast against this
-     page's surfaces, and "copies/piece" is text sitting on --plate-ground, a
-     surface --ink-3 was never re-measured against. --ink-2 stays. */
+     the label above it.
+
+     --ink-2, NOT THE DESIGN'S --ink-3 - THE OWNER'S EXCEPTION, 2026-09-14.
+     --ink-3 measures 3.14-4.14 against this page's surfaces (TOR-158), under
+     AA's 4.5. Asked whether faint text keeps --ink-2 or takes --ink-3 as
+     drawn, the owner chose: "--ink-2, читаемо (рекомендую)".
+     designadherence_test.go's ownerExceptions carries the same words. */
   letter-spacing: .12em;
   color: var(--ink-2);
   margin-top: .05rem;
@@ -1011,29 +1181,29 @@ run-table { display: block; }
 
    Segments with gaps, not a smooth fill: torpeek captures discrete frames, and
    a continuous bar is a shape borrowed from software that moves bytes. It sits
-   under the line reading "4/20 frames", which is what makes a bar that has not
-   moved for twenty seconds legible as a slow frame rather than as a bar
-   measuring the wrong thing.
+   under the line reading "4 of 20 frames" (TOR-123's original "4/20", read
+   the design's own way since TOR-257 - RunTableA1.dc.html draws every
+   non-empty .run-meta line "N of M", running included, and that slash was
+   never the owner's own call), which is what makes a bar that has not moved
+   for twenty seconds legible as a slow frame rather than as a bar measuring
+   the wrong thing.
 
    Deliberately thin, and it must read as the tool working rather than as a
    state needing attention - which is why it is not --warn and not --ok.
 
-   IT IS NO LONGER ACCENT-COLOURED (TOR-238), and this is the one demotion in
-   that ticket whose object had a real claim on it: the bar is the one thing
-   in the row that MOVES, and movement is as literal a reading of "this is
-   live" as the page has. It lost on the budget rather than on the meaning.
-   Its own row already says live twice - the RUNNING badge below keeps the
-   accent, and it says so in a word as well as a colour - and a row saying one
-   thing with two accent marks is exactly the duplication docs/front-end.md
-   rejected the file plate for ("two marks sit touching and say the same
-   thing"). With the badge kept and this demoted, a page holding open rows and
-   a live run carries four accent kinds, which is that document's own budget;
-   with both, five.
-   --ink puts it in the same light-on-dark as the reach strip below it
-   (framepanel.css), which is the right family for it anyway: both are
-   segmented bars of what has been taken, one across a file's pieces and one
-   across a file's capture points. Measured facts are light; state is
-   coloured. */
+   ACCENT-COLOURED, as RunTableA1.dc.html draws it (TOR-257). TOR-238 demoted
+   this fill to --ink, on the argument that the bar is the one thing in the
+   row that MOVES - movement being as literal a reading of "this is live" as
+   the page has - and that its own row already says live twice with the
+   RUNNING badge kept accent beside it (docs/front-end.md's "two marks sit
+   touching and say the same thing", the same duplication that rejected the
+   file plate). That argument does not outrank the accepted template: the
+   owner's rule is that a template is the specification, not a reference a
+   budget may overrule (2026-09-14; see
+   docs/results/design-divergence-inventory.md). The bar goes back to the
+   design's own fill; whether the badge and the bar together spend one accent
+   kind or two is the budget's bookkeeping to redo, not a reason to hold this
+   one element off the design. */
 .run-progress {
   display: flex;
   /* 2px, not 1px, since TOR-231: the gap opens up so the segments read as
@@ -1072,6 +1242,6 @@ run-table { display: block; }
      along the direction the bar reads in, so a part-done segment looks like
      progress through it and not like a shorter block. */
   background: linear-gradient(to right,
-    var(--ink) calc(var(--fill, 0) * 100%),
+    var(--accent) calc(var(--fill, 0) * 100%),
     var(--s3) 0);
 }

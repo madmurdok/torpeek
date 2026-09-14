@@ -243,6 +243,70 @@ func TestAReplayOfAnOlderRecordSaysNothingAboutTheFileList(t *testing.T) {
 	}
 }
 
+// TestReplayPublishesFileStartedBeforeThatFilesFrames is TOR-266's guard on
+// the replay half of the same invariant TestFileStartedAlwaysPrecedesThat-
+// FilesFramesAndProgress (engine_test.go) checks for a live run: a reopened
+// result must never show a file's frames before that file's own probe
+// results (FileStarted.Media - what the file detail's Metadata panel draws
+// from, not core.MetadataReady, which is the torrent's own name/file list and
+// is published earlier still, before the per-file loop even starts).
+//
+// cacheHit.publish (cached.go) republishes FileStarted then that file's own
+// FrameReady/FrameSkipped once per manifest, in a loop over h.manifests - so
+// this uses two files to also cover the boundary between one file's frames
+// and the next file's own FileStarted, not just one file read start to
+// finish. Provably able to fail: moving publish's FileStarted call to after
+// its own frame loop (cached.go) turns this red before being reverted.
+func TestReplayPublishesFileStartedBeforeThatFilesFrames(t *testing.T) {
+	const (
+		infoHash = "4444444444444444444444444444444444dead"
+		params   = "deadbeef"
+	)
+	root := t.TempDir()
+
+	m0 := fileManifest(0, "release/movie.mkv", 3)
+	m1 := fileManifest(1, "release/extras.mkv", 2)
+	buildCachedRun(t, root, infoHash, params, cache.Run{
+		Version:  cache.Version,
+		Tool:     "test",
+		InfoHash: infoHash,
+		Name:     "Two File Release",
+		Videos: []cache.File{
+			{Index: 0, Path: "release/movie.mkv", Bytes: 1 << 20},
+			{Index: 1, Path: "release/extras.mkv", Bytes: 1 << 20},
+		},
+		Complete: []int{0, 1},
+	}, map[int]manifest.Manifest{0: m0, 1: m1})
+
+	started := map[int]bool{}
+	checked := 0
+	for _, ev := range collect(t, NewEngine(ffmpeg.Tools{}).Replay(root, infoHash, params)) {
+		file := -1
+		switch e := ev.(type) {
+		case FileStarted:
+			started[e.File] = true
+			continue
+		case FrameReady:
+			file = e.File
+		case FrameSkipped:
+			file = e.File
+		case Failed:
+			t.Fatalf("replay failed: %s: %v", e.Code, e.Err)
+		default:
+			continue
+		}
+		checked++
+		if !started[file] {
+			t.Fatalf("%T for file %d arrived before that file's own FileStarted - "+
+				"the replay reported frame data for a file whose probe results "+
+				"were never republished", ev, file)
+		}
+	}
+	if checked != 5 {
+		t.Fatalf("checked %d FrameReady/FrameSkipped events, want 5 (3 + 2) - the guard proved nothing", checked)
+	}
+}
+
 // TestReplayMissesWhenNoRunIsThere covers infoHash/params that name nothing
 // on disk at all - a typo, or a listing row from a directory since removed.
 // It must fail loudly as a run-scoped Failed, never silently produce an empty

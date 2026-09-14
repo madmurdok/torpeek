@@ -144,9 +144,14 @@ function setServices(services) {
 // by build() below, which is where the note about it being the last block in
 // this pane lives.
 const DETAIL =
-  '<header class="run-detail-header">' +
+  // A <div>, not a <header> (rundetail-b2.css:24) - the row's badge, name and
+  // pinned controls, without the landmark role a real page header carries.
+  // .run-detail-title is a <span> for the same reason (rundetail-b2.css:26):
+  // detail.css states its own size and weight either way, so nothing here
+  // depended on either tag beyond the one it names in its own CSS selector.
+  '<div class="run-detail-header">' +
     '<span class="run-badge"></span>' +
-    '<h2 class="run-detail-title"></h2>' +
+    '<span class="run-detail-title"></span>' +
     // THE PINNED GROUP: Save .torrent, Send to my client, Cancel, in that
     // order and no other.
     //
@@ -190,7 +195,7 @@ const DETAIL =
       '<button type="button" class="torrent-send" hidden>Send to my client</button>' +
       '<button class="run-detail-cancel" type="button" data-idle>Cancel</button>' +
     '</span>' +
-  "</header>" +
+  "</div>" +
   '<p class="run-detail-error" hidden></p>' +
   // What is left of .torrent-actions once Send moved up into the header
   // (TOR-232): the note reporting what a send did, alone. It is a status
@@ -587,8 +592,9 @@ class RunDetail extends HTMLElement {
   }
 
   // renderSummaryLine draws the sentence under the header from
-  // entry.summaryLine - the torrent's own confirmed name, or for a parked one
-  // the name plus what it holds and that nothing is captured yet.
+  // entry.summaryLine - the torrent's own confirmed name plus its file
+  // count, video count and total size for a settled one, or for a parked
+  // one the name plus what it holds and that nothing is captured yet.
   //
   // ONE FUNCTION, so the paragraph can never be left visible and empty or
   // filled and hidden: an empty string IS the absence, exactly the rule
@@ -598,19 +604,20 @@ class RunDetail extends HTMLElement {
   // chooses between them, which is why a parked row's sentence does not change
   // the instant its first tick moves it out of needs-action.
   //
-  // TOR-239: a settled run's summaryLine (applyMetadataReady) IS the bare
-  // confirmed name, with nothing appended - TOR-178 took the "N of M
-  // selected" clause back out of it a run ago, on the owner's own call that
-  // the row's badge already says whether the selection came out whole. So
-  // once TOR-232 turned this paragraph into a drawn caption instead of a
-  // line that could sit empty and unnoticed, a settled run had nothing left
-  // to caption WITH except the name detailTitle, four lines up, already
-  // states - the repetition TOR-178 removed from this sentence arriving
-  // again from the heading above it instead. A parked row's sentence still
-  // differs from the heading (the video count, "none captured yet"), which
-  // is the caption doing its actual job, so that case is untouched: the
-  // guard below is "does this line say anything the heading does not",
-  // never "which state is this".
+  // TOR-258: a settled run's summaryLine (applyMetadataReady) states all four
+  // things rundetail-b2.css's own comment names this caption for - "the
+  // release title, how many files, how many of them video, the size" - which
+  // is back to stating more than detailTitle, four lines up, already does.
+  // TOR-239 (54ed5cc) used to hide this paragraph on a settled run instead,
+  // because TOR-178 (f9825c5) had left summaryLine as the bare confirmed
+  // name with nothing appended and the caption then repeated the heading
+  // verbatim - but the "owner's own call" that comment (and TOR-239's after
+  // it) claimed for removing the count was never a quote, which the
+  // divergence inventory (TOR-256) went looking for and did not find, so
+  // THE RULE puts the template's own text back rather than keeping the
+  // suppression. The guard below - "does this line say anything the heading
+  // does not" - still holds for both states; a settled run's line simply has
+  // something to say again.
   renderSummaryLine() {
     const entry = this.entry;
     const line = entry.summaryLine;
@@ -725,23 +732,33 @@ class RunDetail extends HTMLElement {
     if (canTopUp) {
       const short = t.files.filter((f) => f.captured < f.planned).length;
       const asked = t.count * t.files.length;
-      // THE ARITHMETIC IS THE LEDGER'S SINCE TOR-232, and the prose line goes
-      // quiet for a top-up. These four figures used to be one sentence, and
-      // the accepted design's own card kept both - the sentence AND the rows
-      // saying the same four things - which is this page's most-corrected
-      // defect (TOR-178 removed a line for exactly this reason). The ledger is
-      // the better of the two: labels left, figures right, tabular, so they
-      // can be read against each other rather than parsed out of a paragraph.
+      // THE PROSE LINE RESTATES THE LEDGER'S ARITHMETIC AS A SENTENCE
+      // (TOR-258), exactly as rundetail-b2.css's own settled-state mock draws
+      // it above the ledger: "19 of 24 frames taken — the ceiling asked for
+      // was 8 × 3 file(s), and 5 point(s) are still missing across 2
+      // file(s)." TOR-232 (c392c65) left this line empty for a pure top-up
+      // instead, on the grounds that the sentence and the rows say the same
+      // four figures twice - true, and still the reason the ledger is the
+      // BETTER of the two (labels left, figures right, tabular, readable
+      // against each other) - but "the accepted design's own card kept both"
+      // was that commit's own observation about the template, not an
+      // owner's word for dropping half of what it draws, and THE RULE (the
+      // template is the spec) does not accept the former as the latter. So
+      // the sentence is back, built from the same numbers the ledger below
+      // renders rather than a second copy of that arithmetic.
       //
-      // TOR-240: that emptiness was true only for a top-up ALONE. A cancelled
-      // run can also be one the ledger above prices - the record is settled,
-      // and settled is all canTopUp asks - and this branch used to return
-      // before ever reaching the canRetry branch below, so Retry stood on
-      // screen (againRetry.hidden is set from canRetry alone, above the
-      // branch) with nothing here saying what pressing it does. The ledger
-      // still owns the top-up's arithmetic, so the line is left for retry's
-      // sentence and nothing else - not the two folded into one paragraph.
-      this.againLine.textContent = canRetry ? "Retry " + RETRY_SAME_THING : "";
+      // TOR-240: a cancelled run can also be one the ledger above prices -
+      // the record is settled, and settled is all canTopUp asks - so this
+      // branch is reached whether or not canRetry is also true. When it is,
+      // Retry's own sentence still wins here (that combination is not one
+      // rundetail-b2 draws, and the ledger's arithmetic is the top-up's
+      // regardless of which sentence sits above it), the same as before this
+      // ticket.
+      this.againLine.textContent = canRetry
+        ? "Retry " + RETRY_SAME_THING
+        : t.captured + " of " + asked + " frames taken — the ceiling asked for was " +
+            t.count + " × " + t.files.length + " file(s), and " + t.remaining +
+            " point(s) are still missing across " + short + " file(s).";
       // TOR-50's trap is stated by the second row rather than left implied: -n
       // is frames PER VIDEO FILE, so the ceiling a person meets is the
       // per-file figure times the files selected.

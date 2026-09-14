@@ -1,0 +1,77 @@
+/* GENERATED - docs/acceptance/designguard/gen_inherited.py; do not edit by hand.
+
+   What compare-hud-a draws and does not write: the declarations its render took
+   from torpeek's own stylesheets at ace183e, the commit the templates
+   were drawn on. The template's own patch is the specification for what it
+   writes; this file is the specification for what it left to the stylesheet
+   of its day (TOR-265, owner 2026-09-14: the accepted design is the
+   specification of appearance). Census: compare.
+
+   Only declarations that read the same when the template is rendered on the
+   stylesheets Claude Design serves today (a117202) are rules here; the ones
+   that read two ways are listed at the end, not guarded, because the design
+   itself does not say which reading it means.
+
+   internal/web/designadherence_test.go reads these rules as design rules
+   BELOW every accepted template: a template that writes the same selector
+   and property wins over this file. */
+
+/* compare.css:32 at ace183e - drawn on dialog.compare */
+.compare { color: var(--ink); }
+/* compare.css:84 at ace183e - drawn on select.compare-pick x4 */
+.compare-pick { font: inherit; }
+/* intake.css:161 at ace183e - drawn on button.lightbox-close x3 */
+button { font: inherit; }
+/* framepanel.css:624 at ace183e - drawn on button.lightbox-close */
+.lightbox-close { font-size: 1.15rem; }
+/* compare.css:151 at ace183e - drawn on span.compare-gap-code */
+.compare-gap-code { color: var(--bad); }
+/* compare.css:145 at ace183e - drawn on span.compare-gap-code */
+.compare-gap-code { font-family: var(--mono); }
+/* compare.css:149 at ace183e - drawn on span.compare-gap-code */
+.compare-gap-code { font-size: 1rem; }
+/* compare.css:176 at ace183e - drawn on button.compare-step x4 */
+.compare-step { font: inherit; }
+/* compare.css:176 at ace183e - drawn on button.compare-flip x2 */
+.compare-flip { font: inherit; }
+/* compare.css:207 at ace183e - drawn on span.compare-times */
+.compare-times { color: var(--ink-2); }
+
+/* STATES, from the baseline sheets, each confirmed by the render's forced-state census. */
+/* framepanel.css at ace183e - forced on 1 element(s) */
+.lightbox-close:hover { background: var(--bad); }
+/* framepanel.css at ace183e - forced on 1 element(s) */
+.lightbox-close:focus-visible { outline: 2px solid var(--ink); }
+/* framepanel.css at ace183e - forced on 1 element(s) */
+.lightbox-close:focus-visible { outline-offset: 1px; }
+/* compare.css at ace183e - forced on 2 element(s) */
+.compare-step:focus-visible { outline: 2px solid var(--accent); }
+/* compare.css at ace183e - forced on 2 element(s) */
+.compare-step:focus-visible { outline-offset: 1px; }
+/* compare.css at ace183e - forced on 1 element(s) */
+.compare-flip:focus-visible { outline: 2px solid var(--accent); }
+/* compare.css at ace183e - forced on 1 element(s) */
+.compare-flip:focus-visible { outline-offset: 1px; }
+
+/* NOT GUARDED, and listed so the gap is visible.
+
+   First, declarations that READ TWO WAYS: the template renders them one way
+   on the stylesheets it was drawn on and another on the ones Claude Design
+   serves today. The design does not say which reading it means; the owner
+   decides. Then state rules the render did NOT CONFIRM: a template rule or
+   another stylesheet rule wins in that state, or the state was not forced.
+
+   .compare-arm[data-live="true"] .compare-key { box-shadow: var(--glow); }   (compare.css:78)
+       Claude Design today: (no declaration of its own)
+   .lightbox-close { color: var(--ink); }   (framepanel.css:623)
+       Claude Design today: color: var(--plate-ink)
+   .lightbox-close { background: var(--scrim); }   (framepanel.css:622)
+       Claude Design today: background: var(--accent)
+   .lightbox-close { border: none; }   (framepanel.css:620)
+       Claude Design today: border: 0
+   .lightbox-close { border-radius: 50%; }   (framepanel.css:621)
+       Claude Design today: border-radius: 0
+   button:hover:not(:disabled) { border-color: var(--accent); }   (intake.css, a state the render did not confirm on 4 element(s))
+   .compare-step:hover { background: var(--hover); }   (compare.css, a state the render did not confirm on 2 element(s))
+   .compare-flip:hover { background: var(--hover); }   (compare.css, a state the render did not confirm on 1 element(s))
+*/

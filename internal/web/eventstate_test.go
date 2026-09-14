@@ -778,7 +778,7 @@ e.summaryLine = "Sintel - 3 video file(s)";
 e.stall = { code: "no_peers", since_ms: 4000, observedAt: Date.now() };
 e.runningSince = 1700000000000;
 e.metadataAt = 1700000000500;
-e.progress = "3/9 frames";
+e.progress = "3 of 9 frames";
 e.framesDone = 3;
 e.framesTotal = 9;
 e.videos = [{ index: 0, path: "a.mkv" }];
@@ -997,7 +997,12 @@ func TestEveryEventTypeTheServerCanPublishIsHandled(t *testing.T) {
 		t.Errorf("r1 state = %q, want queued - only run_state may set a row's state, and this "+
 			"session sent just the one", r1.State)
 	}
-	if r1.Name != "Pack" || r1.SummaryLine != "Pack" {
+	// TOR-258: summaryLine is the name plus the file/video counts and total
+	// size (rundetail-b2's own caption shape), not the bare name - this
+	// fixture's two files carry no "length", so the size reads "0 B" rather
+	// than being dropped (0 is a real reading, same rule the run-again
+	// ledger's "absent is not zero" follows one level over).
+	if r1.Name != "Pack" || r1.SummaryLine != "Pack · 2 file(s), 1 video · 0 B" {
 		t.Errorf("metadata_ready did not land: name=%q summaryLine=%q", r1.Name, r1.SummaryLine)
 	}
 	if r1.FileList != 2 || r1.Videos != 1 || !r1.FileListKnown {

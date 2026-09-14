@@ -3,4 +3,4 @@
 package version
 
 // Version is the release this binary claims to be.
-const Version = "1.6.3"
+const Version = "1.7.0"

@@ -81,6 +81,37 @@ type RunSummary struct {
 	// already means: no disk record merged in yet.
 	Selected int `json:"selected"`
 
+	// FramesDone/FramesTotal are a disk record's own "frames landed out of
+	// frames planned" (TOR-123's definition, TOR-257's own reason for
+	// adding this) - the same figure a live run's own event stream already
+	// lets a page compute for itself, frame by frame (events.js's
+	// applyFrameProgress), but read here straight off what a finished run
+	// wrote to disk, for a row this process never watched live: a page
+	// loaded fresh, or one that reconnects after the run it was watching
+	// already ended.
+	//
+	// POINTERS, DELIBERATELY, the same reason Priority above is one: a run
+	// whose record predates cache.Run.Plan (Plan.Count reads back 0) or
+	// whose Selected/Videos name nothing has genuinely nothing to report,
+	// which is a different fact from a run that asked for and captured zero
+	// frames. omitempty on a plain 0 would erase the one real "zero frames
+	// asked" answer this field could ever have; a nil pointer says "absent"
+	// without needing one.
+	//
+	// PER FILE, EACH SELECTED FILE COUNTS Plan.Count TOWARD FramesTotal, and
+	// - for a file in Complete - Plan.Count toward FramesDone too: a file is
+	// only ever added to Complete when core.processFile's own count of
+	// produced frames equals the full plan (engine.go, "produced ==
+	// len(points)"), so a complete file's own manifest never needs opening
+	// to know it captured every point it was asked for. A selected file NOT
+	// in Complete is read for real (frameCounts, below) rather than assumed
+	// to have captured nothing - a run stopped by its own time or traffic
+	// ceiling partway through a file still has real frames on disk for it,
+	// and reporting zero there would be exactly the "0 of 0" this field
+	// exists to avoid guessing.
+	FramesDone  *int `json:"frames_done,omitempty"`
+	FramesTotal *int `json:"frames_total,omitempty"`
+
 	Err string `json:"error,omitempty"`
 
 	// When orders the list: a live entry's most recent lifecycle timestamp
@@ -330,6 +361,12 @@ type diskRun struct {
 	InfoHash, Params, Name, Source string
 	Files, Complete, Selected      int
 	CreatedAt                      time.Time
+	// FramesDone/FramesTotal/FramesOK are frameCounts' own answer for this
+	// one paramDir - see RunSummary's own fields for what they mean and why
+	// they are not merged, unlike Selected/Complete above, across a
+	// torrent's several result sets: a diskRun IS one result set.
+	FramesDone, FramesTotal int
+	FramesOK                bool
 }
 
 // listRuns answers GET /runs: the registry's live and recently finished runs
@@ -454,6 +491,10 @@ func (s *Server) listRuns() []RunSummary {
 				}
 				row.Params = d.Params
 				row.Files, row.Complete, row.Selected = d.Files, d.Complete, d.Selected
+				if d.FramesOK {
+					done, total := d.FramesDone, d.FramesTotal
+					row.FramesDone, row.FramesTotal = &done, &total
+				}
 				if row.Source == "" {
 					row.Source = d.Source
 				}
@@ -476,10 +517,15 @@ func (s *Server) listRuns() []RunSummary {
 		if consumed[i] {
 			continue
 		}
-		out = append(out, RunSummary{
+		row := RunSummary{
 			Source: d.Source, Name: d.Name, InfoHash: d.InfoHash, Params: d.Params,
 			Files: d.Files, Complete: d.Complete, Selected: d.Selected, When: d.CreatedAt,
-		})
+		}
+		if d.FramesOK {
+			done, total := d.FramesDone, d.FramesTotal
+			row.FramesDone, row.FramesTotal = &done, &total
+		}
+		out = append(out, row)
 	}
 
 	sort.SliceStable(out, func(i, j int) bool { return out[i].When.After(out[j].When) })
@@ -501,13 +547,18 @@ func liveWhen(info RunInfo) time.Time {
 
 // walkRuns finds every run.json under root and reads it with cache.LoadRun.
 //
-// It only ever opens run.json, one per run directory - never a file's
-// manifest.json underneath it. run.json alone already answers name,
-// infohash, when, file count and completeness (Videos and Complete); opening
-// every file's manifest as well to double check would turn a listing of
-// fifty runs into fifty times as many file reads for no answer this listing
-// needs - a manifest's frame-by-frame detail is what a future per-run detail
-// request is for, not this one.
+// IT USED TO OPEN ONLY run.json, ONE PER RUN DIRECTORY, and that half of
+// this comment is now history rather than the rule: run.json alone answers
+// name, infohash, when, file count and completeness (Videos and Complete)
+// with no further reads, but not the frame counts TOR-257 added
+// (RunSummary.FramesDone/FramesTotal) - a file NOT in Complete has no
+// number anywhere but its own manifest, and there is no honest way to
+// report "how far did the part that did not finish get" without reading it.
+// frameCounts below is what opens those, and only those: a fully done run
+// (every selected file in Complete) still costs nothing beyond run.json,
+// because a complete file's own count is Plan.Count by the engine's own
+// definition of "complete" (core.processFile, "produced == len(points)") -
+// the manifest read is spent only on the file that actually needs it.
 //
 // root is a user's directory, not something only this process writes into:
 // a directory that is not a run - malformed JSON, a half-written record
@@ -541,16 +592,93 @@ func walkRuns(root string) []diskRun {
 			if !ok {
 				continue
 			}
+			done, total, framesOK := frameCounts(run, output.Layout{Root: root, InfoHash: run.InfoHash, Params: paramDir.Name()})
 			out = append(out, diskRun{
 				InfoHash: run.InfoHash, Params: paramDir.Name(),
 				Name: run.Name, Source: run.Source,
 				Files: len(run.Videos), Complete: len(run.Complete),
-				Selected:  run.SelectedCount(),
-				CreatedAt: run.CreatedAt,
+				Selected:   run.SelectedCount(),
+				CreatedAt:  run.CreatedAt,
+				FramesDone: done, FramesTotal: total, FramesOK: framesOK,
 			})
 		}
 	}
 	return out
+}
+
+// frameCounts is one result set's own "frames landed out of frames planned"
+// (TOR-123's definition), read from what layout's run directory actually
+// holds rather than estimated from Complete/Selected alone.
+//
+// ok=false is "this record has nothing to report", never "zero frames" -
+// the two are different facts, exactly as they are for every other
+// absent-is-not-zero field this package already draws the line for (see
+// RunSummary.FramesDone's own doc). That covers a record written before
+// cache.Run.Plan existed (Plan.Count reads back 0, so there is no ceiling to
+// report against) and one whose Selected/Videos name no file at all.
+//
+// A SELECTED FILE IN Complete NEVER OPENS ITS MANIFEST: core.processFile
+// only adds a file to Complete when it produced every point the plan asked
+// for (engine.go, "produced == len(points)"), so Plan.Count is already the
+// true answer for both halves without reading anything else. A selected
+// file NOT in Complete - still capturing, or stopped by its own ceiling, or
+// one this run never got to - is read for real: len(manifest.Frames) is
+// this set's own ceiling for that one file (one entry per planned point,
+// captured or failed alike) and capturedFrames(m) is how many of them
+// actually produced a frame. A file with no manifest at all yet still
+// counts toward the total - it was asked for - with nothing yet toward
+// done, the same "asked but nothing captured" case Complete/Selected
+// already report about files, now reported in frames.
+func frameCounts(run cache.Run, layout output.Layout) (done, total int, ok bool) {
+	if run.Plan.Count <= 0 {
+		return 0, 0, false
+	}
+	selected := run.Selected
+	if selected == nil {
+		for _, v := range run.Videos {
+			selected = append(selected, v.Index)
+		}
+	}
+	if len(selected) == 0 {
+		return 0, 0, false
+	}
+
+	complete := make(map[int]bool, len(run.Complete))
+	for _, i := range run.Complete {
+		complete[i] = true
+	}
+
+	for _, index := range selected {
+		if complete[index] {
+			done += run.Plan.Count
+			total += run.Plan.Count
+			continue
+		}
+		total += run.Plan.Count
+		path, pok := videoPath(run, index)
+		if !pok {
+			continue
+		}
+		m, mok := cache.LoadManifest(layout.FileDir(index, path))
+		if !mok {
+			continue
+		}
+		// The manifest's OWN point count, not run.Plan.Count again: a set
+		// captured at a different plan (a top-up at a new count writes a
+		// sibling directory, but a record merged from an earlier layout or
+		// a manually edited plan is not impossible) states its own ceiling
+		// per point, and len(m.Frames) is that statement rather than an
+		// assumption this file matches the run's current Plan. Adding it in
+		// (rather than leaving Plan.Count's own contribution above
+		// standing) keeps FramesTotal answering "how many points does the
+		// real record on disk name for this file", the same question
+		// FramesDone already answers for how many of them landed.
+		if len(m.Frames) != run.Plan.Count {
+			total += len(m.Frames) - run.Plan.Count
+		}
+		done += capturedFrames(m)
+	}
+	return done, total, true
 }
 
 // runRecordCounts reads the disk record(s) filed under one infohash and

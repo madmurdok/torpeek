@@ -314,6 +314,7 @@ class FileList extends HTMLElement {
     // list cannot pick up another's parts - which is the whole reason the page
     // can hold several open at once.
     this.pickerEl = this.querySelector(".picker");
+    this.pickerHead = this.querySelector(".picker-head");
     this.pickerTotal = this.querySelector(".picker-total");
     this.pickerTitle = this.querySelector(".picker-title");
     this.pickerList = this.querySelector(".picker-list");
@@ -327,6 +328,7 @@ class FileList extends HTMLElement {
     // and not here is exactly the typo it catches.
     for (const [name, node] of Object.entries({
       pickerEl: this.pickerEl,
+      pickerHead: this.pickerHead,
       pickerTotal: this.pickerTotal,
       pickerTitle: this.pickerTitle,
       pickerList: this.pickerList,
@@ -533,9 +535,19 @@ class FileList extends HTMLElement {
       // (TestEveryColourComesFromAToken).
       item.dataset.video = String(video);
 
-      // A <label> only for a row that has a control to label; a label wrapping
-      // no input is furniture pretending to be interactive.
-      const row = document.createElement(video ? "label" : "span");
+      // ALWAYS A <label> (TOR-259). filelist-c's own template draws
+      // `label.picker-file` for an untickable row too
+      // (docs/templates/filelist-c/FileListC.dc.html's `data-video="false"`
+      // row) - the accepted design is the specification
+      // (docs/results/design-divergence-inventory.md, "THE RULE"), and a
+      // divergent tag counts as one even where the label ends up with
+      // nothing to associate with. It is still safe: a non-video row's label
+      // gets no `for` (video-only, below), and there is no labelable
+      // descendant inside it either - its own .picker-open is a <span>, never
+      // a <button>, and .picker-mark is a <span> too - so it stays exactly as
+      // inert as the <span> this used to be, without the trap the disclosure
+      // note further down warns about for a row that DOES have one.
+      const row = document.createElement("label");
       row.className = "picker-file";
 
       // THE DISCLOSURE (TOR-182), first in the row and the same mark the
@@ -895,11 +907,30 @@ class FileList extends HTMLElement {
             : " at the server's own frame count")
       : "";
 
+    // INFORMATIVE IS WHETHER THIS SAYS ANYTHING BEYOND THE BARE COUNT
+    // (TOR-258), and `suffix || unit || passSpend` already answers it without
+    // a fourth condition to keep in step: `suffix` alone is non-empty for
+    // BOTH reasons the strip earns its place while the list is still being
+    // decided (parked, or fetching), `unit` for a tick still on offer after
+    // that, `passSpend` for a pass already whole but not yet final. A row
+    // with none of the three - a settled or disk row, every video long since
+    // asked and nothing left to price - has nothing this strip says that
+    // .torrent-summary's own caption (detail.css) does not already: the bare
+    // "N file(s), M video" is rundetail-b2's OWN reading of that exact case
+    // (its settled-state mock skips this strip outright, going straight from
+    // the caption to the file list), where filelist-c's own mock of the same
+    // state still draws the bare title - the two templates disagree, and the
+    // caption saying the same thing settles it toward removing the repeat
+    // rather than keeping it.
+    const informative = !!(suffix || unit || passSpend);
     if (!entry.fileListKnown) {
-      return entry.videos.length + " video file(s)" + suffix + unit + passSpend;
+      return { text: entry.videos.length + " video file(s)" + suffix + unit + passSpend, informative };
     }
-    return entry.fileList.length + " file(s), " + entry.videos.length + " video" + suffix + unit +
-      passSpend;
+    return {
+      text: entry.fileList.length + " file(s), " + entry.videos.length + " video" + suffix + unit +
+        passSpend,
+      informative,
+    };
   }
 
   // updateFileCosts re-states every row: whether its box may be clicked, what
@@ -918,8 +949,15 @@ class FileList extends HTMLElement {
     // so the unit in the title and the figure a row would have shown cannot
     // disagree, and both follow the intake count as it is typed. See
     // syncFileList for why this is written here rather than there.
-    this.pickerTitle.textContent =
-      this.fileListTitle(entry.state === "needs-action", n);
+    //
+    // THE WHOLE STRIP GOES WITH AN UNINFORMATIVE TITLE (TOR-258), not just
+    // the text - .picker-total and .picker-armed are already empty/hidden by
+    // this point for the same row (syncSelectAll: Select all is parked-only),
+    // so a strip kept on screen for the bare count alone would be a tinted
+    // band repeating what the caption above the whole list just said.
+    const title = this.fileListTitle(entry.state === "needs-action", n);
+    this.pickerTitle.textContent = title.text;
+    this.pickerHead.hidden = !title.informative;
 
     for (const [index, row] of this.rows) {
       const asked = entry.picked.has(index);

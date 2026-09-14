@@ -23,16 +23,20 @@ import (
 // guard, re-read for TOR-246: the status cell and the name cell must both
 // sit at the row's own top edge (align-self: start) rather than centering
 // inside .run-row's align-items: center - a cell that is the tallest in its
-// row cannot be centered any further inside itself, so its first line (the
-// badge) pins to the row's top regardless of align-items, while a shorter
-// cell keeps being centered into whatever the row's height happens to be
-// and drifts away from it. Measured on a real build (this ticket's own
-// handoff and completion notes carry the numbers): with the align-self rule
-// in place, badge and name shared the same offset from the row's top edge
-// (0px apart) at every meta length tried, from none at all to the
-// pre-existing worst-case stall sentence; without it, the gap opened to
-// 14.13px on the very first non-empty line and grew to 21.56px at that
-// worst case.
+// row cannot be centered any further inside itself, so its first line pins
+// to the row's top regardless of align-items, while a shorter cell keeps
+// being centered into whatever the row's height happens to be and drifts
+// away from it. Measured on a real build (this ticket's own handoff and
+// completion notes carry the numbers, from when the meta line was still the
+// status cell's own - TOR-194 through TOR-256, before TOR-257 moved
+// .run-meta and .run-progress into the name cell and swapped which of the
+// two grows): with the align-self rule in place, badge and name shared the
+// same offset from the row's top edge (0px apart) at every meta length
+// tried, from none at all to the pre-existing worst-case stall sentence;
+// without it, the gap opened to 14.13px on the very first non-empty line and
+// grew to 21.56px at that worst case. The rule itself is unchanged by
+// TOR-257 - it still has to hold for whichever cell of the pair is doing the
+// growing.
 func TestBadgeAndNameNeverCenterAgainstARowTheyDoNotDefine(t *testing.T) {
 	css := stylesheet(t)
 
@@ -41,8 +45,8 @@ func TestBadgeAndNameNeverCenterAgainstARowTheyDoNotDefine(t *testing.T) {
 		t.Errorf(".run-cell-name/.run-cell-status align-self is %q, want \"start\" - "+
 			"without it, .run-row's own align-items: center (below) centers each of these "+
 			"two cells independently inside whatever height the row ends up at, and only the "+
-			"one that happens to define that height (the status cell, once its meta line grows "+
-			"past the other cells' own content) stays pinned to the top", got)
+			"one that happens to define that height (the name cell, since TOR-257, once its "+
+			"meta line grows past the other cells' own content) stays pinned to the top", got)
 	}
 
 	// THE REST OF THE ROW KEEPS align-items: center, UNCHANGED - this pair is
@@ -73,22 +77,24 @@ func TestDeadStatusMetaMaxWidthGuardIsGone(t *testing.T) {
 
 	if strings.Contains(css, "max-width: 11rem;") {
 		t.Error("the served stylesheet still declares max-width: 11rem; somewhere - that is " +
-			"the guard TOR-246 removed from .run-cell-status .run-meta because it was wider " +
+			"the guard TOR-246 removed from the meta line's own cell because it was wider " +
 			"than the 140px track it sat in and had never once bound")
 	}
 
 	// A single-line rule (block() expects a multi-line one closing at "\n}\n"),
 	// so read its own declarations directly off the one line it lives on.
-	i := strings.Index(css, ".run-cell-status .run-meta {")
+	// .run-cell-name, not .run-cell-status, since TOR-257 moved .run-meta (and
+	// .run-progress) into the name cell, matching RunTableA1.dc.html.
+	i := strings.Index(css, ".run-cell-name .run-meta {")
 	if i < 0 {
-		t.Fatal("the served stylesheet has no \".run-cell-status .run-meta {\" rule - overflow: " +
+		t.Fatal("the served stylesheet has no \".run-cell-name .run-meta {\" rule - overflow: " +
 			"hidden and min-height: 0 there are what let this cell's track collapse to 0fr " +
 			"without its own content propagating a minimum")
 	}
 	end := strings.Index(css[i:], "}")
 	line := css[i : i+end]
 	if strings.Contains(line, "max-width") {
-		t.Errorf(".run-cell-status .run-meta still declares a max-width in %q - TOR-246's own "+
+		t.Errorf(".run-cell-name .run-meta still declares a max-width in %q - TOR-246's own "+
 			"decision was to remove the guard, not renumber it, since nothing this cell can "+
 			"show still needs a narrower cap than its own track already provides", line)
 	}
@@ -107,17 +113,21 @@ func TestDeadStatusMetaMaxWidthGuardIsGone(t *testing.T) {
 func TestStatusCellGrowthIsAnAnimatableFrTrackNotABareOne(t *testing.T) {
 	css := stylesheet(t)
 
-	rest := block(t, css, ".run-cell-status {\n  display: grid;")
+	// .run-cell-name, not .run-cell-status: TOR-257 moved .run-meta and
+	// .run-progress into the name cell, matching RunTableA1.dc.html, and the
+	// whole animated-height mechanism (this test's own subject) moved with
+	// them - the status cell now holds only the badge and no longer grows.
+	rest := block(t, css, ".run-cell-name {\n  display: grid;")
 	if got := rest["grid-template-rows"]; got != "auto minmax(0, 0fr) auto" {
-		t.Errorf(".run-cell-status's resting grid-template-rows is %q, want "+
+		t.Errorf(".run-cell-name's resting grid-template-rows is %q, want "+
 			"\"auto minmax(0, 0fr) auto\" - a bare 0fr in the middle track measured as "+
 			"non-animatable on this build (see the rule's own comment)", got)
 	}
 	if got := rest["transition"]; got != "grid-template-rows .2s ease" {
-		t.Errorf(".run-cell-status transition is %q, want \"grid-template-rows .2s ease\"", got)
+		t.Errorf(".run-cell-name transition is %q, want \"grid-template-rows .2s ease\"", got)
 	}
 
-	grown := ".run-cell-status:has(.run-meta.run-meta-has-text) { grid-template-rows: auto minmax(0, 1fr) auto; }"
+	grown := ".run-cell-name:has(.run-meta.run-meta-has-text) { grid-template-rows: auto minmax(0, 1fr) auto; }"
 	if !strings.Contains(css, grown) {
 		t.Errorf("the served stylesheet has no %q rule - this is the grown state the resting "+
 			"grid-template-rows above transitions to once metaLabel has text", grown)
@@ -138,7 +148,7 @@ func TestStatusCellGrowthIsAnAnimatableFrTrackNotABareOne(t *testing.T) {
 	// otherwise false-positive a live-rule check reading the raw text.
 	live := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(css, "")
 	if strings.Contains(live, ":not(:empty)") {
-		t.Error("the served stylesheet keys .run-cell-status's grown state off :not(:empty) - " +
+		t.Error("the served stylesheet keys .run-cell-name's grown state off :not(:empty) - " +
 			"measured on this build, that transitions growing but not shrinking back; the " +
 			"class-based .run-meta-has-text form (run-table.js) is what has to be here instead")
 	}
@@ -147,7 +157,7 @@ func TestStatusCellGrowthIsAnAnimatableFrTrackNotABareOne(t *testing.T) {
 	// same instant change the row already had before this ticket - not a
 	// regression, since that is what every row already did. Single-line
 	// rule, same reason as the max-width check above.
-	reducedLine := ".run-cell-status { transition: none; }"
+	reducedLine := ".run-cell-name { transition: none; }"
 	if !strings.Contains(css, "@media (prefers-reduced-motion: reduce) {") || !strings.Contains(css, reducedLine) {
 		t.Errorf("no %q rule inside an @media (prefers-reduced-motion: reduce) block - "+
 			"without it, a person who asked the OS for less motion still gets the row's own "+

@@ -6,9 +6,9 @@ import (
 )
 
 // TestTopUpProgressReadsLandedFramesNotJustTheHeartbeat guards TOR-167: a
-// top-up's row progress bar (and the "N/M frames" line above it) must read a
-// file's landed-frame count from the frame_ready/frame_skipped stream - the
-// same one the file's own grid is built from - not solely from
+// top-up's row progress bar (and the "N of M frames" line above it, TOR-257)
+// must read a file's landed-frame count from the frame_ready/frame_skipped
+// stream - the same one the file's own grid is built from - not solely from
 // core.Progress's own frames_done.
 //
 // WHY THAT MATTERS. core.Progress's frames_done counts only frames THIS run
