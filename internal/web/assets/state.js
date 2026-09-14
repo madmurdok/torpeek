@@ -312,7 +312,7 @@ function badgeLabel(entry) {
 // TOR-141: a stall reading (or, before there is even a torrent to read
 // peers from, one of startupWait's two phases) takes priority over the plain
 // frame ratio. Distinguishable from a run that is merely slow is that
-// ticket's own acceptance criterion, and showing "4/20 frames" unchanged
+// ticket's own acceptance criterion, and showing "4 of 20 frames" unchanged
 // while a run sits stalled is exactly the failure it names - a slow run's
 // ratio keeps climbing, a stalled one's would not, but nothing about the TEXT
 // says so.
@@ -338,23 +338,27 @@ function metaLabel(entry, now) {
   // the sentence under the name.
   if (entry.state === "queued") return "waiting for a slot";
   if (entry.progress) return entry.progress;
-  // A disk-only row's frame count is not something this page has ever been
-  // told (GET /runs sends Files/Complete/Selected - file counts - and
-  // nothing about frames for a row with no live history here), so it keeps
-  // TOR-121's own file ratio rather than a frame count this page would have
-  // to invent. RunTableA1.dc.html draws "N of M frames" here too; matching
-  // it needs a server-side frame total this page does not have today - open
-  // question, not a client-side wording change.
+  // A run that finished WHILE this page was watching (partial or fully done
+  // - TOR-123's "frames landed out of frames planned" draws no line between
+  // the two) still has its last live framesDone/framesTotal:
+  // applyDone/applyFailed (events.js) clear entry.progress but leave these
+  // two alone. Checked before the disk-record figure below because it is
+  // the fresher of the two for a row this page actually watched finish -
+  // GET /runs is fetched once at load (loadRuns, app.js) and never
+  // refetched just because a run this page is already showing ended.
+  if (entry.framesTotal > 0) return entry.framesDone + " of " + entry.framesTotal + " frames";
+  // A row that arrived already finished - loaded fresh, or read off disk,
+  // never live on this page - has GET /runs' own frames_done/frames_total
+  // instead (RunSummary.FramesDone/FramesTotal, listing.go, TOR-257): read
+  // from the real result set on disk (frameCounts), not estimated, and
+  // genuinely absent (undefined, not 0) rather than guessed when the record
+  // predates cache.Run.Plan or names no selected file.
+  if (entry.recordFramesTotal > 0) return entry.recordFramesDone + " of " + entry.recordFramesTotal + " frames";
+  // TOR-121's own file ratio, the one thing left for a disk row this page
+  // has neither a live nor a recorded frame count for (a result set with no
+  // Plan.Count to report against - see frameCounts' own "absent" case).
   if (entry.disk) return entry.complete + "/" + entry.selected;
   if (entry.error) return entry.error;
-  // TOR-257: a run that finished WHILE this page was watching (partial or
-  // fully done - TOR-123's "frames landed out of frames planned" draws no
-  // line between the two) still has its last live framesDone/framesTotal:
-  // applyDone/applyFailed (events.js) clear entry.progress but leave these
-  // two alone. A row that arrived already finished, never live on this
-  // page, has neither (both default 0) and falls through to blank below,
-  // same reasoning as the disk branch above.
-  if (entry.framesTotal > 0) return entry.framesDone + " of " + entry.framesTotal + " frames";
   return "";
 }
 
@@ -373,7 +377,14 @@ function metaTitle(entry, now) {
       return "the torrent's metadata is in and this pass has begun - nothing has been " +
           "read back from the file yet, and no peer has reported in";
   }
-  if (entry.disk) return entry.complete + " of " + entry.selected + " file(s) complete";
+  // The file-count sentence stays the disk tooltip only for the row
+  // metaLabel itself had nothing better for (no live, no recorded frame
+  // count) - once either exists, the label already says frames and the
+  // tooltip repeating the same figure as a sentence would say nothing a
+  // hover was worth.
+  if (entry.disk && !(entry.framesTotal > 0) && !(entry.recordFramesTotal > 0)) {
+    return entry.complete + " of " + entry.selected + " file(s) complete";
+  }
   return metaLabel(entry, now);
 }
 
@@ -937,6 +948,14 @@ function newRunState(id) {
     // it also meant the shape of an entry could not be read off one place -
     // which is the whole of what this module is for.
     framesDone: 0, framesTotal: 0,
+    // recordFramesDone/recordFramesTotal are GET /runs' own frames_done/
+    // frames_total (listing.go's RunSummary, TOR-257) - a DIFFERENT pair
+    // from framesDone/framesTotal just above, on purpose: those are this
+    // session's own live reading and these are what a finished run's disk
+    // record says, read once at loadRuns and never touched again this
+    // session's own heartbeats. null, not 0, until GET /runs actually
+    // carries a value - the same "absent, not zero" priority (below) draws.
+    recordFramesDone: null, recordFramesTotal: null,
     files: 0, complete: 0, selected: 0,
     // partial is GET /runs' own "partial" field (RunSummary.Partial in
     // listing.go, TOR-80) - false here for the same reason files/complete/

@@ -15,6 +15,7 @@ import (
 
 	"github.com/madmurdok/torpeek/internal/cache"
 	"github.com/madmurdok/torpeek/internal/core"
+	"github.com/madmurdok/torpeek/internal/manifest"
 )
 
 // writeRun writes a run record directly where the engine would -
@@ -663,6 +664,78 @@ func TestDiskRowIsPartialWhenASelectedFileHasNoFrames(t *testing.T) {
 	}
 	if !row.Partial() {
 		t.Errorf("row is Done, want Partial: a selected file (index 2) has no frames: %+v", row)
+	}
+}
+
+// TestDiskRowFramesAreReadFromTheRealResultNotEstimated is TOR-257's guard on
+// RunSummary.FramesDone/FramesTotal: a two-file row, one file complete (4 of
+// 4, by Complete alone - Plan.Count is the true answer there and nothing on
+// disk needs opening to know it) and one selected-but-not-complete file whose
+// own manifest (partialManifest, again_test.go's own fixture: 2 taken of 4
+// asked, the other 2 recorded as failed points) says exactly 2 of 4. The
+// combined row has to read 6 of 8 - the SUM of two real, different files'
+// worth of frames, not Plan.Count times Selected (which would say 8 of 8 and
+// hide the failed points) and not Complete-alone arithmetic (which has no
+// number for the second file at all).
+func TestDiskRowFramesAreReadFromTheRealResultNotEstimated(t *testing.T) {
+	root := t.TempDir()
+	const hash = "7777000000000000000000000000000000000f"
+
+	run := cache.Run{
+		Version:  cache.Version,
+		InfoHash: hash,
+		Name:     "One Whole File, One Half File",
+		Plan:     cache.Plan{Count: 4, Start: 0.05, End: 0.95},
+		Videos:   []cache.File{{Index: 0, Path: "a.mkv"}, {Index: 1, Path: "b.mkv"}},
+		Selected: []int{0, 1},
+		Complete: []int{0},
+	}
+	buildCachedRun(t, root, hash, "deadbeef", run, partialManifest(1, "b.mkv", 2, 4, manifest.Cost{}))
+
+	cfg := DefaultConfig()
+	cfg.OutputRoot = root
+	_, ts := newTestServerWithConfig(t, cfg, (&fakeRun{}).runner)
+
+	row := findByHash(t, listRuns(t, ts.URL), hash)
+	if row.FramesDone == nil || row.FramesTotal == nil {
+		t.Fatalf("row FramesDone/FramesTotal = %v/%v, want both present: this run has a Plan and a real "+
+			"manifest for its unfinished file", row.FramesDone, row.FramesTotal)
+	}
+	if *row.FramesDone != 6 || *row.FramesTotal != 8 {
+		t.Errorf("row frames = %d of %d, want 6 of 8 (file 0: 4 of 4 by Complete alone; "+
+			"file 1's own manifest: 2 of 4)", *row.FramesDone, *row.FramesTotal)
+	}
+}
+
+// TestDiskRowFramesAbsentWithoutAPlanOrASelection is the "absent is never
+// zero" half: a record cache.Run.Plan predates (Plan.Count reads back 0, the
+// same pre-TOR-65 shape TestPreTOR65RecordDegradesHonestly exercises for
+// Selected/Complete) has no ceiling to report frames against at all, so the
+// row must carry neither field - not "0 of 0", which would read as a run
+// that asked for and captured nothing.
+func TestDiskRowFramesAbsentWithoutAPlanOrASelection(t *testing.T) {
+	root := t.TempDir()
+	const hash = "8888000000000000000000000000000000000f"
+
+	// No Plan key at all, same as TestPreTOR65RecordDegradesHonestly's own
+	// fixture - a record written before cache.Run.Plan existed.
+	writeRun(t, root, hash, "deadbeef", cache.Run{
+		Version:  cache.Version,
+		InfoHash: hash,
+		Name:     "Old Record, No Plan",
+		Videos:   []cache.File{{Index: 0, Path: "a.mkv"}},
+		Complete: []int{0},
+	})
+
+	cfg := DefaultConfig()
+	cfg.OutputRoot = root
+	_, ts := newTestServerWithConfig(t, cfg, (&fakeRun{}).runner)
+
+	row := findByHash(t, listRuns(t, ts.URL), hash)
+	if row.FramesDone != nil || row.FramesTotal != nil {
+		t.Errorf("row FramesDone/FramesTotal = %v/%v, want both absent: a record with no Plan.Count "+
+			"has no ceiling to report frames against, and reporting 0 would misread as a run that "+
+			"captured nothing rather than one that cannot say", row.FramesDone, row.FramesTotal)
 	}
 }
 
