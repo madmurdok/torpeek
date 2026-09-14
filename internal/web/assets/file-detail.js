@@ -125,6 +125,15 @@ function setServices(services) {
 // BODY is what fills the slot, and it is a template here for the reason
 // run-detail.js's header gives: there is one per video file of every torrent,
 // and index.html has never held it.
+// ORDER SINCE TOR-260: meta, links, progress, REACH, GRID, regen - matching
+// FileDetailPlate.dc.html, which puts the frame grid before Regenerate and
+// Compare and hangs the panel's own bottom room on .file-regen's
+// margin-bottom rather than on the slot's padding (see filelist.css's
+// .file-detail for the other half of that swap). TOR-195's original order put
+// the controls third of six; the inventory (TOR-256) found that was never the
+// design's own order, and the template is the specification now (the owner,
+// 2026-09-14) - so this reorder is the one filelist.css's old comment said
+// TOR-195 chose not to make.
 const BODY =
   '<section class="meta">' +
     '<h3 class="meta-title">' +
@@ -139,6 +148,28 @@ const BODY =
     "</div>" +
   "</section>" +
   '<p class="file-links" hidden></p>' +
+  '<p class="file-progress" hidden></p>' +
+  // The picture of the product (TOR-111): how little of the file the run
+  // actually ordered. Above the grid because the grid is what those
+  // pieces bought. The swarm chip beside the strip is TOR-142's one
+  // surviving idea (TOR-153 merged its separate track into this row,
+  // once the two turned out to say "41 of 197" twice) - see renderReach's
+  // own doc for why the chip stays a separate shape rather than a fill
+  // sharing the strip's own axis.
+  //
+  // THE CHIP'S TEXT IS A TEXT NODE OF .avail-swarm ITSELF, not a wrapped
+  // span (TOR-260 matched FileDetailPlate.dc.html's own markup, which has
+  // none): nothing ever styled a separate span here, so the wrapper bought
+  // nothing and cost the comparison a false "(empty)" reading on the div's
+  // own text. renderAvail's own text node is appended in mount().
+  '<figure class="reach" hidden>' +
+    '<div class="reach-body">' +
+      '<div class="reach-strip" role="img"></div>' +
+      '<div class="avail-swarm"><span class="avail-swarm-dot"></span></div>' +
+    "</div>" +
+    '<figcaption class="reach-note"></figcaption>' +
+  "</figure>" +
+  '<div class="grid"></div>' +
   '<p class="file-regen">' +
     '<label class="file-regen-label">Frames' +
       '<input class="file-regen-count" type="number" min="1" step="1" inputmode="numeric"' +
@@ -149,24 +180,7 @@ const BODY =
     // step later: Regenerate is how a second result set comes to exist,
     // and this is what a second set is FOR (TOR-109).
     '<button type="button" class="file-compare">Compare…</button>' +
-  "</p>" +
-  '<p class="file-progress" hidden></p>' +
-  // The picture of the product (TOR-111): how little of the file the run
-  // actually ordered. Above the grid because the grid is what those
-  // pieces bought. The swarm chip beside the strip is TOR-142's one
-  // surviving idea (TOR-153 merged its separate track into this row,
-  // once the two turned out to say "41 of 197" twice) - see renderReach's
-  // own doc for why the chip stays a separate shape rather than a fill
-  // sharing the strip's own axis.
-  '<figure class="reach" hidden>' +
-    '<div class="reach-body">' +
-      '<div class="reach-strip" role="img"></div>' +
-      '<div class="avail-swarm"><span class="avail-swarm-dot"></span>' +
-        '<span class="avail-swarm-text"></span></div>' +
-    "</div>" +
-    '<figcaption class="reach-note"></figcaption>' +
-  "</figure>" +
-  '<div class="grid"></div>';
+  "</p>";
 
 function bitrateLabel(bps) {
   if (!bps) return "";
@@ -383,12 +397,16 @@ class FileDetail extends HTMLElement {
   // the expansion stolen back to file zero.
   //
   // One level inside that, the summary - specs and tracks - has its own
-  // accordion (TOR-71), collapsed by default with no auto-expand exception:
-  // the frames are what the file was opened for, the metadata is a detail on
-  // top of that. Same shape as the file-level toggle - a header button plus a
-  // body whose `hidden` attribute is the only thing collapse touches - and the
-  // same rule: fentry.metaExpanded changes only inside setMetaExpanded, called
-  // from exactly two places (the toggle's click handler, and once here at
+  // accordion (TOR-71). OPEN BY DEFAULT SINCE TOR-260: TOR-71's own argument
+  // for starting it collapsed ("the frames are what the file was opened for,
+  // the metadata is a detail on top of that") lost to the template
+  // (FileDetailPlate.dc.html draws it open, and the owner has since reported
+  // "no metadata" against a panel that opened collapsed under an
+  // already-populated summary line). Same shape as the file-level toggle - a
+  // header button plus a body whose `hidden` attribute is the only thing
+  // collapse touches - and the same rule: fentry.metaExpanded changes only
+  // inside setMetaExpanded, called from exactly two places (the toggle's click
+  // handler, and once here at
   // creation), so a later file_started re-filling .specs/.tracks in place can
   // never reopen or reclose it.
   mount(entry, index, row) {
@@ -428,7 +446,6 @@ class FileDetail extends HTMLElement {
     this.compareGo = this.querySelector(".file-compare");
     this.progress = this.querySelector(".file-progress");
     this.availSwarm = this.querySelector(".avail-swarm");
-    this.availSwarmText = this.querySelector(".avail-swarm-text");
     this.reach = this.querySelector(".reach");
     this.reachStrip = this.querySelector(".reach-strip");
     this.reachNote = this.querySelector(".reach-note");
@@ -456,7 +473,6 @@ class FileDetail extends HTMLElement {
       compareGo: this.compareGo,
       progress: this.progress,
       availSwarm: this.availSwarm,
-      availSwarmText: this.availSwarmText,
       reach: this.reach,
       reachStrip: this.reachStrip,
       reachNote: this.reachNote,
@@ -464,6 +480,16 @@ class FileDetail extends HTMLElement {
     })) {
       if (!node) throw new Error("file-detail: no " + name + " inside the element");
     }
+
+    // A plain Text node appended after the dot, not a queried span (TOR-260):
+    // BODY no longer wraps the chip's reading in its own element, matching
+    // FileDetailPlate.dc.html's `<div class="avail-swarm">...<span
+    // class="avail-swarm-dot"></span>2.41×</div>` exactly. Appended after the
+    // loud-throw check above, so a missing .avail-swarm still fails by name
+    // instead of on this line. Text.textContent is the node's own data, so
+    // renderAvail's assignment to it works unchanged on either shape.
+    this.availSwarmText = document.createTextNode("");
+    this.availSwarm.append(this.availSwarmText);
 
     // THE TWO INNER LEVELS OF THE PAGE'S THREE DISCLOSURES (TOR-212), built
     // here because this is the moment both their toggles and both their
@@ -560,7 +586,16 @@ class FileDetail extends HTMLElement {
     this.metaToggle.addEventListener("click", () => {
       this.setMetaExpanded(!this.fentry.metaExpanded);
     });
-    this.setMetaExpanded(false);
+    // OPEN BY DEFAULT SINCE TOR-260, reversing the collapsed start this
+    // method's own doc used to argue for. FileDetailPlate.dc.html draws
+    // `meta-toggle aria-expanded="true"` with .meta-body undressed of
+    // `hidden` - the template never drew a collapsed Metadata panel, and the
+    // owner reported "no metadata" against a build where it started closed
+    // under an already-populated summary line (docs/results/
+    // design-divergence-inventory.md, FileDetail). Every file starts open,
+    // unconditionally - there is no auto-expand EXCEPTION any more because
+    // there is nothing to except: this is simply the panel's initial state.
+    this.setMetaExpanded(true);
 
     // Drawn once immediately, from whatever this entry already knows (a swarm
     // reading from GET /runs' own "live" object may already be sitting on
@@ -655,8 +690,10 @@ class FileDetail extends HTMLElement {
     // reason for. It used to be hidden while the file was expanded, because
     // "the collapsed-only summary line and the specs panel say the same thing
     // two different ways" - but that premise stopped being true when TOR-71
-    // put the specs behind their own disclosure, collapsed by default: opening
-    // a file now takes the resolution and the frame count off screen and
+    // put the specs behind their own disclosure. Collapsed by default at the
+    // time TOR-182 was written, open by default since TOR-260 (the template's
+    // own initial state) - either way it is a state a person can toggle, and
+    // closing it takes the resolution and the frame count off screen and
     // replaces them with nothing.
     //
     // The move is what makes keeping it the better answer rather than merely
@@ -669,7 +706,9 @@ class FileDetail extends HTMLElement {
   // the single method that may change whether a file's metadata (.specs and
   // .tracks) is on screen, called from exactly two places - the metadata
   // toggle's own click handler, and once at mount to start every file's
-  // metadata collapsed, with no auto-expand exception. No event that rebuilds
+  // metadata OPEN (TOR-260, matching FileDetailPlate.dc.html's own
+  // `aria-expanded="true"`), unconditionally - there is no auto-expand
+  // exception because there is nothing to except. No event that rebuilds
   // .specs/.tracks in place (renderFileMeta) touches fentry.metaExpanded, so a
   // person who opens the metadata keeps it open through every event that
   // follows.
