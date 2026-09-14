@@ -461,6 +461,7 @@ func TestEverythingHiddenFromJSCanActuallyBeHidden(t *testing.T) {
 	// `display` would be beaten by nothing else on the list.
 	selector := map[string][]string{
 		"pickerEl":    {".picker"},
+		"pickerHead":  {".picker-head"},
 		"pickerAll":   {".picker-all"},
 		"pickerArmed": {".picker-armed"},
 		// The FOUR disclosure regions, hidden by accordion.js and nothing
