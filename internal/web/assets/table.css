@@ -834,6 +834,16 @@ run-table { display: block; }
    treat symmetrically. */
 .run-cell-name:has(.run-meta.run-meta-has-text) { grid-template-rows: auto minmax(0, 1fr) auto; }
 .run-cell-name .run-meta { overflow: hidden; min-height: 0; }
+/* TOR-263: the meta line and the progress bar start at the NAME, not at the
+   chevron. runtable-a1 draws name, meta and bar on one left edge, and
+   accordion-scale puts the level-1 mark in front of the name; honouring both
+   means indenting the two lines under the name by exactly what stands in
+   front of it - .disclosure-mark's .7em box plus .run-row-main's .3rem gap,
+   the em being .run-grid's .82rem, which is the row's own font-size. Written
+   in rem because .run-meta sets its own smaller font-size, where .7em would
+   resolve to a different width. */
+.run-cell-name > .run-meta,
+.run-cell-name > .run-progress { margin-left: calc(.82rem * .7 + .3rem); }
 /* A person who asked the OS for less motion gets today's instant change,
    which is not a regression for them - it is what every row already does
    without this rule. Verified by toggling the emulated media feature, not
