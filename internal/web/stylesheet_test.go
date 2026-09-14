@@ -1307,11 +1307,14 @@ func TestSaveTorrentSitsInTheHeaderBesideCancel(t *testing.T) {
 	live := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(js, "")
 	live = regexp.MustCompile(`(?m)//[^\n]*`).ReplaceAllString(live, "")
 
-	header := strings.Index(live, `'<header class="run-detail-header">'`)
+	// TOR-258: <div>, not <header> (rundetail-b2.css:24) - the tag changed,
+	// the group and its fixed order did not, so this guard now looks for the
+	// div and its own close.
+	header := strings.Index(live, `'<div class="run-detail-header">'`)
 	if header < 0 {
 		t.Fatal("run-detail.js has no .run-detail-header template to check")
 	}
-	headerEnd := strings.Index(live[header:], `"</header>"`)
+	headerEnd := strings.Index(live[header:], `"</div>"`)
 	if headerEnd < 0 {
 		t.Fatal("the .run-detail-header template is never closed")
 	}

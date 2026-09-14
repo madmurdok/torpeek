@@ -13,7 +13,7 @@ import (
 // (rundetailb2_test.go's own header explains that move), drawn wherever
 // entry.summaryLine is non-empty. For a parked row that sentence earns its
 // place - it appends the video count and "none captured yet", which
-// h2.run-detail-title does not say - but for a settled run summaryLine
+// span.run-detail-title does not say - but for a settled run summaryLine
 // IS the bare confirmed name (events.js's applyMetadataReady; TOR-178 took
 // the only other thing it used to say, the selection count, back out of it
 // a run ago). So the caption ended up repeating the heading verbatim, 40px
@@ -283,7 +283,7 @@ func runNameStatedTwiceDriver(t *testing.T) nameStatedTwiceResult {
 }
 
 // TestASettledRunsCaptionDoesNotRepeatItsOwnHeading is the bug exactly:
-// h2.run-detail-title and .torrent-summary must never say the same thing on
+// span.run-detail-title and .torrent-summary must never say the same thing on
 // a settled run. Checked by comparing the two DRAWN strings against each
 // other, not against a literal "Big Buck Bunny (2008)" copied into this
 // test - the defect is that TWO PLACES say the same thing, and a test that

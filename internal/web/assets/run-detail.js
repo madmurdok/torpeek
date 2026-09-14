@@ -144,9 +144,14 @@ function setServices(services) {
 // by build() below, which is where the note about it being the last block in
 // this pane lives.
 const DETAIL =
-  '<header class="run-detail-header">' +
+  // A <div>, not a <header> (rundetail-b2.css:24) - the row's badge, name and
+  // pinned controls, without the landmark role a real page header carries.
+  // .run-detail-title is a <span> for the same reason (rundetail-b2.css:26):
+  // detail.css states its own size and weight either way, so nothing here
+  // depended on either tag beyond the one it names in its own CSS selector.
+  '<div class="run-detail-header">' +
     '<span class="run-badge"></span>' +
-    '<h2 class="run-detail-title"></h2>' +
+    '<span class="run-detail-title"></span>' +
     // THE PINNED GROUP: Save .torrent, Send to my client, Cancel, in that
     // order and no other.
     //
@@ -190,7 +195,7 @@ const DETAIL =
       '<button type="button" class="torrent-send" hidden>Send to my client</button>' +
       '<button class="run-detail-cancel" type="button" data-idle>Cancel</button>' +
     '</span>' +
-  "</header>" +
+  "</div>" +
   '<p class="run-detail-error" hidden></p>' +
   // What is left of .torrent-actions once Send moved up into the header
   // (TOR-232): the note reporting what a send did, alone. It is a status
