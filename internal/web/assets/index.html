@@ -169,16 +169,20 @@
 <compare-dialog>
 <dialog id="compare" class="compare">
   <button id="compare-close" class="lightbox-close" type="button" aria-label="Close">&times;</button>
-  <header class="compare-head">
-    <label class="compare-arm" data-arm="a">
+  <!-- div, not header/label (compare-hud-a, TOR-262): the template draws
+       plain divs here, and each <select> already carries its own
+       aria-label, so a <label> wrapper was buying only a bigger mouse
+       target over the number chip, not an accessible name. -->
+  <div class="compare-head">
+    <div class="compare-arm" data-arm="a">
       <span class="compare-key" aria-hidden="true">1</span>
       <select id="compare-a" class="compare-pick" aria-label="The first set to compare"></select>
-    </label>
-    <label class="compare-arm" data-arm="b">
+    </div>
+    <div class="compare-arm" data-arm="b">
       <span class="compare-key" aria-hidden="true">2</span>
       <select id="compare-b" class="compare-pick" aria-label="The second set to compare"></select>
-    </label>
-  </header>
+    </div>
+  </div>
 
   <!-- tabindex, so the keys work the moment it opens without a person having
        to find something to focus first; the buttons below do the same jobs
