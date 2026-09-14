@@ -9,27 +9,40 @@ import (
 	"testing"
 )
 
-// TOR-239: TOR-232 turned .torrent-summary into the file list's caption
+// TOR-232 turned .torrent-summary into the file list's caption
 // (rundetailb2_test.go's own header explains that move), drawn wherever
 // entry.summaryLine is non-empty. For a parked row that sentence earns its
 // place - it appends the video count and "none captured yet", which
-// span.run-detail-title does not say - but for a settled run summaryLine
-// IS the bare confirmed name (events.js's applyMetadataReady; TOR-178 took
-// the only other thing it used to say, the selection count, back out of it
-// a run ago). So the caption ended up repeating the heading verbatim, 40px
-// below it, on every settled run.
+// span.run-detail-title does not say.
 //
-// THIS IS A RESTYLE BUG, NOT A CONTENT BUG - the CAUSE is TOR-232 deciding
-// this line should always be drawn, not events.js writing the wrong text -
-// which is exactly what makes a text guard on today's exact strings the
-// wrong shape of guard (this file's own header, and stylesheet_test.go's,
-// both make the same point about a different restyle). So this drives the
-// REAL event layer (state.js + events.js, unmodified, imported from the
-// embedded FS - eventstate_test.go's own pattern) into both a settled run
-// and a parked row exactly as the socket would, mounts the REAL run-detail.js
-// element over the DOM shim rundetailb2_test.go already built and proved
-// out, and reads back what the two elements actually rendered - not what the
-// source merely says they should.
+// A SETTLED RUN USED TO BE DIFFERENT, AND THAT WAS TOR-239 (54ed5cc): with
+// summaryLine reading the bare confirmed name (events.js's applyMetadataReady;
+// TOR-178, f9825c5, had taken the file count back out of it "on the owner's
+// own call"), the caption repeated the heading verbatim, 40px below it, on
+// every settled run - so TOR-239 hid it whenever the two agreed.
+//
+// TOR-258 UNDOES THAT SUPPRESSION RATHER THAN KEEPING IT, because the
+// divergence inventory (TOR-256, docs/results/design-divergence-inventory.md)
+// went looking for the owner's own words behind TOR-178's removal and TOR-239's
+// restyle and found neither - a comment calling something "the owner's own
+// call" is not the quote THE RULE requires, and rundetail-b2.css's own comment
+// says in as many words what this caption is for: "the release title, how many
+// files, how many of them video, the size". So a settled run's summaryLine now
+// states all four (events.js's applyMetadataReady), which makes the caption
+// differ from the heading on its own terms - the count and size are real
+// content the heading never carried, not a suppression rule keeping two
+// strings from colliding.
+//
+// THE INVARIANT THIS FILE STILL GUARDS DID NOT CHANGE: whatever the caption
+// draws, it must never be a verbatim echo of the heading. Only the mechanism
+// did - not by hiding the line when it would collide, but by giving it
+// something to say that the heading does not. So this drives the REAL event
+// layer (state.js + events.js, unmodified, imported from the embedded FS -
+// eventstate_test.go's own pattern) into both a settled run and a parked row
+// exactly as the socket would, mounts the REAL run-detail.js element over the
+// DOM shim rundetailb2_test.go already built and proved out, and reads back
+// what the two elements actually rendered - not what the source merely says
+// they should.
 const nameStatedTwiceDriver = `
 globalThis.customElements = { define() {} };
 
@@ -194,10 +207,10 @@ E.apply({
 E.apply({
   type: "metadata_ready", run: "settled", name: "Big Buck Bunny (2008)",
   infohash: "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
-  videos: [{ index: 0, path: "Big Buck Bunny (2008)/movie.mkv" }],
+  videos: [{ index: 0, path: "Big Buck Bunny (2008)/movie.mkv", length: 1073741824 }],
   files: [
-    { index: 0, path: "Big Buck Bunny (2008)/movie.mkv" },
-    { index: 1, path: "Big Buck Bunny (2008)/movie.nfo" },
+    { index: 0, path: "Big Buck Bunny (2008)/movie.mkv", length: 1073741824 },
+    { index: 1, path: "Big Buck Bunny (2008)/movie.nfo", length: 1073741824 },
   ],
   selected: [0],
 });
@@ -282,23 +295,21 @@ func runNameStatedTwiceDriver(t *testing.T) nameStatedTwiceResult {
 	return out
 }
 
-// TestASettledRunsCaptionDoesNotRepeatItsOwnHeading is the bug exactly:
-// span.run-detail-title and .torrent-summary must never say the same thing on
-// a settled run. Checked by comparing the two DRAWN strings against each
-// other, not against a literal "Big Buck Bunny (2008)" copied into this
-// test - the defect is that TWO PLACES say the same thing, and a test that
-// pins one exact string would pass again the moment some other duplicate
-// text took its place (a size, an infohash fragment, anything restyled in
-// the same way TOR-232 restyled this).
+// TestASettledRunsCaptionStatesFilesVideosAndSize is TOR-258's replacement for
+// the bug TOR-239 used to guard by hiding the line: rundetail-b2.css's own
+// comment names what this caption says - "the release title, how many files,
+// how many of them video, the size" - and this checks all four actually
+// arrive, from the REAL event layer, not a literal string pinned in this
+// test. The driver's fixture is two files (one video at 1 GiB, one .nfo at
+// 1 GiB) so file/video counts and the total (2.0 GB, bytesLabel's own
+// rounding) are checked against arithmetic done here independently of
+// events.js's, not against a copy of its formula.
 //
-// THE GUARD AGAINST THE DEGENERATE FIX, in the same spirit as
-// TestWireBailsQuietlyRatherThanThrowingOnAMissingPart's own note in
-// settle_test.go: "hide it whenever the state is settled/done/etc." would
-// read right in English and still be one rename of a state string away from
-// silently regressing, because it does not track WHY the caption is empty.
-// This test does not care what decided it - only that whatever the caption
-// draws, when it draws at all, is never a verbatim echo of the heading.
-func TestASettledRunsCaptionDoesNotRepeatItsOwnHeading(t *testing.T) {
+// THE INVARIANT THIS TEST INHERITS FROM TOR-239 IS UNCHANGED: whatever the
+// caption draws must never be a verbatim echo of the heading - checked here
+// by construction (the caption states the file/video counts and size, none
+// of which the heading names) rather than left implicit.
+func TestASettledRunsCaptionStatesFilesVideosAndSize(t *testing.T) {
 	got := runNameStatedTwiceDriver(t)
 
 	s := got.Settled
@@ -306,30 +317,39 @@ func TestASettledRunsCaptionDoesNotRepeatItsOwnHeading(t *testing.T) {
 		t.Fatal("the settled run's heading is empty - the driver did not confirm a name at all, " +
 			"which would make the rest of this test meaningless")
 	}
-	if !s.CaptionHidden {
-		t.Errorf("a settled run's .torrent-summary is not hidden (text %q) - its heading already "+
-			"reads %q, so a caption that draws at all here has nothing left to say that is not a "+
-			"repeat of it", s.CaptionText, s.Title)
+	if s.CaptionHidden {
+		t.Fatalf("a settled run's .torrent-summary is hidden (heading %q) - rundetail-b2's own "+
+			"settled-state mock draws this caption with the file count, video count and size, none "+
+			"of which the heading says, so there is no longer a reason to hide it", s.Title)
 	}
 	if s.CaptionText == s.Title {
 		t.Errorf("a settled run's caption (%q) is exactly its own heading - the torrent's name is "+
-			"stated twice, 40px apart, which is TOR-239 exactly", s.CaptionText)
+			"stated twice, 40px apart, which is the bug TOR-239 first found", s.CaptionText)
+	}
+	want := s.Title + " · 2 file(s), 1 video · 2.0 GB"
+	if s.CaptionText != want {
+		t.Errorf("a settled run's caption is %q, want %q - rundetail-b2's own caption reads "+
+			"\"TITLE · N file(s), M video · SIZE\" (its own mock: \"Tears of Steel (2012) 1080p · "+
+			"4 file(s), 3 video · 1.5 GB\"), and this driver's fixture is 2 files (1 video) at "+
+			"1 GiB each, for a 2.0 GB total", s.CaptionText, want)
 	}
 }
 
-// TestAParkedRowsCaptionIsUnchanged is criterion 3: the fix above must not
-// have taken the parked row's caption down with it. A parked row's
-// summaryLine still says something the heading does not - how many video
-// files, and that nothing is captured yet - so its caption still draws, and
-// still carries that sentence rather than the bare name.
+// TestAParkedRowsCaptionIsUnchanged is criterion 3: TOR-258's change to the
+// settled-run branch above must not have taken the parked row's caption down
+// with it - applyNeedsAction is a different function and this ticket left it
+// alone. A parked row's summaryLine still says something the heading does
+// not - how many video files, and that nothing is captured yet - so its
+// caption still draws, and still carries that sentence rather than the bare
+// name.
 func TestAParkedRowsCaptionIsUnchanged(t *testing.T) {
 	got := runNameStatedTwiceDriver(t)
 
 	p := got.Parked
 	if p.CaptionHidden {
 		t.Fatalf("a parked row's .torrent-summary is hidden - it has something to say the heading "+
-			"does not (%q used to draw under %q), and TOR-239's fix must not have suppressed that "+
-			"along with the settled-run duplicate", p.CaptionText, p.Title)
+			"does not (%q used to draw under %q), and TOR-258's settled-run change must not have "+
+			"suppressed that too", p.CaptionText, p.Title)
 	}
 	if p.CaptionText == p.Title {
 		t.Errorf("a parked row's caption (%q) is exactly its own heading (%q) - it should still carry "+

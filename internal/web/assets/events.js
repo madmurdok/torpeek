@@ -36,6 +36,7 @@
 // an ES module.
 
 import {
+  bytesLabel,
   cancellable,
   fileEntryFor,
   gridCells,
@@ -416,13 +417,25 @@ function applyMetadataReady(entry, ev) {
   // a file list goes through - a live run, and the replay a disk row's
   // reopen produces.
   applyFileList(entry, ev);
-  // TOR-178: this used to also state how many of the torrent's video
-  // files this run had picked ("N of M ... selected"). The owner asked
-  // for that gone - the row's own badge (DONE/PARTIAL) already carries
-  // whether this run's selection came out whole. This paragraph's other
-  // job, carrying the torrent's name, is untouched - see
-  // .torrent-summary's own doc in the detail template.
-  entry.summaryLine = ev.name;
+  // TOR-258: rundetail-b2.css's own comment says what this caption is FOR -
+  // "the release title, how many files, how many of them video, the size" -
+  // and its own settled-state mock draws all four ("Tears of Steel (2012)
+  // 1080p · 4 file(s), 3 video · 1.5 GB"), not the bare name TOR-178 (commit
+  // f9825c5) left here. That commit says "the owner asked for [the file
+  // count] gone"; the inventory that found every divergence against the
+  // accepted templates (TOR-256, docs/results/design-divergence-inventory.md)
+  // went looking for that quote and did not find one, so THE RULE (the
+  // template is the spec unless the owner's own words except it) applies:
+  // the count is back, with the video count and the total size beside it,
+  // exactly as the template draws them. There is no separate "release title"
+  // field to prettify ev.name with (no parser for it exists anywhere in this
+  // program), so the name is the same string the heading above already
+  // shows - the caption differs from the heading in its own right once the
+  // counts and size are appended, which is what namestatedtwice_test.go
+  // actually guards (see renderSummaryLine's own doc in run-detail.js).
+  entry.summaryLine = ev.name + " · " + entry.fileList.length + " file(s), " +
+    entry.videos.length + " video · " +
+    bytesLabel(entry.fileList.reduce((sum, f) => sum + (f.length || 0), 0));
   view.syncEntry(entry);
   view.log(entry, "metadata: " + ev.name + " (" + ev.infohash + ")");
 }

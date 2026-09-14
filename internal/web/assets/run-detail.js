@@ -592,8 +592,9 @@ class RunDetail extends HTMLElement {
   }
 
   // renderSummaryLine draws the sentence under the header from
-  // entry.summaryLine - the torrent's own confirmed name, or for a parked one
-  // the name plus what it holds and that nothing is captured yet.
+  // entry.summaryLine - the torrent's own confirmed name plus its file
+  // count, video count and total size for a settled one, or for a parked
+  // one the name plus what it holds and that nothing is captured yet.
   //
   // ONE FUNCTION, so the paragraph can never be left visible and empty or
   // filled and hidden: an empty string IS the absence, exactly the rule
@@ -603,19 +604,20 @@ class RunDetail extends HTMLElement {
   // chooses between them, which is why a parked row's sentence does not change
   // the instant its first tick moves it out of needs-action.
   //
-  // TOR-239: a settled run's summaryLine (applyMetadataReady) IS the bare
-  // confirmed name, with nothing appended - TOR-178 took the "N of M
-  // selected" clause back out of it a run ago, on the owner's own call that
-  // the row's badge already says whether the selection came out whole. So
-  // once TOR-232 turned this paragraph into a drawn caption instead of a
-  // line that could sit empty and unnoticed, a settled run had nothing left
-  // to caption WITH except the name detailTitle, four lines up, already
-  // states - the repetition TOR-178 removed from this sentence arriving
-  // again from the heading above it instead. A parked row's sentence still
-  // differs from the heading (the video count, "none captured yet"), which
-  // is the caption doing its actual job, so that case is untouched: the
-  // guard below is "does this line say anything the heading does not",
-  // never "which state is this".
+  // TOR-258: a settled run's summaryLine (applyMetadataReady) states all four
+  // things rundetail-b2.css's own comment names this caption for - "the
+  // release title, how many files, how many of them video, the size" - which
+  // is back to stating more than detailTitle, four lines up, already does.
+  // TOR-239 (54ed5cc) used to hide this paragraph on a settled run instead,
+  // because TOR-178 (f9825c5) had left summaryLine as the bare confirmed
+  // name with nothing appended and the caption then repeated the heading
+  // verbatim - but the "owner's own call" that comment (and TOR-239's after
+  // it) claimed for removing the count was never a quote, which the
+  // divergence inventory (TOR-256) went looking for and did not find, so
+  // THE RULE puts the template's own text back rather than keeping the
+  // suppression. The guard below - "does this line say anything the heading
+  // does not" - still holds for both states; a settled run's line simply has
+  // something to say again.
   renderSummaryLine() {
     const entry = this.entry;
     const line = entry.summaryLine;

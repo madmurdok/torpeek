@@ -202,16 +202,15 @@ run-detail { display: block; }
    wide-tracked, hard against the list. --ink-2, never --ink-3: TOR-158 took
    that token off text at 3.14-4.14.
 
-   NOT "the release title", though: that reading (this comment's own, until
-   TOR-239) is what let a settled run's caption repeat detailTitle verbatim,
-   40px above it, the instant this rule gave the paragraph an always-drawn
-   look instead of a line that could sit there empty and unremarkable. A
-   parked row's summaryLine still earns the caption - it appends the video
-   count and "none captured yet", which the heading does not say - a settled
-   one's is the bare confirmed name and draws nothing (run-detail.js's
-   renderSummaryLine decides this per line, not per state; see its own
-   comment). So this rule's job is only ever styling a line the JS already
-   decided is worth a caption - never assume that line is always the name. */
+   IT IS THE RELEASE TITLE (TOR-258), same as rundetail-b2.css's own comment
+   puts it: "the release title, how many files, how many of them video, the
+   size". A settled run's summaryLine (events.js's applyMetadataReady) states
+   all four now; a parked row's still appends the video count and "none
+   captured yet" instead. Both differ from detailTitle, four lines up, which
+   is what keeps this from repeating it - not a rule that only one state's
+   line is worth a caption. This rule's job is only ever styling the line the
+   JS decided to write; see run-detail.js's renderSummaryLine for what that
+   line says and why. */
 .torrent-summary {
   opacity: 1;
   font-weight: 400;

@@ -772,11 +772,13 @@ func TestTheDetailDropsTheRedundantLineButKeepsTheFileCount(t *testing.T) {
 			"line - TOR-178 asked for it gone")
 	}
 
-	// M's new home: the per-file Metadata disclosure (onFileStarted's specs),
-	// the only torrent-scoped-fact-adjacent disclosure that exists anywhere
-	// in this detail. Dropping this spec would be the "half-way" outcome the
-	// ticket named explicitly: the sentence gone and the figure gone with it,
-	// with nothing recording that as a decision.
+	// M's new home: the per-file Metadata disclosure (onFileStarted's specs) -
+	// at the time TOR-178 wrote this, the only torrent-scoped-fact-adjacent
+	// disclosure anywhere in this detail; TOR-258 later put M back into
+	// .torrent-summary too (rundetail-b2.css's own caption states it), so it
+	// is no longer the only place, but dropping this spec would still be the
+	// "half-way" outcome the ticket named explicitly: the sentence gone and
+	// the figure gone with it, with nothing recording that as a decision.
 	if !strings.Contains(js, `"Torrent files"`) {
 		t.Error(`the served app.js no longer offers a "Torrent files" spec - TOR-178 moved the ` +
 			"torrent's own video-file count there when the summary line that used to carry it " +
