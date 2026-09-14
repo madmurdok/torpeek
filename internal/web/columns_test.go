@@ -2518,6 +2518,14 @@ func TestFileDoneNoLongerLinksManifest(t *testing.T) {
 // a heading that marks nothing. Filed as its own ticket rather than folded in
 // here; this record's job is the count.
 //
+// NOT CURRENT GUIDANCE: TOR-238's rule that grew from this count (docs/front-
+// end.md) has since been superseded - the owner's 2026-09-14 instruction
+// makes the accepted templates the specification and a count description
+// only, and the runs plate itself went back to the design's own accent
+// (TOR-257) along with the progress bar, the reach strip, Regenerate/Compare
+// and the tick. This record's own numbers are what the page measured at the
+// time, not what it looks like now.
+//
 // WHAT ELSE LOOKING FOUND, all filed separately rather than folded in: the
 // detail states the torrent's name TWICE, 40px apart, under TOR-232's own
 // restyling (`h2.run-detail-title` at 16px and `p.torrent-summary` at 10.88px
