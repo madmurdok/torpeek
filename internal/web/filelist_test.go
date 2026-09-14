@@ -310,16 +310,21 @@ func TestTheFileListRendersEveryFileAndFallsBackWhenItCannotKnow(t *testing.T) {
 // two greys still has to know they cannot tick a row.
 //
 // Two carriers that are not colours, and this checks both. The checkbox is
-// ABSENT - a non-video row is built as a <span>, so there is no input to
-// click and no <label> pretending there is - and .picker-mark draws an em
-// dash in the column the checkbox would have occupied, the same mark every
-// absent metric cell in the run table already uses.
+// ABSENT - a non-video row gets no <input>, so there is nothing to click -
+// and .picker-mark draws an em dash in the column the checkbox would have
+// occupied, the same mark every absent metric cell in the run table already
+// uses. THE ROW IS A <label> EITHER WAY (TOR-259: filelist-c's own template
+// draws label.picker-file for an untickable row too, and the accepted design
+// is the specification), so this no longer checks the row's TAG - only that
+// no checkbox is built for one, and no `for` reaches for a control that is
+// not there.
 func TestAnUntickableFileIsNotToldByColourAlone(t *testing.T) {
 	fn := jsMethod(t, fileListJS(t), "renderFileList")
 
-	if !regexp.MustCompile(`createElement\(video \? "label" : "span"\)`).MatchString(fn) {
-		t.Error("a non-video row is not built as a plain element - a <label> with no " +
-			"control in it is furniture pretending to be interactive")
+	if !regexp.MustCompile(`createElement\("label"\)`).MatchString(fn) {
+		t.Error("a file's row is not built as a <label> unconditionally - filelist-c's " +
+			"own template draws label.picker-file for an untickable row too (TOR-259), " +
+			"and a <span> there is a divergence from the design, not a fix for it")
 	}
 	if !regexp.MustCompile(`(?s)if \(video\) \{.*?box\.type = "checkbox"`).MatchString(fn) {
 		t.Error("renderFileList does not build the checkbox only for a tickable row - " +

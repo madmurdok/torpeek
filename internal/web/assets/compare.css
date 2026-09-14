@@ -127,6 +127,10 @@
   font-family: var(--mono);
   font-size: .7rem;
   letter-spacing: .06em;
+  /* The key is not interactive itself - explicit so the computed value
+     reads "auto" like the design's, rather than the UA's plain "default"
+     for a bare span (compare-hud-a, TOR-262). */
+  cursor: auto;
 }
 .compare-arm[data-live="true"] .compare-key {
   border-color: var(--accent);
@@ -280,7 +284,17 @@
   text-transform: uppercase;
   cursor: pointer;
 }
-.compare-step:hover, .compare-flip:hover {
+/* SCOPED WITH THE .compare ANCESTOR for specificity, not for scope -
+   compare-hud-a.css writes this same rule with the preview host's doubled
+   ancestor (the fold-in scaffolding TestTheNewTypeATokensAppearOnceAnd...
+   below strips back to one class); one ancestor is enough here since
+   .compare-step/.compare-flip name nothing else on the page the way
+   .lightbox-close does. A plain .compare-step:hover loses to intake.css's
+   shared button:hover:not(:disabled) rule (TOR-254) on specificity alone
+   (class count 2 vs 3) despite loading after it, painting the step/flip
+   hover border --accent instead of the design's --highlight
+   (compare-hud-a, TOR-262). */
+.compare .compare-step:hover, .compare .compare-flip:hover {
   background: var(--s3);
   border-color: var(--highlight);
   color: var(--highlight);
@@ -366,3 +380,14 @@
    shape that ticket warned about: the token alone read fine, the two
    together read dimmer than either. --ink-2's own margin does not need
    the help. */
+
+/* THE KEY HINTS sit right-aligned, clearing the bottom-right chamfer by the
+   same arithmetic .compare-head's own left margin clears the top-left one
+   (the cut minus the panel's own padding) - compare-hud-a.css draws it the
+   same way. .compare-note keeps the shared rule's left-aligned, flush-left
+   default: only the hint line sits against the cut (compare-hud-a,
+   TOR-262). */
+.compare-keys {
+  text-align: right;
+  margin-right: calc(var(--cut) - 1.15rem + .3rem);
+}
