@@ -707,6 +707,14 @@
    its own job the scrim used to (nothing of the picture shows through it,
    whatever the frame), plus reads as the panel's one other HUD-style
    control. */
+/* font-family (TOR-261): intake.css's shared `select, button { font: inherit }`
+   reset left this control's family to whatever the page inherits (body's
+   var(--sans), Chakra Petch) with nothing here to override it, so it read as
+   the display face while every other panel control (the tab, the zoom pill,
+   the key hints) is mono. The design draws it mono too - a class selector
+   beats intake.css's bare `button` at equal source order, so this alone
+   settles it without touching that shared reset. Shared by CompareDialog's
+   own close button, which uses this same class and gets the same fix. */
 .lightbox-close {
   position: absolute;
   top: .4rem;
@@ -719,6 +727,7 @@
   border-radius: 0;
   background: var(--accent);
   color: var(--plate-ink);
+  font-family: var(--mono);
   font-size: 1.15rem;
   line-height: 1;
   cursor: pointer;
