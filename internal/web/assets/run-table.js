@@ -160,14 +160,22 @@ function setServices(services) {
 // availability column needs it (its figure is copies per piece, not a
 // percentage, and commonly exceeds 1.0) to be legible without a tooltip
 // nobody opens, per this ticket's own acceptance criterion.
+//
+// aria, when present, is the accessible name buildLiveColumnHeaders sets
+// separately from the visible label (TOR-257): download_bps/upload_bps draw
+// as "↓"/"↑", as RunTableA1.dc.html does, and a role="button" element's name
+// is computed from its own text content, not from title - so a glyph with no
+// aria-label would announce as "down arrow"/"up arrow" (or worse, nothing a
+// screen reader recognises) rather than as a sortable column. Every other
+// header's own label is already a real word and needs no separate aria.
 const LIVE_COLUMNS = [
   { key: "peers", label: "Peers",
     title: "Connected peers. A dash means this torrent has no client (queued, needs-action, or a row read off disk) - not zero peers." },
   { key: "seeds", label: "Seeds",
     title: "Connected seeds. A dash means no client, not zero seeds." },
-  { key: "download_bps", label: "Down",
+  { key: "download_bps", label: "↓", aria: "Down",
     title: "Download speed. A dash means no reading yet - before a run's second heartbeat a rate cannot be computed - never 0 B/s." },
-  { key: "upload_bps", label: "Up",
+  { key: "upload_bps", label: "↑", aria: "Up",
     title: "Upload speed. A dash means no reading yet, never 0 B/s." },
   { key: "availability", label: "Avail", unit: "copies/piece",
     title: "Swarm availability, in copies per piece - not a percentage. Below 1.0 means pieces are missing from the swarm; above 1.0 (commonly) means it is healthy. A dash means this torrent has not been asked for bytes yet, so nothing has reported what the swarm holds." },
@@ -426,6 +434,10 @@ class RunTable extends HTMLElement {
         (col.key === "availability" ? " run-cell-availability-header" : "") +
         (col.key === "priority" ? " run-cell-queue-header" : "");
       head.title = col.title;
+      // TOR-257: only the two glyph columns declare this (see LIVE_COLUMNS'
+      // own comment on aria) - every other header's visible text is already
+      // its own accessible name and needs nothing set here to stay one.
+      if (col.aria) head.setAttribute("aria-label", col.aria);
       const label = document.createElement("span");
       label.className = "run-th-label";
       label.textContent = col.label;
@@ -575,19 +587,25 @@ class RunTable extends HTMLElement {
     statusCell.className = "run-cell run-cell-status";
     const badge = document.createElement("span");
     badge.className = "run-badge";
-    const meta = document.createElement("span");
-    meta.className = "run-meta";
+    statusCell.append(badge);
+
+    // .run-meta and .run-progress sit under the torrent name, in the name
+    // cell, not the status cell beside the badge - RunTableA1.dc.html draws
+    // them there (TOR-257; TOR-194 had put both in .run-cell-status, under
+    // the badge, and TOR-231 folded that markup into this file unchanged).
     // Progress as a graphic (TOR-123), directly under the line that says what
     // it is counting - the bar is the glance and the text is the number.
-    const bar = document.createElement("span");
+    const meta = document.createElement("span");
+    meta.className = "run-meta";
+    const bar = document.createElement("div");
     bar.className = "run-progress";
     bar.hidden = true;
-    statusCell.append(badge, meta, bar);
+    nameCell.append(meta, bar);
 
     // The six live columns (TOR-139), in the same order as LIVE_COLUMNS'
     // headers above. peers/seeds/down/up are one text node each; availability
-    // carries a second, muted line for "N unavailable" the same way the status
-    // cell's own badge carries .run-meta under it.
+    // carries a second, muted line for "N unavailable" the same way the name
+    // cell's own row line carries .run-meta under it.
     const peersCell = document.createElement("div");
     peersCell.className = "run-cell run-cell-metric run-cell-peers";
     const seedsCell = document.createElement("div");
@@ -818,8 +836,10 @@ class RunTable extends HTMLElement {
     // TOR-246: NEVER LEAVE THIS ELEMENT WITH ZERO CHILD NODES, and a class,
     // not table.css reading :empty off the text directly - two separate
     // findings behind these two lines, both measured against this exact
-    // element (table.css's own comment on .run-cell-status's
-    // grid-template-rows rule has the numbers). A :has() selector tracking a
+    // element (table.css's own comment on .run-cell-name's
+    // grid-template-rows rule has the numbers - moved there from
+    // .run-cell-status by TOR-257, the mechanism unchanged). A :has()
+    // selector tracking a
     // CLASS on this element transitions cleanly in both directions; tracking
     // :empty only transitioned growing, never shrinking back. Switching the
     // selector to the class (next line) was not enough on its own, though:

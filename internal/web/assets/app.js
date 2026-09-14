@@ -530,6 +530,20 @@ async function loadRuns() {
     entry.files = row.files || 0;
     entry.complete = row.complete || 0;
     entry.selected = row.selected || 0;
+    // row.frames_done/frames_total (listing.go's RunSummary.FramesDone/
+    // FramesTotal, TOR-257) are a DIFFERENT pair of fields from
+    // entry.framesDone/framesTotal, deliberately: those two are this
+    // session's own live reading (events.js's applyFrameProgress, still the
+    // fresher of the two for a run this page is actually watching), and
+    // overwriting them from a GET /runs response fetched once at load would
+    // let a stale disk-record figure win the moment this page's own
+    // heartbeats had a better answer. ?? rather than || (files/complete/
+    // selected's own operator, just above): a row that asked for and
+    // captured zero frames is a real, present answer this field can carry,
+    // and || would fold that legitimate 0 back into "absent" the same way
+    // the field itself exists to stop a client from doing by hand.
+    entry.recordFramesDone = row.frames_done ?? null;
+    entry.recordFramesTotal = row.frames_total ?? null;
     // row.partial is the server's own verdict (listing.go's MarshalJSON,
     // TOR-80), read as-is rather than recomputed from the counts above -
     // see the comment above badgeState for why nothing here compares

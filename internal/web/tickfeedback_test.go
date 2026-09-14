@@ -297,7 +297,7 @@ func TestATickedRowSpeaksWhileItWaits(t *testing.T) {
 	}
 	if !start.Amber {
 		t.Error("the status line is not marked for --warn - a wait that reads in the same quiet " +
-			"ink as \"4/20 frames\" is the silence this ticket is about, one shade lighter")
+			"ink as \"4 of 20 frames\" is the silence this ticket is about, one shade lighter")
 	}
 
 	// AND IT KEEPS SAYING IT, with a duration that moves. A line that appears

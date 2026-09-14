@@ -130,9 +130,16 @@ function noteConfirmedName(entry, confirmed) {
 }
 
 // applyFrameProgress sets entry.framesDone/entry.framesTotal - and the
-// "N/M frames" line (entry.progress) that sits above the bar and must never
-// disagree with it - from whichever file (ev.file) just reported something,
-// on file_started, frame_ready, frame_skipped and progress alike (TOR-167).
+// "N of M frames" line (entry.progress) that sits above the bar and must
+// never disagree with it - from whichever file (ev.file) just reported
+// something, on file_started, frame_ready, frame_skipped and progress alike
+// (TOR-167).
+//
+// "N of M frames", NOT "N/M frames" (TOR-257): RunTableA1.dc.html draws
+// every non-empty .run-meta line this way, running included, and the slash
+// this line used to read was TOR-123's own choice rather than the owner's -
+// a session's argument, not a quote, so the accepted template is what
+// decides it. table.css's renderRunProgress carries the same correction.
 //
 // WHY NOT JUST READ core.Progress's OWN frames_done, which is what this used
 // to do: that heartbeat counts only frames THIS RUN captured fresh. A top-up
@@ -166,7 +173,7 @@ function applyFrameProgress(entry, file, wireDone) {
   entry.framesTotal = fentry.plan.length;
   entry.framesDone = Math.max(landed, wireDone || 0);
   if (cancellable(entry.state)) {
-    entry.progress = entry.framesDone + "/" + entry.framesTotal + " frames";
+    entry.progress = entry.framesDone + " of " + entry.framesTotal + " frames";
   }
 }
 
