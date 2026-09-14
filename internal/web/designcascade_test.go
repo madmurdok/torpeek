@@ -40,7 +40,7 @@ import (
 // it (TestTheCascadeUnderstandsEverySelectorItIsGiven). It resolves
 // inheritance only for the inherited properties it compares, walking the
 // template's own parents. It does not lay anything out, so geometry stays
-// with the rendered comparison (docs/acceptance/designguard/DESIGNGUARD.md).
+// with the rendered comparison (docs/acceptance/DESIGNGUARD.md).
 // And it evaluates the SERVED sheets against the TEMPLATE's markup: a served
 // selector that depends on markup only the served page has (`.run-row-group`
 // around a row) does not match here, so a served value set only that way is

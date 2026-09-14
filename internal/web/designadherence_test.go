@@ -247,7 +247,7 @@ func dedupeClasses(compound string) string {
 //  1. docs/templates/inherited/<folder>.css, the lower tier. What the
 //     template's render took from torpeek's stylesheets at ace183e, the
 //     commit the templates were drawn on - generated from that render, never
-//     written by hand (docs/acceptance/designguard/DESIGNGUARD.md says how,
+//     written by hand (docs/acceptance/DESIGNGUARD.md says how,
 //     and why a render: only the render knows which of several matching
 //     rules actually won).
 //  2. The accepted templates' own patches, the upper tier, in the order
@@ -276,7 +276,7 @@ func dedupeClasses(compound string) string {
 // Demanding every length match would put the guard in permanent conflict
 // with work the design never intended to freeze, and a guard in permanent
 // conflict is deleted. Geometry is left to the rendered comparison, an
-// acceptance step (docs/acceptance/designguard/DESIGNGUARD.md), not make check.
+// acceptance step (docs/acceptance/DESIGNGUARD.md), not make check.
 //
 // A PROPERTY IS COMPARED AS A FAMILY: the one computed thing several declared
 // properties can decide. `border`, `border-color`, `border-bottom` and
@@ -583,7 +583,7 @@ func templateRules(t *testing.T, folder string) []designRule {
 // inheritedRules parses docs/templates/inherited/<folder>.css, when there is
 // one. accordion-scale has none, and that is recorded rather than assumed:
 // its card is a report drawn in inline styles on no torpeek class, so its
-// render takes nothing from a stylesheet (DESIGNGUARD.md). Every other
+// render takes nothing from a stylesheet (docs/acceptance/DESIGNGUARD.md). Every other
 // accepted folder must have one - a template whose inherited half went
 // missing would otherwise quietly shrink back to TOR-253's reading.
 func inheritedRules(t *testing.T, folder string) []designRule {
@@ -595,7 +595,7 @@ func inheritedRules(t *testing.T, folder string) []designRule {
 	}
 	if err != nil {
 		t.Fatalf("reading %s, the design %s draws without writing: %v - regenerate it "+
-			"(docs/acceptance/designguard/DESIGNGUARD.md) rather than dropping it", path, folder, err)
+			"(docs/acceptance/DESIGNGUARD.md) rather than dropping it", path, folder, err)
 	}
 	var rules []designRule
 	for _, r := range parseFlatCSS("inherited/"+folder+".css", string(b)) {

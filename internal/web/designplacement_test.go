@@ -54,7 +54,7 @@ import (
 // TestTheServedMarkupGraphResolvesEveryDrawnElement fails on any drawn class
 // left without a parent, so a gap in the reading is loud. Placement is
 // parent and class only - order among siblings and tag names are left to the
-// rendered comparison (DESIGNGUARD.md).
+// rendered comparison (docs/acceptance/DESIGNGUARD.md).
 // ---------------------------------------------------------------------------
 
 type pnode struct {

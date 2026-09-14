@@ -10,7 +10,7 @@ winning declaration came from a repo stylesheet (not the template's own
 patch, not the card's inline scaffolding, not the user agent) is written out
 as a rule, with the file and line it came from.
 
-Inputs (see DESIGNGUARD.md for how to produce them):
+Inputs (see docs/acceptance/DESIGNGUARD.md for how to produce them):
 
   --data DIR   the render's censuses, named as TOR-256's rig names them:
                design-A-<component>.json          computed values (measure.js),
@@ -22,7 +22,7 @@ Inputs (see DESIGNGUARD.md for how to produce them):
                                                   rendered on the stylesheets
                                                   Claude Design serves today
   --baseline   the commit whose stylesheets the templates were drawn on
-               (ace183e; DESIGNGUARD.md says how that was established)
+               (ace183e; docs/acceptance/DESIGNGUARD.md says how that was established)
   --out DIR    docs/templates/inherited
 
 Only Python's standard library and git are used.
@@ -36,7 +36,7 @@ import subprocess
 
 # Component census name -> accepted template folder. accordion-scale is not
 # here: its card is a report drawn in inline styles, on no torpeek class, so
-# there is nothing it inherits from a stylesheet (DESIGNGUARD.md).
+# there is nothing it inherits from a stylesheet (docs/acceptance/DESIGNGUARD.md).
 COMPONENTS = [
     ("runtable", "runtable-a1"),
     ("rundetail", "rundetail-b2"),
