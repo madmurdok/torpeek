@@ -311,14 +311,17 @@ file-detail[hidden] { display: none; }
    one per ticked file. Measured for real on this rule (harness-built, not a
    DOM clone): a twenty-five-file season pack ticked whole - every video
    selected, exactly as writeTorrent leaves every torrent in the fixture -
-   paints 25 resting accent ticks in one picker, against tokens.css's
-   state-mark budget of four. That is the number TOR-238 measured
-   rhetorically and this ticket confirmed on a real list.
+   paints 25 resting accent ticks in one picker, against the four elements
+   tokens.css names as carrying that specific meaning. That is the count
+   TOR-238 measured rhetorically and this ticket confirmed on a real list.
 
-   THE OWNER OVERRULED IT ON THE DESIGN ANYWAY, having been shown that exact
-   season-pack view in both treatments. His words, verbatim: "так чекбоксы у
-   нас тоже белые а в дизайне - циановые! всё делай как по дизайну" - the
-   design's colour, unconditionally. The third option this ticket's own
+   THE OWNER SIDED WITH THE DESIGN OVER THE COUNT, having been shown that
+   exact season-pack view in both treatments. His words, verbatim: "так
+   чекбоксы у нас тоже белые а в дизайне - циановые! всё делай как по
+   дизайну" - the design's colour, unconditionally, which is the same rule
+   the owner later stated in general (2026-09-14; see
+   docs/results/design-divergence-inventory.md): the template specifies, a
+   count does not overrule it. The third option this ticket's own
    description put on the table - accent while parked and quiet once
    running, or a count threshold - was NOT taken: "как по дизайну" asked for
    the design plainly, and a conditional treatment keyed off a data
@@ -1191,21 +1194,22 @@ file-detail[hidden] { display: none; }
    finished action - filled --ink for the primary, --edge and --ink-2 for the
    secondary, "exactly .picker-all's own resting treatment", with the accent
    kept for hover and focus, where "the pointer or the ring IS where you are".
-   That reasoning was sound and lost anyway: it is recorded here because the
-   next budget sweep needs to find it already argued, not miss it a second
-   time.
+   That reasoning was sound and lost anyway: it is recorded here so a later
+   accent count finds it already argued, not mistaken for an oversight.
 
-   THE OWNER OVERRULED IT ON THE BUDGET, not on the argument. TOR-238's own
-   strongest measurement was about MULTIPLICATION - 96 reach blocks per strip,
-   one ticked checkbox per file, a twenty-five file pack putting twenty-five
-   accent objects in one view. Regenerate and Compare are the opposite shape:
-   one of each, inside one open file detail. Restoring both adds at most TWO
-   accent objects to a view, and only while that one detail is open (counted
-   against tokens.css's budget of four where this decision is recorded).
+   THE OWNER SIDED WITH THE DESIGN OVER THE ARGUMENT. TOR-238's own strongest
+   point was about MULTIPLICATION - 96 reach blocks per strip, one ticked
+   checkbox per file, a twenty-five file pack putting twenty-five accent
+   objects in one view. Regenerate and Compare are the opposite shape: one of
+   each, inside one open file detail - restoring both adds at most two accent
+   objects to a view, and only while that one detail is open.
    docs/templates/filedetail-plate/ (accepted direction A) always drew them
    filled/outlined in the accent; TOR-238 treated that as an exception it was
-   entitled to correct, and TOR-250 is the decision that a singular, contextual
-   pair of controls is not the multiplying case the budget was written against.
+   entitled to correct, and TOR-250 is the decision that a template's own
+   colour does not need multiplication on its side to stand - the general
+   form of that, stated once rather than argued per control, is the owner's
+   2026-09-14 rule that the template is the specification
+   (docs/results/design-divergence-inventory.md).
 
    Measured for the fill, against the ground the accent restores: --plate-ink
    on --accent is 12.27 (it was 16.82 on --ink), and the outlined one's own
