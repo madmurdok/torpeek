@@ -751,7 +751,14 @@
    two do not coexist: an outline is painted outside the border box, and
    clip-path clips everything the element paints, so the ring was never
    drawn at all, not merely cut at the corners. -2px puts it back inside the
-   clip. */
+   clip.
+
+   THE OWNER'S EXCEPTION, 2026-09-14, for this cross in the lightbox and in
+   the compare dialog alike. framepanel-hud-a draws the ring outside, at +2px.
+   Asked whether to keep it inside at a negative offset (visible) or outside
+   as the design draws it (clipped away, invisible), the owner chose:
+   "Внутри, видно (рекомендую)". designadherence_test.go's ownerExceptions
+   carries the same words. */
 .lightbox-close:focus-visible { outline: 2px solid var(--highlight); outline-offset: -2px; }
 
 /* The keys, in the panel's bottom strip. Same shape as .compare-keys, for the

@@ -355,9 +355,22 @@ file-detail[hidden] { display: none; }
    with was never drawn at all, on any of the several hundred checkboxes a
    season pack can put on screen. -2px is the same inset every other clipped
    control on this page uses (.file-regen-go and .file-compare's own comment
-   below measures it). */
+   below measures it).
+
+   THE OWNER'S EXCEPTION, 2026-09-14. filelist-c draws this ring OUTSIDE,
+   at +2px, where the clip removes it. Asked whether to keep it inside at a
+   negative offset (visible) or outside as the design draws it (clipped away,
+   invisible), the owner chose: "Внутри, видно (рекомендую)". designadherence_
+   test.go's ownerExceptions carries the same words. */
 .picker input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-/* A CHECKED BOX NEEDS A DIFFERENT RING COLOUR NOW (TOR-252), a consequence
+/* THE OWNER'S EXCEPTION, 2026-09-14: the ring on a ticked box is --plate-ink,
+   not the design's --accent. Asked whether an accent-filled control's focus
+   ring stays --plate-ink (visible) or takes the design's --highlight/--accent
+   ring (1.46 contrast on --accent), the owner chose: "Тёмное, видно
+   (рекомендую)". designadherence_test.go's ownerExceptions carries the same
+   words.
+
+   A CHECKED BOX NEEDS A DIFFERENT RING COLOUR (TOR-252), a consequence
    of the rule two sections up rather than something asked for on its own:
    once :checked's ground went back to --accent, the unconditional ring above
    became --accent on --accent, inset - measured directly (focus a checked
@@ -407,12 +420,12 @@ file-detail[hidden] { display: none; }
    browser, not reasoned about - the accepted design's own card has the same
    4px step in it.
 
-   --ink-2 AND NEVER --ink-3, which the accepted patch asks for here and does
-   not get: TOR-158 took the third ink level off text altogether after
-   measuring it at 3.14-4.14 against the surfaces it is painted on, under AA's
-   4.5 on every one of them, and "the em dash every absent cell renders" is
-   named in that ticket as one of the places it was failing. An em dash is
-   text. See :root's own ink table. */
+   --ink-2, NOT THE DESIGN'S --ink-3 - THE OWNER'S EXCEPTION, 2026-09-14.
+   filelist-c draws this mark in --ink-3, which measures 3.14-4.14 against the
+   surfaces it is painted on (TOR-158), under AA's 4.5 on every one; an em
+   dash is text. Asked whether faint text keeps --ink-2 or takes --ink-3 as
+   drawn, the owner chose: "--ink-2, читаемо (рекомендую)".
+   designadherence_test.go's ownerExceptions carries the same words. */
 .picker-mark {
   flex: 0 0 auto;
   width: 18px;
@@ -1281,6 +1294,13 @@ file-detail[hidden] { display: none; }
    recomputed reason. The outlined one was never touched by either ticket's
    ground change: its own background stays transparent, so its ring always
    sat on the panel underneath it - --accent on --s1, 11.6, the same figure
-   TOR-245 first recorded and this ticket re-confirms rather than re-derives. */
+   TOR-245 first recorded and this ticket re-confirms rather than re-derives.
+
+   THE OWNER, 2026-09-14, on this ring: asked whether an accent-filled
+   control's focus ring stays --plate-ink (visible) or takes a --highlight/
+   --accent ring (1.46 on --accent), he chose: "Тёмное, видно (рекомендую)".
+   No ownerException carries it, because filedetail-plate draws Regenerate no
+   focus ring of its own for this rule to diverge from; the answer is the
+   reason this rule may not become one. */
 .file-regen-go:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: -2px; }
 .file-compare:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

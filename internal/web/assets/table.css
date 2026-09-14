@@ -902,12 +902,16 @@ run-table { display: block; }
    signal: it cannot be mistaken for a digit regardless of colour.
 
    SINCE TOR-231 this rule and the base above resolve to the same value for a
-   dormant row - both --ink-2 - and that is fine and left written out rather
-   than deleted: a running row's :not([data-absent="true"]) override (above)
-   still needs an explicit absent exception to not lift an absent cell to
-   full ink, and the patch file this direction came from reached for --ink-3
-   here instead, which TOR-158 already ruled out for text on this page's
-   surfaces. --ink-2 is the correct, deliberate value, not a leftover. */
+   dormant row - both --ink-2 - and that is left written out rather than
+   deleted: a running row's :not([data-absent="true"]) override (above) still
+   needs an explicit absent exception to not lift an absent cell to full ink.
+
+   --ink-2, NOT THE DESIGN'S --ink-3 - THE OWNER'S EXCEPTION, 2026-09-14.
+   runtable-a1 draws the absent dash in --ink-3, which measures 3.14-4.14
+   against this page's surfaces (TOR-158), under AA's 4.5. Asked whether faint
+   text keeps --ink-2 or takes --ink-3 as drawn, the owner chose: "--ink-2,
+   читаемо (рекомендую)". designadherence_test.go's ownerExceptions carries
+   the same words. */
 .run-cell-metric[data-absent="true"] { color: var(--ink-2); }
 
 /* Two lines, the same shape a badge and its .run-meta make: the
@@ -992,10 +996,13 @@ run-table { display: block; }
   font-weight: 400;
   text-transform: none;
   /* .12em, not the patch file's 0: direction A1 widens the tracking to match
-     the label above it. The patch's own colour, --ink-3, is NOT taken - TOR-158
-     took --ink-3 off text after measuring 3.14-4.14 contrast against this
-     page's surfaces, and "copies/piece" is text sitting on --plate-ground, a
-     surface --ink-3 was never re-measured against. --ink-2 stays. */
+     the label above it.
+
+     --ink-2, NOT THE DESIGN'S --ink-3 - THE OWNER'S EXCEPTION, 2026-09-14.
+     --ink-3 measures 3.14-4.14 against this page's surfaces (TOR-158), under
+     AA's 4.5. Asked whether faint text keeps --ink-2 or takes --ink-3 as
+     drawn, the owner chose: "--ink-2, читаемо (рекомендую)".
+     designadherence_test.go's ownerExceptions carries the same words. */
   letter-spacing: .12em;
   color: var(--ink-2);
   margin-top: .05rem;
