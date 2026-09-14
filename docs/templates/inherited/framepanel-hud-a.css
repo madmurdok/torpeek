@@ -1,0 +1,48 @@
+/* GENERATED - docs/acceptance/designguard/gen_inherited.py; do not edit by hand.
+
+   What framepanel-hud-a draws and does not write: the declarations its render took
+   from torpeek's own stylesheets at ace183e, the commit the templates
+   were drawn on. The template's own patch is the specification for what it
+   writes; this file is the specification for what it left to the stylesheet
+   of its day (TOR-265, owner 2026-09-14: the accepted design is the
+   specification of appearance). Census: framepanel.
+
+   Only declarations that read the same when the template is rendered on the
+   stylesheets Claude Design serves today (a117202) are rules here; the ones
+   that read two ways are listed at the end, not guarded, because the design
+   itself does not say which reading it means.
+
+   internal/web/designadherence_test.go reads these rules as design rules
+   BELOW every accepted template: a template that writes the same selector
+   and property wins over this file. */
+
+/* framepanel.css:310 at ace183e - drawn on dialog.lightbox[data-zoom=fit] */
+.lightbox { color: var(--ink); }
+/* framepanel.css:297 at ace183e - drawn on dialog.lightbox[data-zoom=fit] x4 */
+.lightbox { border: none; }
+/* framepanel.css:300 at ace183e - drawn on dialog.lightbox[data-zoom=fit] x4 */
+.lightbox { border-radius: 0; }
+/* framepanel.css:500 at ace183e - drawn on span.lightbox-zoom */
+.lightbox-zoom { color: var(--ink-2); }
+/* intake.css:161 at ace183e - drawn on button.lightbox-close x3 */
+button { font: inherit; }
+/* framepanel.css:624 at ace183e - drawn on button.lightbox-close */
+.lightbox-close { font-size: 1.15rem; }
+
+/* NOT GUARDED, and listed so the gap is visible.
+
+   First, declarations that READ TWO WAYS: the template renders them one way
+   on the stylesheets it was drawn on and another on the ones Claude Design
+   serves today. The design does not say which reading it means; the owner
+   decides. Then state rules the render did NOT CONFIRM: a template rule or
+   another stylesheet rule wins in that state, or the state was not forced.
+
+   .lightbox-tab { font-weight: 600; }   (framepanel.css:475)
+       Claude Design today: font-weight: 400
+   .lightbox-ticks { background-image: repeating-linear-gradient(90deg, var(--edge) 0 4px, transparent 4px 10px); }   (framepanel.css:513)
+       Claude Design today: (no declaration of its own)
+   button:hover:not(:disabled) { border-color: var(--accent); }   (intake.css, a state the render did not confirm on 2 element(s))
+   .lightbox-close:hover { background: var(--bad); }   (framepanel.css, a state the render did not confirm on 2 element(s))
+   .lightbox-close:focus-visible { outline: 2px solid var(--ink); }   (framepanel.css, a state the render did not confirm on 2 element(s))
+   .lightbox-close:focus-visible { outline-offset: 1px; }   (framepanel.css, a state the render did not confirm on 2 element(s))
+*/

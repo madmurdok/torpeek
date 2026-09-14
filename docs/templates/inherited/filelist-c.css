@@ -1,0 +1,58 @@
+/* GENERATED - docs/acceptance/designguard/gen_inherited.py; do not edit by hand.
+
+   What filelist-c draws and does not write: the declarations its render took
+   from torpeek's own stylesheets at ace183e, the commit the templates
+   were drawn on. The template's own patch is the specification for what it
+   writes; this file is the specification for what it left to the stylesheet
+   of its day (TOR-265, owner 2026-09-14: the accepted design is the
+   specification of appearance). Census: filelist.
+
+   Only declarations that read the same when the template is rendered on the
+   stylesheets Claude Design serves today (a117202) are rules here; the ones
+   that read two ways are listed at the end, not guarded, because the design
+   itself does not say which reading it means.
+
+   internal/web/designadherence_test.go reads these rules as design rules
+   BELOW every accepted template: a template that writes the same selector
+   and property wins over this file. */
+
+/* intake.css:161 at ace183e - drawn on button.picker-all[data-armed=true] x2, button.picker-clear x2 */
+button { font: inherit; }
+/* filelist.css:173 at ace183e - drawn on button.picker-open x5 */
+.picker-open { color: inherit; }
+/* filelist.css:172 at ace183e - drawn on button.picker-open x20 */
+.picker-open { font: inherit; }
+/* intake.css:162 at ace183e - drawn on button.picker-open x20 */
+button { border-radius: 0; }
+/* filelist.css:100 at ace183e - drawn on span.picker-size x6 */
+.picker-size { font-family: var(--mono); }
+/* filelist.css:203 at ace183e - drawn on span.picker-cost x2 */
+.picker-cost { color: var(--warn); }
+/* filelist.css:201 at ace183e - drawn on span.picker-cost x2 */
+.picker-cost { font-family: var(--mono); }
+/* filelist.css:202 at ace183e - drawn on span.picker-cost x2 */
+.picker-cost { font-size: .76rem; }
+/* filelist.css:61 at ace183e - drawn on section.picker[data-parked=false] x4 */
+.picker { border: 1px solid var(--rule); }
+/* filelist.css:233 at ace183e - drawn on span.picker-summary x2 */
+.picker-summary { font-family: var(--mono); }
+/* filelist.css:122 at ace183e - drawn on label.picker-file */
+.picker-item[data-video="false"] .picker-file { color: var(--ink-2); }
+
+/* STATES, from the baseline sheets, each confirmed by the render's forced-state census. */
+/* filelist.css at ace183e - forced on 5 element(s) */
+.picker-open:focus-visible { outline: 2px solid var(--accent); }
+/* filelist.css at ace183e - forced on 5 element(s) */
+.picker-open:focus-visible { outline-offset: 1px; }
+
+/* NOT GUARDED, and listed so the gap is visible.
+
+   First, declarations that READ TWO WAYS: the template renders them one way
+   on the stylesheets it was drawn on and another on the ones Claude Design
+   serves today. The design does not say which reading it means; the owner
+   decides. Then state rules the render did NOT CONFIRM: a template rule or
+   another stylesheet rule wins in that state, or the state was not forced.
+
+   button:hover:not(:disabled) { border-color: var(--accent); }   (intake.css, a state the render did not confirm on 13 element(s))
+   .picker-item[data-video="false"] .picker-file:hover { background: none; }   (filelist.css, a state the render did not confirm on 6 element(s))
+*/

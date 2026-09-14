@@ -11,21 +11,28 @@ import (
 )
 
 // ---------------------------------------------------------------------------
-// Reading the accepted design directions, and the served stylesheets, and
-// failing when a control has drifted off the one without anybody saying so.
+// Reading the accepted design directions and the served stylesheets, and
+// failing when the page has drifted off the design without the owner's word
+// (TOR-253, widened by TOR-265). The cascade that decides which declaration
+// wins for an element is designcascade_test.go; placement is
+// designplacement_test.go.
 // ---------------------------------------------------------------------------
 
 // designRule is one flat rule: the selectors it was written with, the selector
 // this file compares by (normalised, see normaliseSelector), and its
 // declarations in source order.
 type designRule struct {
-	file   string
-	line   int
-	raw    string // the selector exactly as written, for failure messages
-	sel    string // normalised
-	atRule string // the @media/@supports condition this rule sits inside, "" at top level
-	decls  []designDecl
-	byProp map[string]string
+	folder string // the accepted template folder this rule belongs to; "" on the served side
+	// inherited marks a rule read from docs/templates/inherited rather than
+	// from the template's own patch: below every template in precedence.
+	inherited bool
+	file      string
+	line      int
+	raw       string // the selector exactly as written, for failure messages
+	sel       string // normalised
+	atRule    string // the @media/@supports condition this rule sits inside, "" at top level
+	decls     []designDecl
+	byProp    map[string]string
 }
 
 type designDecl struct {
@@ -124,57 +131,23 @@ func parseFlatCSS(name, text string) []designRule {
 }
 
 // ---------------------------------------------------------------------------
-// SELECTOR NORMALISATION - criterion 4 of TOR-253, stated rather than only
-// implemented, because a normalisation that quietly equates two different
-// selectors is worse than no guard: it would match a future template's rule to
-// the wrong served rule and then compare colours between two controls.
-//
-// Two things are treated as equivalent unconditionally, and nothing else:
-//
-//  1. WHITESPACE AROUND COMBINATORS. `a>b` and `a > b` are one selector.
-//
-//  2. QUOTES INSIDE AN ATTRIBUTE SELECTOR. `[type=checkbox]`, `[type="checkbox"]`
-//     and `[type='checkbox']` are one selector.
-//
-// normaliseSelector applies exactly those two, plus collapsing a class
-// repeated inside one compound down to a single occurrence - `.compare.compare`
-// becomes `.compare`, `.a.b` (a genuinely different claim) is left alone, and
-// so is `.a .a` (a descendant, not a repeat within one compound). That much IS
-// mechanical and safe: it can never turn two different selectors into one,
-// only remove a literal duplicate.
-//
-// WHAT IS NOT MECHANICAL, AND WHY THIS GUARD DOES NOT GUESS AT IT. The
-// doubled-class ANCESTOR docs/templates/readme.md's fold-in step 1 describes
-// (`.file-detail.file-detail .file-regen-go`, the preview host's specificity
-// trick - see that file for why it exists) is dropped from the served
-// selector ENTIRELY in most cases (`.file-regen-go`, `.reach-strip`,
-// `.picker-all`, `.runs-title` are all bare in the served stylesheets, no
-// ancestor at all) - but not every case: `.compare.compare .lightbox-close`
-// keeps its ancestor, singular, as `.compare .lightbox-close`, because
-// `.lightbox-close` is ALSO the lightbox's own close button
-// (framepanel-hud-a's `.lightbox .lightbox-close`) and needs the scope to
-// stay the compare dialog's own rule rather than colliding with that one.
-// Nothing in a template's own text says which case a given rule is - it is a
-// judgement call made once during fold-in and recorded nowhere but the
-// served file itself, so no string transform of the template selector alone
-// can predict it correctly in every case.
-//
-// So this guard does not pick one answer: selectorMatchCandidates (below)
-// offers BOTH forms, most-literal first, and the guard takes whichever one
-// the served stylesheet actually answers to. A selector that matches NEITHER
-// candidate is reported as a template rule the served page does not draw -
-// never silently matched to a neighbouring rule, and never silently skipped.
+// SELECTOR KEYS. TOR-253 matched a template rule to a served rule by
+// normalising selector TEXT, and had to guess at the preview host's doubled
+// ancestor (`.file-detail.file-detail .file-regen-go`, readme fold step 1)
+// with candidate forms. TOR-265 does not match text at all: both sides'
+// selectors are evaluated against the templates' own markup
+// (designcascade_test.go), where `.x.x` matches exactly what `.x` matches and
+// the card's host classes are really there. What remains of normalisation is
+// only a KEY a person can read and an exception can be written against:
+// whitespace around combinators collapsed, attribute quotes made double, and
+// a class repeated inside one compound written once. It never decides what
+// matches what.
 // ---------------------------------------------------------------------------
 
 var attrQuoteRe = regexp.MustCompile(`\[([^\]=]+)=["']([^"'\]]*)["']\]`)
 
-// selectorCompounds splits a selector into its compounds - combinators
-// normalised to single spaces, so `a>b` and `a > b` both split into ["a",
-// ">b"]... no: the combinator is folded INTO the following compound (`>b`),
-// which is what keeps a combinator from ever being mistaken for a compound
-// of its own. Classes are NOT yet deduplicated here - selectorMatchCandidates
-// needs the raw compounds to tell a genuine doubled-class ancestor apart from
-// an ordinary one.
+// selectorCompounds splits a selector into its compounds, each combinator its
+// own token, so `a>b` and `a > b` split alike.
 func selectorCompounds(sel string) []string {
 	sel = strings.Join(strings.Fields(sel), " ")
 	sel = attrQuoteRe.ReplaceAllString(sel, `[$1="$2"]`)
@@ -192,68 +165,6 @@ func normaliseSelector(sel string) string {
 		parts = append(parts, dedupeClasses(compound))
 	}
 	return strings.Join(parts, " ")
-}
-
-// isPureRepeatedClass reports whether a compound is nothing but ONE class
-// name written two or more times - `.compare.compare`, `.file-detail.file-
-// detail` - which is the unambiguous fingerprint of the preview host's
-// specificity trick (see the section comment above) and never something a
-// template author would write as an ordinary, meaningful ancestor.
-// `.a.b` (two different classes) and `.a` (not doubled at all) are both
-// false.
-func isPureRepeatedClass(compound string) bool {
-	if !strings.HasPrefix(compound, ".") || strings.ContainsAny(compound, "[(:") {
-		return false
-	}
-	toks := strings.Split(compound[1:], ".")
-	if len(toks) < 2 {
-		return false
-	}
-	for _, tk := range toks[1:] {
-		if tk != toks[0] {
-			return false
-		}
-	}
-	return true
-}
-
-// selectorMatchCandidates returns the selectors this guard will try against
-// the served stylesheet for one template selector, most literal first: the
-// fully normalised form (every doubled compound collapsed to one instance,
-// kept), then - only for however many LEADING compounds are pure doubled-
-// class ancestors - that same selector with those compounds dropped
-// entirely, one at a time. Dropping only ever happens from the front, and
-// only for a compound isPureRepeatedClass already cleared as an artifact,
-// never for an ordinary compound a template author wrote deliberately and
-// never for the selector's own last (target) compound.
-func selectorMatchCandidates(rawSel string) []string {
-	compounds := selectorCompounds(rawSel)
-	deduped := make([]string, len(compounds))
-	for i, c := range compounds {
-		deduped[i] = dedupeClasses(c)
-	}
-	candidates := []string{strings.Join(deduped, " ")}
-	for drop := 1; drop < len(compounds); drop++ {
-		if !isPureRepeatedClass(compounds[drop-1]) {
-			break
-		}
-		candidates = append(candidates, strings.Join(deduped[drop:], " "))
-	}
-	return candidates
-}
-
-// matchServed tries every candidate selectorMatchCandidates offers, in
-// order, and returns the first one the served stylesheet has rules for. The
-// primary (most literal) candidate is always returned alongside, for
-// reporting, even on a miss.
-func matchServed(served map[string][]designRule, rawSel string) (tried, matched string, rules []designRule, ok bool) {
-	candidates := selectorMatchCandidates(rawSel)
-	for _, cand := range candidates {
-		if rs, exists := served[cand]; exists {
-			return candidates[0], cand, rs, true
-		}
-	}
-	return candidates[0], "", nil, false
 }
 
 // dedupeClasses collapses a class token repeated inside one compound selector.
@@ -295,15 +206,21 @@ func dedupeClasses(compound string) string {
 	}
 	flush()
 
-	seen := map[string]bool{}
+	// A class followed by its compound's pseudo-classes or attributes
+	// (`.picker.picker[data-parked="true"]`) repeats the class all the same:
+	// the tail stays on the one occurrence kept.
+	seen := map[string]int{}
 	var kept []string
 	for _, tk := range toks {
-		// Only a bare class token collapses; ".a:hover" repeated is not a
-		// thing any patch writes and would be a different claim if it were.
-		if seen[tk] && !strings.ContainsAny(tk, ":[") {
+		name, tail := tk, ""
+		if i := strings.IndexAny(tk, ":["); i >= 0 {
+			name, tail = tk[:i], tk[i:]
+		}
+		if at, ok := seen[name]; ok {
+			kept[at] += tail
 			continue
 		}
-		seen[tk] = true
+		seen[name] = len(kept)
 		kept = append(kept, tk)
 	}
 	if len(kept) == 0 {
@@ -313,121 +230,133 @@ func dedupeClasses(compound string) string {
 }
 
 // ---------------------------------------------------------------------------
-// FINDING THE CONTROLS BY WALKING (criterion 6).
+// WHAT THE DESIGN IS, FOR THIS GUARD (TOR-265).
 //
-// A control is not a name on a list in this file. It is any selector an
-// accepted template writes a STATE VARIANT of: a second rule whose selector is
-// that selector plus one or more state pseudo-classes. `.file-regen-go` is a
-// control because filedetail-plate also writes `.file-regen-go:hover`;
-// `.picker input[type="checkbox"]` is one because filelist-c also writes
-// `:checked`, `:disabled` and `:focus-visible` of it.
+// TOR-253 compared only CONTROLS - selectors an accepted template also writes
+// a :hover/:focus/:checked of - and only the declarations a template WRITES.
+// Filing TOR-256 showed three ways a real divergence passed that: a stateless
+// element (.runs-title, the reach blocks, the run row's progress segments)
+// was never walked; a template that inherited a value from the stylesheet of
+// its day wrote no declaration to compare (runtable-a1: "every state's
+// colours are left exactly as table.css sets them"); and placement was never
+// read at all (designplacement_test.go answers that one).
 //
-// That definition is the direct answer to how TOR-249's audit missed TOR-238:
-// it compared HOVERS. Here the base rule - the resting colour - is half of
-// every control by construction, and it cannot be left out of the comparison
-// without leaving the control out entirely.
+// So the design is now EVERY ELEMENT an accepted template draws, in every
+// state a design rule dresses, decided by a cascade over two tiers of rules:
+//
+//  1. docs/templates/inherited/<folder>.css, the lower tier. What the
+//     template's render took from torpeek's stylesheets at ace183e, the
+//     commit the templates were drawn on - generated from that render, never
+//     written by hand (docs/acceptance/DESIGNGUARD.md says how,
+//     and why a render: only the render knows which of several matching
+//     rules actually won).
+//  2. The accepted templates' own patches, the upper tier, in the order
+//     docs/templates/readme.md applies them. A template declaration that
+//     reaches an element beats every inherited one for that property.
+//
+// A design rule no drawn element exercises (a replaying row, a full-zoom
+// lightbox) is compared on the smallest markup its own selector describes.
+//
+// What adjusts the design is data below, each entry quoting its source and
+// failing when stale: a template precedence (one template owning a rule
+// another also drew), a template reuse (one template's rule drawn on another
+// template's element), a rename the readme orders, and a template intent (a
+// declaration the browser does not paint, and the template's own words for
+// what it meant). An OWNER EXCEPTION changes nothing about the design: it
+// records that the owner approved serving something else, in his words.
 // ---------------------------------------------------------------------------
-
-// statePseudos are the pseudo-classes that make a rule a STATE of the same
-// control rather than a different control. :not() is deliberately absent from
-// the list but tolerated inside a state selector (`:hover:not(:disabled)` is
-// filelist-c's own form), because it narrows when a state applies rather than
-// naming a different element.
-var statePseudos = []string{
-	":hover", ":focus-visible", ":focus-within", ":focus",
-	":active", ":checked", ":disabled", ":enabled", ":indeterminate",
-}
-
-var notArgRe = regexp.MustCompile(`:not\([^()]*\)`)
-
-// stripStates removes every state pseudo-class from a selector and reports how
-// many it removed. A :not(...) is dropped with them: it qualifies a state, and
-// `.picker-all:hover:not(:disabled)` has to reduce to `.picker-all` for the
-// hover to be recognised as that control's hover at all.
-func stripStates(sel string) (base string, n int) {
-	out := notArgRe.ReplaceAllStringFunc(sel, func(s string) string { n++; return "" })
-	for {
-		changed := false
-		for _, p := range statePseudos {
-			// A longer pseudo must not be eaten by a shorter prefix of it:
-			// the list is ordered so :focus-visible is tried before :focus,
-			// and the boundary check below refuses a partial match anyway.
-			for i := strings.Index(out, p); i >= 0; i = strings.Index(out, p) {
-				after := out[i+len(p):]
-				// isIdentByte (stylesheet_test.go) already treats '-' as an
-				// ident byte, which is exactly the boundary this needs: a
-				// bare '-' right after the match is what makes ":focus" a
-				// false match inside ":focus-visible".
-				if after != "" && isIdentByte(after[0]) {
-					break // :focus inside :focus-visible, say
-				}
-				out = out[:i] + after
-				n++
-				changed = true
-			}
-		}
-		if !changed {
-			break
-		}
-	}
-	return strings.Join(strings.Fields(out), " "), n
-}
 
 // ---------------------------------------------------------------------------
 // WHAT IS COMPARED, AND WHAT IS DELIBERATELY NOT.
 //
-// COLOUR ONLY, which is TOR-253's stated minimum and is also the most this
-// guard can demand without becoming the thing that gets switched off. A
-// template carries a whole layout - paddings, tracks, clip-paths, type scales -
-// and the served page legitimately reorganises it: filedetail-plate draws the
-// metadata plate inside a preview with its own box, torpeek draws it inside a
-// real <file-detail> that already has one. Demanding every declaration match
-// would put the guard in permanent conflict with work the design never
-// intended to freeze, and a guard in permanent conflict is deleted.
+// COLOUR, TYPE AND SHAPE; NOT GEOMETRY. A template carries a whole layout -
+// paddings, tracks, sizes - and the served page legitimately reorganises it:
+// filedetail-plate draws the metadata plate inside a preview with its own
+// box, torpeek draws it inside a real <file-detail> that already has one.
+// Demanding every length match would put the guard in permanent conflict
+// with work the design never intended to freeze, and a guard in permanent
+// conflict is deleted. Geometry is left to the rendered comparison, an
+// acceptance step (docs/acceptance/DESIGNGUARD.md), not make check.
 //
-// So: for each property below, the COLOUR TERMS of the declaration are
-// compared, in order, and every non-colour term is ignored. `border: 1px solid
-// var(--accent)` and `border: 2px solid var(--accent)` are the same claim to
-// this guard (the width is geometry); `border: 1px solid var(--accent)` and
-// `border: 1px solid var(--edge)` are not. A declaration with no colour term at
-// all - `border: 0`, `background: none` - contributes nothing on the template
-// side and is skipped, but is still a MISMATCH if the served side has a colour
-// where the template has none, and vice versa.
+// A PROPERTY IS COMPARED AS A FAMILY: the one computed thing several declared
+// properties can decide. `border`, `border-color`, `border-bottom` and
+// `border-bottom-color` all decide border-bottom-color; `font` and
+// `font-size` both decide font-size. declaredFamilies maps a declared
+// property to the families it sets, and the cascade (designcascade_test.go)
+// finds which declaration decides each family for an element.
 //
-// `none` ITSELF IS NOT A COLOUR TERM, for exactly that reason - it is the
-// other spelling of "this paints nothing", the same claim `0` makes for a
-// border's width. filedetail-plate writes `.meta-toggle { border: 0 }` and
-// the served rule (folded in beside four other properties on the same
-// selector) writes `border: none`; extracting `none` as if it were a colour
-// keyword would compare a ZERO-length template list against a ONE-length
-// served list and report a divergence that is not there - two ways of
-// saying "no border" are not a colour that moved. `transparent` and
-// `currentColor` stay: both name a REAL colour (transparent black, or
-// whatever `color` currently resolves to), so `background: transparent`
-// against `background: var(--accent)` is exactly the kind of divergence
-// this guard exists to catch.
+// COLOUR families are compared by their colour TERMS, in order, with every
+// non-colour term ignored: `border: 1px solid var(--accent)` and `border: 2px
+// solid var(--accent)` are the same claim to this guard; `... var(--accent)`
+// and `... var(--edge)` are not. `none` is not a colour term (it is the other
+// spelling of "paints nothing", like a border's `0`); `transparent` and
+// `currentColor` are. A var() term expands to the colour terms of the token's
+// value in tokens.css, so a template's literal `rgba(6,9,10,.92)` and the
+// served `var(--caption-fade)` that holds it compare equal; whether the
+// token's own value is right is theme_test.go's job.
 //
-// background-image is excluded on purpose and it is the one exclusion that
-// costs something. filelist-c's ticked checkbox writes the tick as an inline
-// SVG data URI with `stroke='%2306090A'` in it; the served sheet hoists the
-// same image into tokens.css's --tick-mark. Comparing those would compare
-// tokenisation, not colour, and the ink inside it is already pinned where it
-// belongs - tokens.css's own comment on why that literal is written out there.
-// ---------------------------------------------------------------------------
+// TYPE AND SHAPE families - font-family, font-size, font-weight, font-style,
+// letter-spacing, text-transform, border-radius, clip-path, outline-offset -
+// are compared as whitespace-normalised text, with two stated equivalences:
+// `0px` is `0`, and a font family named literally in a template is the token
+// that serves that face (fontFamilyAliases, with the accepted readme's words).
+//
+// background-image is excluded, and it is the one exclusion that costs
+// something: filelist-c's ticked checkbox writes its tick as an inline SVG
+// data URI, the served sheet hoists the same image into --tick-mark, and
+// comparing those compares tokenisation rather than colour. The `background`
+// shorthand IS compared - it is where the progress segments and the reach
+// blocks write their fill.
 
-// colourProps is the property allowlist. Shorthands are included because the
-// patches write them (`border: 1px solid var(--accent)`), and the colour-term
-// extraction is what makes a shorthand comparable to a longhand.
-var colourProps = map[string]bool{
-	"color": true, "background": true, "background-color": true,
-	"border": true, "border-color": true,
-	"border-top": true, "border-right": true, "border-bottom": true, "border-left": true,
-	"border-top-color": true, "border-right-color": true,
-	"border-bottom-color": true, "border-left-color": true,
-	"outline": true, "outline-color": true,
-	"text-decoration-color": true, "caret-color": true,
-	"fill": true, "stroke": true,
-	"box-shadow": true, "text-shadow": true,
+// declaredFamilies is every compared family a declared property sets.
+func declaredFamilies(prop string) []string {
+	sides := []string{"border-top-color", "border-right-color", "border-bottom-color", "border-left-color"}
+	switch prop {
+	case "color", "caret-color", "fill", "stroke", "box-shadow", "text-shadow", "text-decoration-color",
+		"font-family", "font-size", "font-weight", "font-style", "letter-spacing", "text-transform",
+		"clip-path", "outline-offset":
+		return []string{prop}
+	case "background", "background-color":
+		return []string{"background"}
+	case "border", "border-color":
+		return sides
+	case "border-top", "border-right", "border-bottom", "border-left":
+		return []string{prop + "-color"}
+	case "border-top-color", "border-right-color", "border-bottom-color", "border-left-color":
+		return []string{prop}
+	case "outline", "outline-color":
+		return []string{"outline-color"}
+	case "text-decoration":
+		return []string{"text-decoration-color"}
+	case "font":
+		return []string{"font-family", "font-size", "font-weight", "font-style"}
+	case "border-radius", "border-top-left-radius", "border-top-right-radius",
+		"border-bottom-right-radius", "border-bottom-left-radius":
+		return []string{"border-radius"}
+	}
+	return nil
+}
+
+func colourFamily(f string) bool {
+	switch f {
+	case "font-family", "font-size", "font-weight", "font-style", "letter-spacing", "text-transform",
+		"clip-path", "outline-offset", "border-radius":
+		return false
+	}
+	return true
+}
+
+// inheritedFamilies are the families CSS inherits from the parent when no
+// rule sets them on the element itself.
+var inheritedFamilies = map[string]bool{
+	"color": true, "caret-color": true, "fill": true, "stroke": true, "text-shadow": true,
+	"font-family": true, "font-size": true, "font-weight": true, "font-style": true,
+	"letter-spacing": true, "text-transform": true,
+}
+
+// initialValues is what a non-inherited text family is when nothing sets it.
+var initialValues = map[string]string{
+	"border-radius": "0", "clip-path": "none", "outline-offset": "0",
 }
 
 var colourTermRe = regexp.MustCompile(
@@ -443,21 +372,115 @@ func sameTerms(a, b []string) bool {
 		return false
 	}
 	for i := range a {
-		if !strings.EqualFold(a[i], b[i]) {
+		if normaliseColourTerm(a[i]) != normaliseColourTerm(b[i]) {
 			return false
 		}
 	}
 	return true
 }
 
+var leadingZeroRe = regexp.MustCompile(`([(,])0\.`)
+
+func normaliseColourTerm(s string) string {
+	s = strings.ToLower(strings.Join(strings.Fields(s), ""))
+	return leadingZeroRe.ReplaceAllString(s, "$1.")
+}
+
+// familyText is the text a declaration gives one TYPE/SHAPE family: the value
+// itself for a longhand, and the family's part of a `font` shorthand.
+func familyText(d designDecl, family string) (string, bool) {
+	if d.prop != "font" {
+		return d.value, true
+	}
+	v := strings.TrimSpace(d.value)
+	switch v {
+	case "inherit", "initial", "unset":
+		return v, true
+	}
+	// font: [style] [weight] size[/line-height] family...
+	fields := strings.Fields(v)
+	style, weight := "normal", "normal"
+	for i, f := range fields {
+		switch {
+		case f == "italic" || f == "oblique":
+			style = f
+		case f == "bold" || f == "bolder" || f == "lighter" || (len(f) == 3 && f[1:] == "00" && f[0] >= '1' && f[0] <= '9'):
+			weight = f
+		case f == "normal":
+		default:
+			size, _, _ := strings.Cut(f, "/")
+			switch family {
+			case "font-style":
+				return style, true
+			case "font-weight":
+				return weight, true
+			case "font-size":
+				return size, true
+			case "font-family":
+				rest := strings.Join(fields[i+1:], " ")
+				if strings.Contains(f, "/") && strings.HasSuffix(f, "/") && len(fields) > i+1 {
+					rest = strings.Join(fields[i+2:], " ")
+				}
+				return rest, rest != ""
+			}
+		}
+	}
+	return "", false
+}
+
+// fontFamilyAliases: a template names a face literally where torpeek serves
+// it through a token, because the template loads it from Google Fonts and
+// torpeek may not (the accepted readme, "Three edits to make in every patch"
+// item 2: "Chakra Petch and Share Tech Mono have to arrive as local woff2").
+// A literal family immediately followed by the token that serves that face
+// is that token; nothing else about a family list is rewritten.
+var fontFamilyAliases = map[string]string{
+	`"chakra petch",var(--sans)`:    "var(--sans)",
+	`'chakra petch',var(--sans)`:    "var(--sans)",
+	`"share tech mono",var(--mono)`: "var(--mono)",
+	`'share tech mono',var(--mono)`: "var(--mono)",
+}
+
+const fontAliasQuote = "Chakra Petch and Share Tech Mono have to arrive as local `woff2`"
+
+var zeroUnitRe = regexp.MustCompile(`(^|[\s,(])0(px|rem|em)\b`)
+
+func normaliseValue(v string) string {
+	v = strings.Join(strings.Fields(v), " ")
+	v = strings.ReplaceAll(v, ", ", ",")
+	v = strings.ToLower(v)
+	v = zeroUnitRe.ReplaceAllString(v, "${1}0")
+	if a, ok := fontFamilyAliases[v]; ok {
+		v = a
+	}
+	switch v {
+	case "normal":
+		return "normal"
+	}
+	return v
+}
+
+// TestTheFontAliasIsTheReadmesOwn checks the alias's justification is still
+// what the accepted readme says.
+func TestTheFontAliasIsTheReadmesOwn(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join(templatesDir, "readme.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(strings.Join(strings.Fields(string(b)), " "), fontAliasQuote) {
+		t.Errorf("docs/templates/readme.md no longer says %q; fontFamilyAliases rests on it", fontAliasQuote)
+	}
+}
+
 // ---------------------------------------------------------------------------
-// Reading which templates are ACCEPTED (criterion 3).
+// Reading which templates are ACCEPTED (TOR-253 criterion 3).
 // ---------------------------------------------------------------------------
 
 var (
 	applyRowRe   = regexp.MustCompile("(?m)^\\|\\s*\\d+\\s*\\|[^|]*\\|\\s*`([a-z0-9-]+)/`\\s*\\|")
 	keptRecRe    = regexp.MustCompile("`([a-z0-9-]+)/`")
 	templatesDir = filepath.Join("..", "..", "docs", "templates")
+	inheritedDir = filepath.Join(templatesDir, "inherited")
 )
 
 // acceptedTemplates reads docs/templates/readme.md and returns the folders its
@@ -546,6 +569,7 @@ func templateRules(t *testing.T, folder string) []designRule {
 			if r.sel == ":root" || strings.HasPrefix(r.sel, "@") {
 				continue
 			}
+			r.folder = folder
 			rules = append(rules, r)
 		}
 	}
@@ -556,48 +580,33 @@ func templateRules(t *testing.T, folder string) []designRule {
 	return rules
 }
 
-// servedRules parses every served stylesheet, in the order the page links them
-// (stylesheetFiles, theme_test.go), and returns them indexed by normalised
-// selector. LATER rules are appended, not replaced: the served sheets state a
-// control in one rule and correct it in another further down (filelist.css
-// writes `.file-regen-go, .file-compare` once for the shared geometry and then
-// `.file-regen-go` again for its ground), and a guard that kept only the first
-// or only the last would read half of what the browser paints.
-func servedRules(t *testing.T) map[string][]designRule {
+// inheritedRules parses docs/templates/inherited/<folder>.css, when there is
+// one. accordion-scale has none, and that is recorded rather than assumed:
+// its card is a report drawn in inline styles on no torpeek class, so its
+// render takes nothing from a stylesheet (docs/acceptance/DESIGNGUARD.md). Every other
+// accepted folder must have one - a template whose inherited half went
+// missing would otherwise quietly shrink back to TOR-253's reading.
+func inheritedRules(t *testing.T, folder string) []designRule {
 	t.Helper()
-	out := map[string][]designRule{}
-	for _, name := range stylesheetFiles {
-		b, err := embedded.ReadFile("assets/" + name)
-		if err != nil {
-			t.Fatalf("reading the embedded %s: %v", name, err)
-		}
-		for _, r := range parseFlatCSS(name, string(b)) {
-			out[r.sel] = append(out[r.sel], r)
-		}
+	path := filepath.Join(inheritedDir, folder+".css")
+	b, err := os.ReadFile(path)
+	if os.IsNotExist(err) && folder == "accordion-scale" {
+		return nil
 	}
-	return out
-}
-
-// servedValue answers what the page finally declares for one property of one
-// selector: the last rule for that selector that sets it wins, which is the
-// cascade among equal-specificity rules in one sheet order. "" and false means
-// no rule for that selector sets it.
-//
-// Conditional rules (inside @media) are skipped here and reported separately -
-// see TestNoControlHidesItsColourInAMediaQuery.
-func servedValue(rules []designRule, prop string) (string, designRule, bool) {
-	var got string
-	var from designRule
-	ok := false
-	for _, r := range rules {
-		if r.atRule != "" {
-			continue
-		}
-		if v, has := r.byProp[prop]; has {
-			got, from, ok = v, r, true
-		}
+	if err != nil {
+		t.Fatalf("reading %s, the design %s draws without writing: %v - regenerate it "+
+			"(docs/acceptance/DESIGNGUARD.md) rather than dropping it", path, folder, err)
 	}
-	return got, from, ok
+	var rules []designRule
+	for _, r := range parseFlatCSS("inherited/"+folder+".css", string(b)) {
+		r.folder = folder
+		r.inherited = true
+		rules = append(rules, r)
+	}
+	if len(rules) == 0 {
+		t.Fatalf("%s holds no rules", path)
+	}
+	return rules
 }
 
 func sortedKeys[V any](m map[string]V) []string {
@@ -609,37 +618,26 @@ func sortedKeys[V any](m map[string]V) []string {
 	return out
 }
 
+func contains(list []string, s string) bool {
+	for _, v := range list {
+		if v == s {
+			return true
+		}
+	}
+	return false
+}
+
 // ---------------------------------------------------------------------------
-// RESOLVING A var() REFERENCE AGAINST THE SERVED TOKENS - not part of
-// criterion 4's selector normalisation, but the same kind of problem in
-// colour space, found while writing this guard rather than anticipated by
-// the task: tokens.css records, at --plate-ground's own declaration, that
-// three colours load-bearing for TOR-227 "are not named in the type A
-// patch's own :root - that file judges itself standalone and spends these as
-// bare literals instead", and that the repo's own TestEveryColourComesFromAToken
-// then FORCES them into a token once folded in. A template writing
-// `background:#08110F` and the served page writing `background:
-// var(--plate-ground)` are the same colour reached two different ways, not a
-// divergence - and literal comparison (sameTerms on the raw colourTerms)
-// would report every one of these as one, which is worse than not checking:
-// a real reviewer would learn to ignore this guard's noise and then miss the
-// divergence hiding under the next one.
-//
-// So a var() term on EITHER side resolves against tokens.css - the served
-// values, since that file is the one place a token's value is checked
-// (theme_test.go owns that job; this guard only asks whether the two sides
-// are reaching for the same colour, never whether the token's own value is
-// right) - but ONLY when what it resolves to is itself one plain colour
-// term. --edge-gradient, --frame-glow and --scanlines resolve to a multi-stop
-// gradient or a filter, and collapsing one of those to "the same" as
-// whatever a template wrote would compare functions as if they were flat
-// colours, which is worse than leaving them unresolved: an unresolved
-// var(--edge-gradient) on both sides still compares equal literally, since
-// both the template and the served sheet reach it by the same name.
+// THE SERVED TOKENS, for expanding a var() colour term (expandTerms): a
+// template writing `background:#08110F` and the served page writing
+// `background: var(--plate-ground)` reach one colour two ways (tokens.css
+// records at --plate-ground why the patches spend some colours as literals,
+// and TestEveryColourComesFromAToken forces them into tokens once folded in).
+// ---------------------------------------------------------------------------
+
 var tokenDeclRe = regexp.MustCompile(`(?m)^\s*(--[a-z0-9-]+):\s*([^;]+);`)
 
-// tokenValues reads tokens.css's own :root block - the served token values -
-// and indexes it by custom-property name.
+// tokenValues reads tokens.css's own :root block and indexes it by name.
 func tokenValues(t *testing.T) map[string]string {
 	t.Helper()
 	b, err := embedded.ReadFile("assets/tokens.css")
@@ -668,233 +666,207 @@ func tokenValues(t *testing.T) map[string]string {
 
 var varRefRe = regexp.MustCompile(`^var\((--[a-z0-9-]+)\)$`)
 
-// resolveColourTerm replaces a var(--x) term with tokens.css's own value for
-// --x, when and only when that value is itself exactly one colour term - see
-// the section comment above for why a gradient or a filter is left alone.
-// Anything that is not a bare var(--x) reference - a literal, a function, an
-// unresolvable name - passes through unchanged.
-func resolveColourTerm(tokens map[string]string, term string) string {
-	m := varRefRe.FindStringSubmatch(term)
-	if m == nil {
-		return term
-	}
-	val, ok := tokens[m[1]]
-	if !ok {
-		return term
-	}
-	if colourTermRe.FindString(val) == val {
-		return val
-	}
-	return term
+// ---------------------------------------------------------------------------
+// TEMPLATE PRECEDENCE - two accepted templates that draw the same rule, and
+// the templates' OWN words saying which one owns it. This is not an
+// exception: nothing here serves anything other than the design. It says
+// which part of the design is the design where the handoff drew a rule twice.
+//
+// Every entry quotes the template text that decides it, and
+// TestEveryPrecedenceQuotesItsTemplate checks the quote is really there - a
+// precedence nobody can point at in docs/templates is a guess, and a guess is
+// what an owner exception exists to replace. An entry that takes no rule out
+// fails as stale (TestNoPrecedenceHasGoneStale).
+// ---------------------------------------------------------------------------
+
+type templatePrecedence struct {
+	loser    string         // the accepted folder whose rules give way
+	selector *regexp.Regexp // matched against the loser rule's normalised selector
+	winner   string         // the folder that owns the rule
+	source   string         // file under docs/templates holding the quote
+	quote    string         // verbatim, whitespace-normalised when checked
 }
 
-func resolveTerms(tokens map[string]string, terms []string) []string {
-	out := make([]string, len(terms))
-	for i, term := range terms {
-		out[i] = resolveColourTerm(tokens, term)
-	}
-	return out
+// pickerClassRe matches a selector naming `.picker` or any `.picker-*` class.
+var pickerClassRe = regexp.MustCompile(`\.picker(-[a-z0-9-]+)?\b`)
+
+var templatePrecedences = []templatePrecedence{
+	// TOR-253 declared rundetail-b2's six checkbox and open-row restatements
+	// as divergences because no served selector answers to `.picker-file`'s
+	// spelling of them; they were never divergences. filelist-c is the patch
+	// that owns them, restates the ones it keeps (its readme's merge table:
+	// rundetail-b2's block "kept, restated here"), and is compared on its own.
+	{loser: "rundetail-b2", selector: pickerClassRe, winner: "filelist-c",
+		source: "readme.md", quote: "`filelist-c/` owns every `.picker-*` rule."},
+	// filelist-c still restates the kit chevron on .picker-open's ::before
+	// (8px, --edge, --accent when open). accordion-scale, which owns the mark,
+	// says that draft is the one it replaced (TOR-259, TOR-263).
+	{loser: "filelist-c", selector: regexp.MustCompile(`\.picker-open::before$`), winner: "accordion-scale",
+		source: "accordion-scale/accordion-scale.css",
+		quote:  "the kit's chevron replaces the \"▸\"/\"▾\" glyph HERE, in the one rule, and not on .picker-open where an earlier draft of my patches put it"},
+	{loser: "filelist-c", selector: regexp.MustCompile(`\.picker-open::before$`), winner: "accordion-scale",
+		source: "readme.md",
+		quote:  "It owns `.disclosure-mark` in `base.css` — one chevron for all three depths — and the open-state rail as a function of `data-accordion-level`. Later patches assume both and draw neither."},
+}
+
+// TEMPLATE REUSE - a rule one accepted template draws for ANOTHER template's
+// element, in the accepted readme's own words. The compare dialog's close
+// cross is framepanel-hud-a's: compare-hud-a draws the dialog, but "3 needs
+// 2" - the cross is patch 2's `.lightbox-close` - and patch 2 writes it under
+// its preview host's doubled `.lightbox.lightbox`, which the compare card's
+// markup has no ancestor for. So patch 2's close-cross rules are read a
+// second time with that host dropped, the way readme fold step 1 drops it,
+// at patch 2's own place in the precedence. Every entry quotes the readme and
+// fails when stale, like a precedence.
+type templateReuse struct {
+	folder   string         // the folder whose rules are reused
+	selector *regexp.Regexp // matched against the raw selector
+	replace  string         // the selector the reused copy is read under
+	source   string
+	quote    string
+}
+
+var templateReuses = []templateReuse{
+	{folder: "framepanel-hud-a", selector: regexp.MustCompile(`^\.lightbox\.lightbox (\.lightbox-close\b.*)$`),
+		replace: "$1", source: "readme.md",
+		quote: "**3 needs 2.** The compare dialog's close cross reuses `.lightbox-close` from `framepanel.css`. " +
+			"Alone, patch 3 leaves a round-cornered × on a chamfered panel."},
 }
 
 // ---------------------------------------------------------------------------
-// FINDING THE CONTROLS, FOR REAL (criterion 6, continued from the section
-// above that defines what a control IS). designControl gathers, for one
-// control base, every accepted template rule that touches it - the resting
-// rule(s), if any template writes one, and every state variant, keyed by
-// that state's own normalised selector so ".file-regen-go:hover" and
-// ".file-regen-go:focus-visible" are kept apart.
-//
-// A base can be split across more than one rule (`.file-regen-go,
-// .file-compare { <geometry> }` plus `.file-regen-go { <colour> }` is
-// filedetail-plate's own shape for exactly this), so restRules and each
-// state's slice are ORDERED, not deduplicated - servedValue's last-wins
-// cascade is reused below to collapse them the same way it collapses the
-// served side, rather than trusting whichever rule happened to declare a
-// property first.
-type designControl struct {
-	base      string
-	folders   []string
-	restRules []designRule
-	states    map[string][]designRule
+// A DECLARATION THE BROWSER DOES NOT PAINT, AND THE TEMPLATE'S OWN WORDS FOR
+// WHAT IT MEANT. Not an owner exception, and not a way around one: an entry
+// here needs (1) the template's own sentence stating what the declaration is
+// for, checked to be in the template file, (2) a measured fact that the
+// declaration as written never paints that, and (3) a test already in the
+// repo that pins the served page to the template's stated intent - named, and
+// checked to exist. The served page then answers to the template's words, and
+// the question whether the owner wants the declaration's literal (invisible)
+// result instead stays open and reported, not decided here.
+// ---------------------------------------------------------------------------
+
+type templateIntent struct {
+	selector, family, served string // as an ownerException's key
+	source, quote            string // the template's words
+	fact                     string
+	pinnedBy                 string // the Go test that holds the served page to the intent
 }
 
-// discoverControls walks every accepted template's rules and returns every
-// control found - see the STATE PSEUDOS section above for the rule that
-// decides what counts as one. Nothing here is a hand-written list: a folder
-// that starts drawing a state of a selector no other template touches
-// creates a new entry the next time this runs, which is the whole point of
-// criterion 6.
-func discoverControls(t *testing.T, folders []string) map[string]*designControl {
-	t.Helper()
-	controls := map[string]*designControl{}
-	for _, folder := range folders {
-		rules := templateRules(t, folder)
-
-		hasState := map[string]bool{}
-		for _, r := range rules {
-			if base, n := stripStates(r.sel); n > 0 {
-				hasState[base] = true
-			}
-		}
-
-		for _, r := range rules {
-			base, n := stripStates(r.sel)
-			if !hasState[base] {
-				continue // no rule for this selector ever adds a state: not a control
-			}
-			c, ok := controls[base]
-			if !ok {
-				c = &designControl{base: base, states: map[string][]designRule{}}
-				controls[base] = c
-			}
-			if !contains(c.folders, folder) {
-				c.folders = append(c.folders, folder)
-			}
-			if n == 0 {
-				c.restRules = append(c.restRules, r)
-			} else {
-				c.states[r.sel] = append(c.states[r.sel], r)
-			}
-		}
-	}
-	return controls
+var templateIntents = []templateIntent{
+	{selector: ".grid .thumb-shifted img", family: "box-shadow", served: ".thumb-shifted img",
+		source: "filedetail-plate/filedetail-plate.css",
+		quote:  "shifted keeps its one signal and nothing more: the warn foot.",
+		fact: "an inset box-shadow is painted below an element's content, and an <img>'s content is " +
+			"the frame, so `inset 0 -3px 0 var(--warn)` draws no foot on any cell that has a picture " +
+			"(TOR-230, measured against a <div> of the same size, which draws it); the served page " +
+			"draws the foot as a 3px --warn bottom border, which is painted over the content",
+		pinnedBy: "TestTheFourCellStatesStillReadAsFour"},
 }
 
-func contains(list []string, s string) bool {
-	for _, v := range list {
-		if v == s {
-			return true
+func findTemplateIntent(selector, family, served string) (int, bool) {
+	for i, e := range templateIntents {
+		if e.selector == selector && e.family == family && e.served == served {
+			return i, true
 		}
 	}
-	return false
-}
-
-// unionColourProps is every colour-bearing property some rule in the list
-// declares - the set this guard has anything to check for that selector.
-func unionColourProps(rules []designRule) []string {
-	seen := map[string]bool{}
-	for _, r := range rules {
-		for p := range r.byProp {
-			if colourProps[p] {
-				seen[p] = true
-			}
-		}
-	}
-	return sortedKeys(seen)
+	return -1, false
 }
 
 // ---------------------------------------------------------------------------
-// DECLARED EXCEPTIONS (criterion 5). A divergence declared here PASSES, but
-// only for as long as it stays true: TestNoDeclaredDivergenceHasGoneStale
-// below re-derives every mismatch this test finds and fails on any entry
-// that was not needed to explain one - a rule that came back into line, or a
-// selector/property that no longer exists. Nothing here is exempted forever;
-// it is exempted for a stated reason, checked every run.
+// OWNER EXCEPTIONS (TOR-253 criterion 5, TOR-265 criterion 5). The owner's
+// standing rule, 2026-09-14: the accepted templates are the specification of
+// appearance, "а не просто как референс"; a divergence is a defect unless he
+// approved that exception in his own words.
 //
-// selector is the exact normalised selector the exception covers (a
-// control's base, or one of its states - normaliseSelector's output, so
-// write it the way normaliseSelector would produce it: single classes, no
-// doubling). prop is the one declaration it covers - an exception never
-// covers a whole rule, so a control that gains a second, undeclared colour
-// divergence still fails on that property.
+// So every entry carries the question he was asked and his answer VERBATIM -
+// not a paraphrase, and not a session's argument for why the divergence is
+// reasonable. TestEveryOwnerExceptionQuotesTheOwnerAtItsRule checks the answer
+// is non-empty AND appears in the served stylesheet that sets the divergent
+// value, so the rule a reader opens carries the same words this list does.
+// An exception covers one (design selector, property family) - a rule that
+// gains a second divergence still fails on it - and one that no longer
+// explains any divergence fails as stale.
 //
-// THREE OF TOR-238's SIX DEMOTIONS ARE DELIBERATELY ABSENT BELOW, and that is
-// not an oversight: the runs plate (`.runs-title`), the reach strip's ground
-// (`.reach-strip`) and the row's progress bar are none of them a CONTROL by
-// this file's own definition (the STATE PSEUDOS section above) - no accepted
-// template ever gives any of the three a `:hover`/`:focus`/`:checked` rule,
-// so discoverControls never surfaces them and nothing below would ever mark
-// such an entry USED; declaring one anyway would leave it permanently stale,
-// which is exactly what TestNoDeclaredDivergenceHasGoneStale exists to
-// refuse. Checked anyway, by hand, while writing this guard, because the
-// task these fixed (TOR-253) named them explicitly: `.runs-title`'s served
-// background/colour and `.reach-strip`'s served background both still
-// disagree with their templates, on purpose, and both disagreements are
-// already recorded and guarded elsewhere - `.runs-title` at docs/front-end.md
-// ("What was demoted, and what it wears instead") and `.reach-strip` at
-// filedetailplate_test.go's own TestTheSwarmChipStaysItsOwnBoxAgainstA
-// SegmentedStrip, which pins its exact served value. Neither is a regression
-// this ticket found; both are simply outside what a CONTROL guard checks.
-type declaredDivergence struct {
-	selector string
-	prop     string
-	reason   string
+// The question is kept beside the answer because the answer is a choice
+// among options ("Внутри, видно (рекомендую)") and means nothing without
+// what the options were.
+// ---------------------------------------------------------------------------
+
+type ownerException struct {
+	selector string // the deciding design rule's selector, normalised
+	family   string // the property family (declaredFamilies)
+	served   string // the deciding served rule's selector, normalised; "" when nothing is served
+	// approves is what the owner's answer allows the served value to be - so
+	// the exception covers the value he chose, not whatever that served rule
+	// might later say.
+	approves approval
+	asked    string // what the owner was asked, in brief
+	answer   string // the owner's words, verbatim
+	date     string
 }
 
-var declaredDivergences = []declaredDivergence{
-	// rundetail-b2's OWN readme records this one: "Both this patch and the
-	// accepted FileList [sic] one touch .picker-file... Mechanically they
-	// merge". rundetail-b2.css restates filelist-c's already-accepted
-	// checkbox and open-row-link rules verbatim - same selector shape (only
-	// the preview-host ancestor differs: `.picker-file.picker-file` here
-	// against filelist-c's `.picker.picker`), same values - so the patch can
-	// be judged standalone without a reader having to cross-reference
-	// filelist-c. Folded in, only ONE rule survives, scoped from filelist-c's
-	// `.picker` (filelist.css lines 280-357, already checked by this guard's
-	// own `.picker input[type="checkbox"]` control above) - rundetail-b2's
-	// own `.picker-file`-scoped spelling was never meant to become a served
-	// rule of its own, so no candidate selectorMatchCandidates can offer for
-	// it will ever exist on the page. Verified line by line against
-	// filelist-c/filelist-c.css: background var(--s2), border 1px solid
-	// var(--edge) at rest; background-color/border-color var(--accent) on
-	// :checked; outline 2px solid var(--accent) on :focus-visible;
-	// text-decoration-color var(--accent) on the open row's hovered link -
-	// every value here is the one filelist-c's own control already passes.
-	{`.picker-file input[type="checkbox"]`, "background", "rundetail-b2 restates filelist-c's " +
-		"own checkbox rule (own readme: \"this patch and the accepted FileList one touch " +
-		".picker-file\") for standalone review; the served page keeps one merged rule, " +
-		"scoped from filelist-c's .picker, and that rule already matches"},
-	{`.picker-file input[type="checkbox"]`, "border", "same restatement as the background " +
-		"entry above - filelist-c's own rule is what actually ships"},
-	{`.picker-file input[type="checkbox"]:checked`, "background-color", "same restatement, " +
-		"for the checked state - filelist-c's :checked rule is what actually ships and " +
-		"already matches"},
-	{`.picker-file input[type="checkbox"]:checked`, "border-color", "same restatement, for " +
-		"the checked state - filelist-c's :checked rule is what actually ships and already " +
-		"matches"},
-	{`.picker-file input[type="checkbox"]:focus-visible`, "outline", "same restatement, for " +
-		"the focus ring - filelist-c's :focus-visible rule is what actually ships and " +
-		"already matches"},
-	{`.picker-item[data-detail="true"] > .picker-file.picker-file:hover .picker-name`,
-		"text-decoration-color", "same restatement, for the open row's hovered link - " +
-			"filelist-c writes the identical selector and value, and that rule is what " +
-			"actually ships"},
-	// TOR-258: rundetail-b2.css:154 writes `.run-detail.run-detail
-	// .run-detail-cancel:hover` (background/border-color/color: --bad-dim/
-	// --bad/--bad), which folds to `.run-detail .run-detail-cancel:hover`
-	// once the preview-host's doubled ancestor is dropped - but that alone
-	// only weighs (0,2,0), and intake.css's shared `button:hover:not
-	// (:disabled)` (0,2,1) beats it regardless of source order, so the
-	// served rule measured --accent instead of --bad (confirmed live via
-	// CSS.forcePseudoState + CSS.getMatchedStylesForNode before writing the
-	// fix, not assumed from the stylesheet text). detail.css's own rule adds
-	// `:not(:disabled)` to reach (0,3,0) - the same fix filelist.css's
-	// .picker-clear:hover and .picker-all[data-armed]:hover already carry
-	// against the same intake.css rule, both written into THEIR OWN template
-	// selector (filelist-c.css) rather than added at fold time. This guard's
-	// selectorMatchCandidates does not try a `:not(:disabled)`-appended
-	// candidate, so it reports no served selector at all even though the
-	// values match exactly - verified with the same live census this ticket
-	// used for the whole component (out/rundetail-A.summary.json, TOR-256's
-	// rig pointed at this worktree's build): background/border-color/color
-	// all read --bad(-dim) under forced :hover, matching the template.
-	{`.run-detail .run-detail-cancel:hover`, "background", "matches at rest and under " +
-		"forced :hover (verified live); the served rule needs :not(:disabled) appended to " +
-		"beat intake.css's button:hover:not(:disabled) on specificity, which this guard's " +
-		"selector matching does not try as a candidate"},
-	{`.run-detail .run-detail-cancel:hover`, "border-color", "same specificity fix as the " +
-		"background entry above - values already match, the served selector just needs " +
-		":not(:disabled)"},
-	{`.run-detail .run-detail-cancel:hover`, "color", "same specificity fix as the " +
-		"background entry above - values already match, the served selector just needs " +
-		":not(:disabled)"},
+type approval struct {
+	what string
+	ok   func(served resolved, tokens map[string]string) bool
 }
 
-// findDeclaredDivergence returns the index of the declared exception that
-// covers (selector, prop), if any.
-func findDeclaredDivergence(selector, prop string) (int, bool) {
-	for i, d := range declaredDivergences {
-		if d.selector == selector && d.prop == prop {
+// servesColour approves exactly one colour, token-expanded.
+func servesColour(value string) approval {
+	return approval{"serves " + value, func(r resolved, tokens map[string]string) bool {
+		return r.ok && sameTerms(r.terms, expandTerms(tokens, colourTerms(value), 0))
+	}}
+}
+
+// insideTheClip approves any negative outline offset: the answer was "inside",
+// not a number of pixels.
+var insideTheClip = approval{"a negative outline-offset", func(r resolved, _ map[string]string) bool {
+	return r.ok && strings.HasPrefix(r.text, "-")
+}}
+
+const (
+	ownerRingInside = "Внутри, видно (рекомендую)"
+	askedRingInside = "focus ring on a control with a clip-path: inside at a negative offset (visible), " +
+		"or outside as the design draws it (clipped away, invisible)"
+	ownerRingDark = "Тёмное, видно (рекомендую)"
+	askedRingDark = "focus ring on an accent-filled control: --plate-ink (visible), or the design's " +
+		"--highlight/--accent ring (1.46 contrast on --accent)"
+	ownerInk2 = "--ink-2, читаемо (рекомендую)"
+	askedInk2 = "faint text the design draws in --ink-3 (3.14-4.14 contrast, under 4.5): keep --ink-2, " +
+		"or --ink-3 as drawn"
+	ownerDate = "2026-09-14"
+)
+
+var ownerExceptions = []ownerException{
+	// The ring inside the clip. Each of these controls has a clip-path, and
+	// an outline painted outside the border box is clipped away entirely
+	// (TOR-245 measured it: +2px draws no ring at all).
+	{`.picker input[type="checkbox"]:focus-visible`, "outline-offset",
+		`.picker input[type="checkbox"]:focus-visible`, insideTheClip, askedRingInside, ownerRingInside, ownerDate},
+	{`.lightbox .lightbox-close:focus-visible`, "outline-offset",
+		`.lightbox-close:focus-visible`, insideTheClip, askedRingInside, ownerRingInside, ownerDate},
+	{`.lightbox-close:focus-visible`, "outline-offset", // the compare dialog's close cross, patch 2's rule reused
+		`.lightbox-close:focus-visible`, insideTheClip, askedRingInside, ownerRingInside, ownerDate},
+	{`.compare-flip:focus-visible`, "outline-offset",
+		`.compare-flip:focus-visible`, insideTheClip, askedRingInside, ownerRingInside, ownerDate},
+
+	// The dark ring on an accent-filled control: the ticked checkbox. The
+	// same answer covers Regenerate, and has no entry here because the design
+	// gives Regenerate no focus ring of its own to diverge from - filedetail-
+	// plate writes none and its render inherited none; the quote is at
+	// filelist.css's .file-regen-go:focus-visible all the same.
+	{`.picker input[type="checkbox"]:focus-visible`, "outline-color",
+		`.picker input[type="checkbox"]:checked:focus-visible`, servesColour("var(--plate-ink)"), askedRingDark, ownerRingDark, ownerDate},
+
+	// Faint text at --ink-2, not the design's --ink-3.
+	{`.runs .run-th-unit`, "color", `.run-th-unit`, servesColour("var(--ink-2)"), askedInk2, ownerInk2, ownerDate},
+	{`.runs .run-cell-metric[data-absent="true"]`, "color", `.run-cell-metric[data-absent="true"]`,
+		servesColour("var(--ink-2)"), askedInk2, ownerInk2, ownerDate},
+	{`.picker .picker-mark`, "color", `.picker-mark`, servesColour("var(--ink-2)"), askedInk2, ownerInk2, ownerDate},
+}
+
+func findOwnerException(d divergence, tokens map[string]string) (int, bool) {
+	for i, e := range ownerExceptions {
+		if e.selector == d.designSel && e.family == d.family && e.served == d.servedSel && e.approves.ok(d.served, tokens) {
 			return i, true
 		}
 	}
@@ -905,178 +877,654 @@ func findDeclaredDivergence(selector, prop string) (int, bool) {
 // THE GUARD ITSELF.
 // ---------------------------------------------------------------------------
 
-// designDivergences walks every control discoverControls finds, compares its
-// resting and state colours against the served stylesheets, and reports one
-// divergence per (selector, property) that differs and carries no declared
-// exception. It is a function rather than being written inline in the Test
-// below so TestNoDeclaredDivergenceHasGoneStale can call it a second time and
-// read which declared exceptions it actually needed.
-type divergence struct {
-	control, selector, prop    string
-	templateValue, servedValue string
-	templateRule               designRule
-	servedOK                   bool
-	servedSel                  string // the selector actually matched, see matchServed
-	servedRule                 designRule
-	noMatch                    bool // no served rule for ANY candidate selector at all
+// designModel is the design and the served sheets, compiled for the cascade.
+type designModel struct {
+	folders        []string
+	design         []cascadeRule // inherited (tier 0) and template (tier 1) rules
+	served         []cascadeRule
+	usedPrecedence map[int]bool
+	usedReuse      map[int]bool
+	usedIntents    map[int]bool
+	fontFaces      []fontFace
+	unreadable     map[string]string // selector -> why the matcher cannot read it
 }
 
-func designDivergences(t *testing.T) (undeclared []divergence, usedExceptions map[int]bool) {
+// buildDesign assembles the design - every accepted template's rules and its
+// inherited table, minus what a template precedence takes out - and the
+// served sheets, both compiled for the cascade.
+func buildDesign(t *testing.T) designModel {
 	t.Helper()
 	accepted, _ := acceptedTemplates(t)
-	controls := discoverControls(t, accepted)
-	served := servedRules(t)
+	m := designModel{folders: accepted, usedPrecedence: map[int]bool{}, usedReuse: map[int]bool{},
+		fontFaces: servedFontFaces(t), unreadable: map[string]string{}}
+	reuse := func(folder string, rules []designRule) []designRule {
+		out := rules
+		for i, ru := range templateReuses {
+			if ru.folder != folder {
+				continue
+			}
+			for _, r := range rules {
+				if !ru.selector.MatchString(r.raw) {
+					continue
+				}
+				c := r
+				c.raw = ru.selector.ReplaceAllString(r.raw, ru.replace)
+				c.sel = normaliseSelector(c.raw)
+				out = append(out, c)
+				m.usedReuse[i] = true
+			}
+		}
+		return out
+	}
+
+	keep := func(rules []designRule) []designRule {
+		var out []designRule
+		for _, r := range rules {
+			superseded := false
+			for i, p := range templatePrecedences {
+				if p.loser == r.folder && p.selector.MatchString(r.sel) {
+					m.usedPrecedence[i] = true
+					superseded = true
+				}
+			}
+			if !superseded {
+				out = append(out, r)
+			}
+		}
+		return out
+	}
+	absorb := func(rules []cascadeRule, unreadable map[string]string) []cascadeRule {
+		for k, v := range unreadable {
+			m.unreadable[k] = v
+		}
+		return rules
+	}
+
+	for i, folder := range accepted {
+		inh, u := compileRules(keep(renameRules(inheritedRules(t, folder))), 0, i)
+		m.design = append(m.design, absorb(inh, u)...)
+		tpl, u := compileRules(keep(reuse(folder, renameRules(templateRules(t, folder)))), 1, i)
+		m.design = append(m.design, absorb(tpl, u)...)
+	}
+	for i, name := range stylesheetFiles {
+		b, err := embedded.ReadFile("assets/" + name)
+		if err != nil {
+			t.Fatalf("reading the embedded %s: %v", name, err)
+		}
+		srv, u := compileRules(parseFlatCSS(name, string(b)), 0, i)
+		m.served = append(m.served, absorb(srv, u)...)
+	}
+	return m
+}
+
+// renameRules applies markupRenames to a design rule's selector, the same way
+// templateMarkup applies them to the markup.
+func renameRules(rules []designRule) []designRule {
+	for i := range rules {
+		for _, rn := range markupRenames {
+			re := regexp.MustCompile(`\.` + regexp.QuoteMeta(rn.from) + `\b`)
+			rules[i].raw = re.ReplaceAllString(rules[i].raw, "."+rn.to)
+			rules[i].sel = normaliseSelector(rules[i].raw)
+		}
+	}
+	return rules
+}
+
+// expandTerms replaces each var(--x) colour term with the colour terms of
+// tokens.css's value for --x, recursively. A token whose value holds no
+// colour term at all (a pattern, a length) stays as its var() reference,
+// which still compares equal to the same reference on the other side.
+func expandTerms(tokens map[string]string, terms []string, depth int) []string {
+	var out []string
+	for _, term := range terms {
+		m := varRefRe.FindStringSubmatch(term)
+		if m == nil || depth > 4 {
+			out = append(out, term)
+			continue
+		}
+		val, ok := tokens[m[1]]
+		inner := colourTerms(val)
+		if !ok || len(inner) == 0 {
+			out = append(out, term)
+			continue
+		}
+		out = append(out, expandTerms(tokens, inner, depth+1)...)
+	}
+	return out
+}
+
+// sideTerm picks one side's colour out of a multi-value border-color.
+func sideTerm(d designDecl, family string, terms []string) []string {
+	if d.prop != "border-color" || len(terms) < 2 {
+		return terms
+	}
+	idx := map[string][4]int{
+		"2": {0, 1, 0, 1}, "3": {0, 1, 2, 1}, "4": {0, 1, 2, 3},
+	}[fmt.Sprint(len(terms))]
+	side := map[string]int{"border-top-color": 0, "border-right-color": 1, "border-bottom-color": 2, "border-left-color": 3}[family]
+	return []string{terms[idx[side]]}
+}
+
+// resolved is what one side ends on for one family of one element in one
+// context, after inheritance and `inherit`.
+type resolved struct {
+	decl    designDecl
+	rule    cascadeRule
+	ok      bool
+	via     *domEl // the ancestor the value was inherited from, nil when set on the element
+	terms   []string
+	text    string
+	initial bool // nothing sets it: the property's initial value
+}
+
+func resolveFamily(rules []cascadeRule, tokens map[string]string, e *domEl, ctx matchCtx, family string) resolved {
+	el := e
+	c := ctx
+	for depth := 0; el != nil && el.tag != "#root" && depth < 64; depth++ {
+		decl, rule, ok := cascadeWinner(rules, el, c, family)
+		inheritKeyword := false
+		if ok {
+			if colourFamily(family) {
+				terms := sideTerm(decl, family, colourTerms(decl.value))
+				if len(terms) == 1 && strings.EqualFold(terms[0], "inherit") {
+					inheritKeyword = true
+				} else {
+					r := resolved{decl: decl, rule: rule, ok: true, terms: expandTerms(tokens, terms, 0)}
+					if el != e || c.pseudoEl != ctx.pseudoEl {
+						r.via = el
+					}
+					return r
+				}
+			} else if text, has := familyText(decl, family); has {
+				if normaliseValue(text) == "inherit" {
+					inheritKeyword = true
+				} else {
+					r := resolved{decl: decl, rule: rule, ok: true, text: normaliseValue(text)}
+					if el != e || c.pseudoEl != ctx.pseudoEl {
+						r.via = el
+					}
+					return r
+				}
+			}
+		}
+		if !inheritKeyword && !inheritedFamilies[family] {
+			break
+		}
+		// Inherit: a pseudo-element from its element, an element from its parent.
+		if c.pseudoEl != "" {
+			c.pseudoEl = ""
+		} else {
+			el = el.parent
+		}
+	}
+	return resolved{initial: true, text: initialValues[family]}
+}
+
+func (r resolved) String() string {
+	if !r.ok {
+		if r.text != "" {
+			return "nothing (initial " + r.text + ")"
+		}
+		return "nothing"
+	}
+	s := fmt.Sprintf("%s: %s (%s:%d)", r.decl.prop, r.decl.value, r.rule.file, r.rule.line)
+	if r.via != nil {
+		s += " inherited from " + r.via.describe()
+	}
+	return s
+}
+
+func sameResolved(family string, design, served resolved) bool {
+	if colourFamily(family) {
+		return sameTerms(design.terms, served.terms)
+	}
+	if !served.ok && design.ok {
+		return initialValues[family] != "" && normaliseValue(design.text) == initialValues[family]
+	}
+	return design.text == served.text
+}
+
+// sameFace settles a font-weight that differs as text but renders the same
+// face: CSS picks a weight from the faces a family actually has, and torpeek
+// ships some families in one weight only (Torpeek Tech Mono is 400 alone, and
+// font_test.go's TestEveryWeightTheCSSAsksForIsCovered keeps it so). A
+// design's 500 and a served 400 in that family both select the 400 face, and
+// neither is emboldened (a browser synthesises bold only for 600 and up) -
+// the page looks the same, so this is not a divergence of appearance. Both
+// weights are matched against the family the SERVED page renders the element
+// in; a family that differs is its own font-family comparison.
+func sameFace(m designModel, tokens map[string]string, e *domEl, ctx matchCtx, family string, design, served resolved) bool {
+	if family != "font-weight" || !design.ok || !served.ok {
+		return false
+	}
+	fam := resolveFamily(m.served, tokens, e, ctx, "font-family")
+	if !fam.ok {
+		return false
+	}
+	first := fam.text
+	if mm := regexp.MustCompile(`^var\((--[a-z0-9-]+)\)`).FindStringSubmatch(first); mm != nil {
+		first = strings.ToLower(tokens[mm[1]])
+	}
+	first = strings.Trim(strings.TrimSpace(strings.Split(first, ",")[0]), `"'`)
+	dw, ok1 := weightNumber(design.text)
+	sw, ok2 := weightNumber(served.text)
+	if !ok1 || !ok2 {
+		return false
+	}
+	df, dsyn, ok1 := selectFace(m.fontFaces, first, dw)
+	sf, ssyn, ok2 := selectFace(m.fontFaces, first, sw)
+	return ok1 && ok2 && df == sf && dsyn == ssyn
+}
+
+type divergence struct {
+	folder, element, context string
+	family                   string
+	design, served           resolved
+	designSel, servedSel     string
+	count                    int
+}
+
+func (d divergence) String() string {
+	return fmt.Sprintf("%s %s%s on %s (%s, x%d): the design has %s; the served stylesheets have %s",
+		d.designSel, d.family, d.context, d.element, d.folder, d.count, d.design, d.served)
+}
+
+// contexts is every (pseudo-element, state) a design rule dresses.
+func designContexts(rules []cascadeRule) []matchCtx {
+	seen := map[[2]string]bool{{"", ""}: true}
+	out := []matchCtx{{}}
+	for _, r := range rules {
+		pe := r.sel.targetPseudoElement()
+		states := append([]string{""}, r.sel.states()...)
+		for _, st := range states {
+			k := [2]string{pe, st}
+			if !seen[k] {
+				seen[k] = true
+				out = append(out, matchCtx{state: st, pseudoEl: pe})
+			}
+		}
+	}
+	return out
+}
+
+// designDivergences walks every element every accepted template draws, in
+// every context a design rule dresses, and returns each family where the
+// design and the served stylesheets end on different values - grouped by
+// (design rule, family, served rule) - with the owner exceptions it needed
+// and the model it used.
+func designDivergences(t *testing.T) (undeclared []divergence, used map[int]divergence, model designModel) {
+	t.Helper()
+	model = buildDesign(t)
+	usedIntents := map[int]bool{}
+	defer func() { model.usedIntents = usedIntents }()
 	tokens := tokenValues(t)
-	usedExceptions = map[int]bool{}
+	used = map[int]divergence{}
+	contexts := designContexts(model.design)
+	matched := map[*cascadeRule]bool{}
+	byKey := map[string]*divergence{}
+	var order []string
 
-	// check compares one template rule GROUP (a control's resting rules, or
-	// one of its state's) against whichever served rule matchServed finds for
-	// it - see the SELECTOR NORMALISATION section above for why that can be
-	// a different literal selector than the template's own. `selector` is the
-	// KEY this guard reports and declared exceptions are written against: the
-	// template's own normalised text, not whatever the served side happens to
-	// spell it as, so an exception reads the same regardless of which form
-	// fold-in chose.
-	check := func(control, selector string, rules []designRule) {
-		if len(rules) == 0 {
-			return // no template rule for this selector: nothing to check
+	compare := func(folder string, e *domEl, ctx matchCtx, onlyRule *cascadeRule) {
+		ctx.target = e
+		// The families some design rule decides for e in this context, and
+		// for a state context only the ones a rule OF that state decides -
+		// the rest were compared at rest.
+		var designHere []cascadeRule
+		for i := range model.design {
+			r := &model.design[i]
+			if r.atRule == "" && r.sel.matches(e, ctx) {
+				designHere = append(designHere, *r)
+				matched[r] = true
+			}
 		}
-		_, servedSel, servedList, matched := matchServed(served, rules[0].raw)
-
-		for _, prop := range unionColourProps(rules) {
-			tplVal, tplRule, tplOK := servedValue(rules, prop)
-			if !tplOK {
-				continue // an @media-only declaration: not a resting claim, see below
+		if len(designHere) == 0 {
+			return
+		}
+		families := map[string]bool{}
+		for _, r := range designHere {
+			for _, d := range r.decls {
+				for _, f := range declaredFamilies(d.prop) {
+					families[f] = true
+				}
 			}
-			var srvVal string
-			var srvRule designRule
-			srvOK := false
-			if matched {
-				srvVal, srvRule, srvOK = servedValue(servedList, prop)
+		}
+		for _, family := range sortedKeys(families) {
+			design := resolveFamily(designHere, tokens, e, ctx, family)
+			if !design.ok || design.via != nil {
+				continue // decided on an ancestor: compared there
 			}
-
-			tplTerms := resolveTerms(tokens, colourTerms(tplVal))
-			var srvTerms []string
-			if srvOK {
-				srvTerms = resolveTerms(tokens, colourTerms(srvVal))
+			if ctx.state != "" && !contains(design.rule.sel.states(), ctx.state) {
+				continue // the state does not dress this family: compared at rest
 			}
-			if sameTerms(tplTerms, srvTerms) {
+			if onlyRule != nil && design.rule.raw != onlyRule.raw {
 				continue
 			}
-			if len(tplTerms) == 0 && len(srvTerms) == 0 {
-				continue // neither side makes a colour claim on this property
-			}
-			if idx, declared := findDeclaredDivergence(selector, prop); declared {
-				usedExceptions[idx] = true
+			// The served side resolves over every served rule, walking the
+			// template's parents for inheritance.
+			served := resolveFamily(model.served, tokens, e, ctx, family)
+			if sameResolved(family, design, served) || sameFace(model, tokens, e, ctx, family, design, served) {
 				continue
 			}
-			undeclared = append(undeclared, divergence{
-				control: control, selector: selector, prop: prop,
-				templateValue: tplVal, servedValue: srvVal,
-				templateRule: tplRule, servedOK: srvOK, servedSel: servedSel,
-				servedRule: srvRule, noMatch: !matched,
-			})
+			cx := ""
+			if ctx.pseudoEl != "" {
+				cx += " ::" + ctx.pseudoEl
+			}
+			if ctx.state != "" {
+				cx += " :" + ctx.state
+			}
+			d := divergence{folder: folder, element: e.describe(), context: cx, family: family,
+				design: design, served: served, designSel: normaliseSelector(design.rule.raw)}
+			if served.ok {
+				d.servedSel = normaliseSelector(served.rule.raw)
+			}
+			key := strings.Join([]string{d.designSel, family, d.servedSel, fmt.Sprint(design.terms), design.text,
+				fmt.Sprint(served.terms), served.text}, "\x00")
+			if prev, ok := byKey[key]; ok {
+				prev.count++
+				continue
+			}
+			d.count = 1
+			byKey[key] = &d
+			order = append(order, key)
 		}
 	}
 
-	for _, base := range sortedKeys(controls) {
-		c := controls[base]
-		check(base, base, c.restRules)
-		for _, stateSel := range sortedKeys(c.states) {
-			check(base, stateSel, c.states[stateSel])
-		}
+	for _, folder := range model.folders {
+		root := templateMarkup(t, folder)
+		root.walk(func(e *domEl) {
+			if e == root {
+				return
+			}
+			for _, ctx := range contexts {
+				compare(folder, e, ctx, nil)
+			}
+		})
 	}
 
-	sort.Slice(undeclared, func(i, j int) bool {
-		if undeclared[i].selector != undeclared[j].selector {
-			return undeclared[i].selector < undeclared[j].selector
+	// A design rule no drawn element exercises - a state the cards do not
+	// draw, like a replaying row or a full-zoom lightbox - is compared on the
+	// smallest markup its own selector describes.
+	for i := range model.design {
+		r := &model.design[i]
+		if matched[r] || r.atRule != "" || r.inherited {
+			continue
 		}
-		return undeclared[i].prop < undeclared[j].prop
-	})
-	return undeclared, usedExceptions
+		target, ctx := exemplar(r.sel)
+		compare(r.folder+" (exemplar of its own selector)", target, ctx, r)
+	}
+
+	for _, key := range order {
+		d := *byKey[key]
+		if idx, ok := findTemplateIntent(d.designSel, d.family, d.servedSel); ok {
+			usedIntents[idx] = true
+			continue
+		}
+		if idx, ok := findOwnerException(d, tokens); ok {
+			if prev, seen := used[idx]; seen {
+				d.count += prev.count
+			}
+			used[idx] = d
+			continue
+		}
+		undeclared = append(undeclared, d)
+	}
+	sort.SliceStable(undeclared, func(i, j int) bool { return undeclared[i].designSel < undeclared[j].designSel })
+	return undeclared, used, model
 }
 
-// TestNoServedControlColourDriftsOffItsAcceptedTemplateWithoutADeclaredException
-// is TOR-253's guard, and the direct answer to how TOR-249 missed Regenerate:
-// that audit compared hovers by hand, once. This one compares every colour-
-// bearing declaration an accepted template gives a control, AT REST and on
-// every state the template itself dresses, found by walking the templates
-// rather than by a list of names - so a fourth demotion has to be either
-// undone or declared here, and cannot ship by simply not being on anyone's
-// list.
-func TestNoServedControlColourDriftsOffItsAcceptedTemplateWithoutADeclaredException(t *testing.T) {
-	undeclared, _ := designDivergences(t)
-	for _, d := range undeclared {
-		served := "no served rule sets it"
+// exemplar builds the smallest markup a selector describes and returns its
+// target element and the context its states and pseudo-element put it in.
+func exemplar(c selComplex) (*domEl, matchCtx) {
+	root := &domEl{tag: "#root", attrs: map[string]string{}}
+	var ctx matchCtx
+	var prev *domEl
+	for i, comp := range c.compounds {
+		el := exemplarEl(comp, &ctx)
 		switch {
-		case d.noMatch:
-			served = "no served selector at all - neither the literal form nor the " +
-				"doubled-ancestor-dropped fallback (selectorMatchCandidates) matches any " +
-				"served rule; this control is not drawn on the page under any selector this " +
-				"guard can derive from the template"
-		case d.servedOK:
-			via := ""
-			if d.servedSel != d.selector {
-				via = fmt.Sprintf(" (served as %q)", d.servedSel)
+		case i == 0:
+			el.parent = root
+			root.children = append(root.children, el)
+		case c.combs[i-1] == '+' || c.combs[i-1] == '~':
+			el.parent = prev.parent
+			prev.parent.children = append(prev.parent.children, el)
+		default:
+			el.parent = prev
+			prev.children = append(prev.children, el)
+		}
+		for _, ps := range comp.pseudos {
+			if ps.name == "has" && len(ps.args) > 0 {
+				attachExemplar(el, ps.args[0])
 			}
-			served = fmt.Sprintf("%q%s (%s:%d)", d.servedValue, via, d.servedRule.file, d.servedRule.line)
+			if contains(statePseudoClasses, ps.name) && ctx.state == "" {
+				ctx.state = ps.name
+				ctx.target = el
+			}
 		}
-		t.Errorf("%s (%s): the accepted template wants %s: %q (%s:%d); the served "+
-			"stylesheet has %s. If this is a real, argued-for departure from the design, "+
-			"add a declaredDivergence{%q, %q, \"...\"} recording why; otherwise the served "+
-			"rule has drifted off the design and needs fixing", d.control, d.selector, d.prop,
-			d.templateValue, d.templateRule.file, d.templateRule.line, served, d.selector, d.prop)
+		prev = el
+	}
+	ctx.pseudoEl = c.targetPseudoElement()
+	if ctx.target == nil {
+		ctx.target = prev
+	}
+	return prev, ctx
+}
+
+func exemplarEl(comp selCompound, ctx *matchCtx) *domEl {
+	el := &domEl{tag: comp.tag, id: comp.id, attrs: map[string]string{}}
+	if el.tag == "" || el.tag == "*" {
+		el.tag = "div"
+	}
+	el.classes = append(el.classes, comp.classes...)
+	for _, a := range comp.attrs {
+		el.attrs[a.name] = a.value
+	}
+	for _, ps := range comp.pseudos {
+		switch ps.name {
+		case "checked", "disabled":
+			el.attrs[ps.name] = ""
+		case "is", "where":
+			if len(ps.args) > 0 && len(ps.args[0].compounds) == 1 {
+				inner := exemplarEl(ps.args[0].compounds[0], ctx)
+				el.classes = append(el.classes, inner.classes...)
+				for k, v := range inner.attrs {
+					el.attrs[k] = v
+				}
+			}
+		}
+	}
+	return el
+}
+
+func attachExemplar(anchor *domEl, rel selComplex) {
+	parent := anchor
+	for i, comp := range rel.compounds {
+		var ctx matchCtx
+		el := exemplarEl(comp, &ctx)
+		if i > 0 && (rel.combs[i-1] == '+' || rel.combs[i-1] == '~') {
+			parent = parent.parent
+		}
+		el.parent = parent
+		parent.children = append(parent.children, el)
+		parent = el
 	}
 }
 
-// TestNoDeclaredDivergenceHasGoneStale is criterion 5's other half: a
-// declaration is not a one-time excuse, it is checked every run. An entry
-// that designDivergences never needed - because the served rule was fixed to
-// agree with the template again, or because the selector or property it
-// names no longer exists at all - passes TestNoServedControlColourDriftsOff...
-// for the wrong reason and has to fail here instead, or the exceptions list
-// only ever grows.
-func TestNoDeclaredDivergenceHasGoneStale(t *testing.T) {
-	_, used := designDivergences(t)
-	for i, d := range declaredDivergences {
-		if !used[i] {
-			t.Errorf("declaredDivergence{%q, %q, ...} is stale: no undeclared divergence in "+
-				"this run needed it, which means either the served rule now agrees with the "+
-				"template again, or %q/%q no longer names a real control and property. "+
-				"Remove the entry or find out which happened - a stale exception is exactly "+
-				"the kind of rot criterion 5 exists to catch", d.selector, d.prop, d.selector, d.prop)
+// TestNoServedStyleDriftsOffTheAcceptedDesignWithoutTheOwnersWord is TOR-253's
+// guard, widened by TOR-265 to every element the accepted templates draw -
+// stateless ones included - and to what their renders inherited, compared
+// through a cascade over the templates' own markup rather than by selector
+// text.
+func TestNoServedStyleDriftsOffTheAcceptedDesignWithoutTheOwnersWord(t *testing.T) {
+	undeclared, _, _ := designDivergences(t)
+	for _, d := range undeclared {
+		t.Errorf("%s. The accepted design is the specification (owner, 2026-09-14): fix the served "+
+			"rule, or - only if the owner approved serving something else, in his own words - add "+
+			"ownerException{%q, %q, %q, ...} quoting him, and quote him at the rule too",
+			d, d.designSel, d.family, d.servedSel)
+	}
+}
+
+// TestTheCascadeUnderstandsEverySelectorItIsGiven: a selector the matcher
+// cannot read is a rule the guard cannot see, on either side.
+func TestTheCascadeUnderstandsEverySelectorItIsGiven(t *testing.T) {
+	model := buildDesign(t)
+	for _, k := range sortedKeys(model.unreadable) {
+		t.Errorf("%s: %s - teach designcascade_test.go's matcher this, rather than letting the "+
+			"rule drop out of the comparison", k, model.unreadable[k])
+	}
+}
+
+// TestNoOwnerExceptionHasGoneStale fails on an exception no divergence needed
+// this run: the served rule came back to the design, or the rules it names no
+// longer exist. Either way it is not an exception any more.
+func TestNoOwnerExceptionHasGoneStale(t *testing.T) {
+	_, used, _ := designDivergences(t)
+	for i, e := range ownerExceptions {
+		if _, ok := used[i]; !ok {
+			t.Errorf("ownerException{%q, %q, %q, %s} is stale: no divergence in this run needed it - the "+
+				"served rule now agrees with the design, serves something other than what the owner "+
+				"approved, or one of the rules it names no longer exists. Remove the entry and its "+
+				"quote at the rule, or put back what he approved", e.selector, e.family, e.served, e.approves.what)
 		}
 	}
 }
 
-// ---------------------------------------------------------------------------
-// TWO FLOORS, so a broken walk or a broken scanner cannot pass as nothing to
-// check - the failure mode TOR-227 and TOR-245 both paid for by hand before
-// their own guards adopted this shape (filedetailplate_test.go's
-// TestAClippedControlKeepsItsFocusRingInsideTheClip is the precedent).
-// ---------------------------------------------------------------------------
+// TestEveryOwnerExceptionQuotesTheOwnerAtItsRule is criterion 5's "each must
+// quote the owner", checked rather than trusted: the answer is there, it is
+// dated, and the served stylesheet whose rule serves the excused value carries
+// the same words at that rule - in its body or the 40 lines above it - so an exception cannot be
+// added here without the rule a reader opens saying who approved it.
+func TestEveryOwnerExceptionQuotesTheOwnerAtItsRule(t *testing.T) {
+	_, used, _ := designDivergences(t)
+	for i, e := range ownerExceptions {
+		if strings.TrimSpace(e.answer) == "" || strings.TrimSpace(e.asked) == "" || e.date == "" {
+			t.Errorf("ownerException{%q, %q} has no verbatim answer, question or date; an exception "+
+				"without the owner's own words is not an exception", e.selector, e.family)
+			continue
+		}
+		d, ok := used[i]
+		if !ok || !d.served.ok {
+			continue // stale: reported by the stale test
+		}
+		b, err := embedded.ReadFile("assets/" + d.served.rule.file)
+		if err != nil {
+			t.Fatalf("reading %s: %v", d.served.rule.file, err)
+		}
+		lines := strings.Split(string(b), "\n")
+		from := d.served.rule.line - 40
+		if from < 0 {
+			from = 0
+		}
+		to := d.served.rule.line
+		for to < len(lines) && !strings.Contains(lines[to-1], "}") {
+			to++ // through the rule's own body, where a comment can sit too
+		}
+		near := strings.Join(strings.Fields(strings.Join(lines[from:to], " ")), " ")
+		if !strings.Contains(near, e.answer) {
+			t.Errorf("ownerException{%q, %q}: %s:%d serves %s: %s, and neither the rule nor the 40 lines "+
+				"above it quote the owner's answer %q - record it at the rule as well as here",
+				e.selector, e.family, d.served.rule.file, d.served.rule.line, d.served.decl.prop,
+				d.served.decl.value, e.answer)
+		}
+	}
+}
+
+// TestEveryTemplateIntentIsQuotedPinnedAndLive checks each templateIntent's
+// three legs: the template says it, a test pins the served page to it, and a
+// divergence still needs it.
+func TestEveryTemplateIntentIsQuotedPinnedAndLive(t *testing.T) {
+	_, _, model := designDivergences(t)
+	tests, _ := filepath.Glob("*_test.go")
+	var all strings.Builder
+	for _, f := range tests {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		all.Write(b)
+	}
+	for i, in := range templateIntents {
+		b, err := os.ReadFile(filepath.Join(templatesDir, in.source))
+		if err != nil {
+			t.Fatalf("reading %s: %v", in.source, err)
+		}
+		if !strings.Contains(strings.Join(strings.Fields(string(b)), " "), in.quote) {
+			t.Errorf("templateIntent %s/%s quotes %q, which docs/templates/%s does not say",
+				in.selector, in.family, in.quote, in.source)
+		}
+		if in.fact == "" || !strings.Contains(all.String(), "func "+in.pinnedBy+"(t *testing.T)") {
+			t.Errorf("templateIntent %s/%s names no measured fact, or its pinning test %s does not exist",
+				in.selector, in.family, in.pinnedBy)
+		}
+		if !model.usedIntents[i] {
+			t.Errorf("templateIntent %s/%s is stale: no divergence needed it; remove it", in.selector, in.family)
+		}
+	}
+}
+
+// TestEveryPrecedenceQuotesItsTemplate checks each precedence's quote is in
+// the template file it names, and that loser and winner are accepted folders.
+func TestEveryPrecedenceQuotesItsTemplate(t *testing.T) {
+	accepted, _ := acceptedTemplates(t)
+	for _, ru := range templateReuses {
+		b, err := os.ReadFile(filepath.Join(templatesDir, ru.source))
+		if err != nil {
+			t.Fatalf("reading %s: %v", ru.source, err)
+		}
+		if !strings.Contains(strings.Join(strings.Fields(string(b)), " "), strings.Join(strings.Fields(ru.quote), " ")) {
+			t.Errorf("templateReuse of %s quotes %q, which docs/templates/%s does not say", ru.folder, ru.quote, ru.source)
+		}
+	}
+	for _, p := range templatePrecedences {
+		if !contains(accepted, p.loser) || !contains(accepted, p.winner) {
+			t.Errorf("templatePrecedence %s -> %s names a folder that is not an accepted template", p.loser, p.winner)
+		}
+		b, err := os.ReadFile(filepath.Join(templatesDir, p.source))
+		if err != nil {
+			t.Fatalf("reading %s: %v", p.source, err)
+		}
+		text := strings.Join(strings.Fields(cssCommentMarkRe.ReplaceAllString(string(b), " ")), " ")
+		if !strings.Contains(text, strings.Join(strings.Fields(p.quote), " ")) {
+			t.Errorf("templatePrecedence %s -> %s quotes %q, which docs/templates/%s does not say",
+				p.loser, p.winner, p.quote, p.source)
+		}
+	}
+}
+
+var cssCommentMarkRe = regexp.MustCompile(`/\*|\*/`)
+
+// TestNoPrecedenceHasGoneStale fails on a precedence that took no rule out,
+// or a reuse that reused none.
+func TestNoPrecedenceHasGoneStale(t *testing.T) {
+	model := buildDesign(t)
+	for i, ru := range templateReuses {
+		if !model.usedReuse[i] {
+			t.Errorf("templateReuse of %s (%s) matched no rule; remove it", ru.folder, ru.selector)
+		}
+	}
+	for i, p := range templatePrecedences {
+		if !model.usedPrecedence[i] {
+			t.Errorf("templatePrecedence %s -> %s (%s) matched no rule of %s; remove it",
+				p.loser, p.winner, p.selector, p.loser)
+		}
+	}
+}
 
 // TestTheDesignGuardSeesAFlatStylesheet is parseFlatCSS's own claim, checked:
-// the served stylesheets and the seven accepted templates are flat rule
-// lists plus at most one level of @media/@supports, with no rule nested
-// inside a rule. parseFlatCSS finds a rule's body by scanning to the NEXT
-// "}", so a real nested rule would truncate the outer rule's body at the
-// inner rule's own close brace instead of being reported - silently wrong
-// rather than loudly - which is exactly why this exists rather than trusting
-// the comment at parseFlatCSS's own definition.
+// the served stylesheets, the accepted templates and the inherited tables are
+// flat rule lists plus at most one level of @media/@supports. parseFlatCSS
+// finds a rule's body by scanning to the NEXT "}", so a nested rule would be
+// silently misread rather than reported.
 func TestTheDesignGuardSeesAFlatStylesheet(t *testing.T) {
 	check := func(name, text string) {
 		depth := 0
-		blanked := cssCommentRe.ReplaceAllString(text, "")
-		for _, r := range blanked {
+		for _, r := range cssCommentRe.ReplaceAllString(text, "") {
 			switch r {
 			case '{':
 				depth++
 				if depth > 2 {
-					t.Errorf("%s nests a rule inside a rule (brace depth %d reached). "+
-						"parseFlatCSS only descends one level, for @media/@supports - real "+
-						"CSS nesting would be silently folded into the outer rule's body "+
-						"instead of read as its own rule", name, depth)
+					t.Errorf("%s nests a rule inside a rule (brace depth %d reached); parseFlatCSS "+
+						"only descends one level, for @media/@supports", name, depth)
 				}
 			case '}':
 				if depth > 0 {
@@ -1094,74 +1542,84 @@ func TestTheDesignGuardSeesAFlatStylesheet(t *testing.T) {
 	}
 	accepted, _ := acceptedTemplates(t)
 	for _, folder := range accepted {
-		dir := filepath.Join(templatesDir, folder)
-		entries, err := os.ReadDir(dir)
-		if err != nil {
-			t.Fatalf("reading the accepted template %s: %v", dir, err)
-		}
-		for _, e := range entries {
-			if !strings.HasSuffix(e.Name(), ".css") {
+		paths, _ := filepath.Glob(filepath.Join(templatesDir, folder, "*.css"))
+		paths = append(paths, filepath.Join(inheritedDir, folder+".css"))
+		for _, p := range paths {
+			b, err := os.ReadFile(p)
+			if os.IsNotExist(err) {
 				continue
 			}
-			b, err := os.ReadFile(filepath.Join(dir, e.Name()))
 			if err != nil {
-				t.Fatalf("reading %s: %v", filepath.Join(dir, e.Name()), err)
+				t.Fatal(err)
 			}
-			check(folder+"/"+e.Name(), string(b))
+			check(p, string(b))
 		}
 	}
 }
 
-// TestNoControlHidesItsColourInAMediaQuery is servedValue's own gap, checked:
-// a conditional rule (inside @media) is skipped by every resting comparison
-// above by design, on purpose - the guard has to know what "resting" means,
-// and there is no browser here to ask which query is active. That would be
-// the perfect place for a fifth demotion to hide: move a control's colour
-// into `@media (min-width: 1px)` and every check above sees a selector with
-// no resting rule for that property at all, rather than a wrong one. This
-// closes it directly: no conditional served rule may set a colour-bearing
-// property on a selector this guard has identified as a control.
-func TestNoControlHidesItsColourInAMediaQuery(t *testing.T) {
-	accepted, _ := acceptedTemplates(t)
-	controls := discoverControls(t, accepted)
-	served := servedRules(t)
-
-	// The SERVED selector, not the template's own - matchServed's doubled-
-	// ancestor fallback (see SELECTOR NORMALISATION above) means the two can
-	// differ, and a conditional rule's own r.sel below is always served text.
-	controlSelectors := map[string]bool{}
-	add := func(rules []designRule) {
-		if len(rules) == 0 {
-			return
-		}
-		if _, sel, _, ok := matchServed(served, rules[0].raw); ok {
-			controlSelectors[sel] = true
-		}
-	}
-	for _, c := range controls {
-		add(c.restRules)
-		for _, rules := range c.states {
-			add(rules)
-		}
-	}
-
-	for _, name := range stylesheetFiles {
-		b, err := embedded.ReadFile("assets/" + name)
-		if err != nil {
-			t.Fatalf("reading the embedded %s: %v", name, err)
-		}
-		for _, r := range parseFlatCSS(name, string(b)) {
-			if r.atRule == "" || !controlSelectors[r.sel] {
-				continue
+// TestTheDesignCoversWhatTheInventoryFound is the walk's floor: elements
+// TOR-256 found diverging while no guard looked must be ones this guard
+// compares, with the family that diverged, on an element a template draws.
+func TestTheDesignCoversWhatTheInventoryFound(t *testing.T) {
+	model := buildDesign(t)
+	tokens := tokenValues(t)
+	for _, want := range []struct{ folder, class, family string }{
+		{"runtable-a1", "runs-title", "background"},       // TOR-238's plate demotion
+		{"runtable-a1", "runs-title", "color"},            //
+		{"runtable-a1", "run-progress-seg", "background"}, // inherited: the progress fill
+		{"filedetail-plate", "reach-block", "background"}, // inherited: the reach blocks
+		{"filedetail-plate", "file-regen-go", "background"},
+		{"filelist-c", "picker-mark", "color"},
+	} {
+		root := templateMarkup(t, want.folder)
+		found := false
+		root.walk(func(e *domEl) {
+			if found || !e.hasClass(want.class) {
+				return
 			}
-			for _, d := range r.decls {
-				if colourProps[d.prop] && len(colourTerms(d.value)) > 0 {
-					t.Errorf("%s:%d sets %s: %q on %q inside %q - a colour-bearing "+
-						"declaration on a control, hidden inside a conditional rule where "+
-						"none of the resting comparisons above ever look", r.file, r.line,
-						d.prop, d.value, r.raw, r.atRule)
+			if r := resolveFamily(model.design, tokens, e, matchCtx{target: e}, want.family); r.ok && r.via == nil {
+				found = true
+			}
+		})
+		if !found {
+			t.Errorf("no %s element %s draws has a design %s this guard compares; the markup, "+
+				"a precedence or docs/templates/inherited has stopped covering it",
+				want.class, want.folder, want.family)
+		}
+	}
+}
+
+// TestNoDesignRuleHidesInAMediaQuery closes the resting comparison's gap:
+// conditional rules are skipped, so a divergence moved into `@media
+// (min-width: 1px)` would read as "nothing declared". No conditional served
+// rule may set a colour on an element a template draws.
+func TestNoDesignRuleHidesInAMediaQuery(t *testing.T) {
+	model := buildDesign(t)
+	for _, folder := range model.folders {
+		root := templateMarkup(t, folder)
+		root.walk(func(e *domEl) {
+			for _, r := range model.served {
+				if r.atRule == "" || !r.sel.matches(e, matchCtx{target: e}) {
+					continue
+				}
+				for _, d := range r.decls {
+					if colourProps[d.prop] && len(colourTerms(d.value)) > 0 {
+						t.Errorf("%s:%d sets %s: %q on %s (drawn by %s) inside %q - a colour "+
+							"hidden in a conditional rule, where no resting comparison looks",
+							r.file, r.line, d.prop, d.value, e.describe(), folder, r.atRule)
+					}
 				}
 			}
-		}
+		})
 	}
+}
+
+// colourProps is used by the media-query floor.
+var colourProps = map[string]bool{
+	"color": true, "background": true, "background-color": true,
+	"border": true, "border-color": true,
+	"border-top": true, "border-right": true, "border-bottom": true, "border-left": true,
+	"border-top-color": true, "border-right-color": true, "border-bottom-color": true, "border-left-color": true,
+	"outline": true, "outline-color": true, "text-decoration-color": true, "caret-color": true,
+	"fill": true, "stroke": true, "box-shadow": true, "text-shadow": true,
 }

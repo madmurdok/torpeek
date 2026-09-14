@@ -324,7 +324,13 @@
    control at all - not cut at the corners, simply absent. -2px is the same
    inset the panel's other clipped controls use (.file-regen-go and
    .file-compare's own comment measures it); .compare-step keeps the +1px
-   above since it wears no chamfer and never lost its ring. */
+   above since it wears no chamfer and never lost its ring.
+
+   THE OWNER'S EXCEPTION, 2026-09-14. The design draws this ring outside, at
+   +1px, where the clip removes it. Asked whether to keep it inside at a
+   negative offset (visible) or outside as the design draws it (clipped away,
+   invisible), the owner chose: "Внутри, видно (рекомендую)".
+   designadherence_test.go's ownerExceptions carries the same words. */
 .compare-flip:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 .compare-place {

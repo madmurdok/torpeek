@@ -1,0 +1,123 @@
+/* GENERATED - docs/acceptance/designguard/gen_inherited.py; do not edit by hand.
+
+   What runtable-a1 draws and does not write: the declarations its render took
+   from torpeek's own stylesheets at ace183e, the commit the templates
+   were drawn on. The template's own patch is the specification for what it
+   writes; this file is the specification for what it left to the stylesheet
+   of its day (TOR-265, owner 2026-09-14: the accepted design is the
+   specification of appearance). Census: runtable.
+
+   Only declarations that read the same when the template is rendered on the
+   stylesheets Claude Design serves today (a117202) are rules here; the ones
+   that read two ways are listed at the end, not guarded, because the design
+   itself does not say which reading it means.
+
+   internal/web/designadherence_test.go reads these rules as design rules
+   BELOW every accepted template: a template that writes the same selector
+   and property wins over this file. */
+
+/* table.css:148 at ace183e - drawn on div.run-grid */
+.run-grid { font-size: .82rem; }
+/* table.css:327 at ace183e - drawn on div.run-actions-header.run-grid-head, div.run-grid-head x9 */
+.run-grid-head { border-bottom: 1px solid var(--rule); }
+/* table.css:593 at ace183e - drawn on span.run-th-unit */
+.run-th-unit { font-weight: 400; }
+/* table.css:428 at ace183e - drawn on span.run-row-main x5 */
+.run-row-main { color: inherit; }
+/* table.css:423 at ace183e - drawn on span.run-row-main x10 */
+.run-row-main { background: none; }
+/* table.css:424 at ace183e - drawn on span.run-row-main x20 */
+.run-row-main { border: none; }
+/* table.css:427 at ace183e - drawn on span.run-row-main x20 */
+.run-row-main { font: inherit; }
+/* table.css:448 at ace183e - drawn on span.run-name x4, span.run-name.run-name-provisional */
+.run-name { font-weight: 500; }
+/* table.css:453 at ace183e - drawn on span.run-meta x5 */
+.run-meta { color: var(--ink-2); }
+/* table.css:453 at ace183e - drawn on span.run-meta x5 */
+.run-meta { font-family: var(--mono); }
+/* table.css:680 at ace183e - drawn on div.run-progress x4 */
+.run-progress { border-radius: .1rem; }
+/* table.css:706 at ace183e - drawn on span.run-progress-seg x20 */
+.run-progress-seg { background: linear-gradient(to right, var(--accent) calc(var(--fill, 0) * 100%), var(--s3) 0); }
+/* table.css:472 at ace183e - drawn on div.run-cell.run-cell-when x5 */
+.run-cell-when { color: var(--ink-2); }
+/* table.css:472 at ace183e - drawn on div.run-cell.run-cell-when x5 */
+.run-cell-when { font-family: var(--mono); }
+/* table.css:650 at ace183e - drawn on span.run-badge[data-state=running] */
+.run-badge[data-state="running"] { color: var(--accent); }
+/* table.css:650 at ace183e - drawn on span.run-badge[data-state=running] x2 */
+.run-badge[data-state="running"] { background: var(--accent-dim); }
+/* table.css:512 at ace183e - drawn on div.run-cell.run-cell-metric x30 */
+.run-cell-metric { font-family: var(--mono); }
+/* table.css:513 at ace183e - drawn on div.run-cell.run-cell-metric x30 */
+.run-cell-metric { font-size: .72rem; }
+/* intake.css:164 at ace183e - drawn on button.run-cancel x2, button.run-priority x2 */
+button { color: var(--ink); }
+/* table.css:614 at ace183e - drawn on button.run-cancel x4 */
+.run-cancel { background: none; }
+/* table.css:613 at ace183e - drawn on button.run-cancel x8 */
+.run-cancel { border: none; }
+/* table.css:617 at ace183e - drawn on button.run-cancel x2 */
+.run-cancel { font-size: .9rem; }
+/* intake.css:161 at ace183e - drawn on button.run-cancel x4, button.run-priority x4 */
+button { font: inherit; }
+/* table.css:470 at ace183e - drawn on span.run-name.run-name-provisional */
+.run-name-provisional { color: var(--ink-2); }
+/* table.css:470 at ace183e - drawn on span.run-name.run-name-provisional */
+.run-name-provisional { font-style: italic; }
+/* table.css:652 at ace183e - drawn on span.run-badge[data-state=queued] */
+.run-badge[data-state="queued"] { color: var(--warn); }
+/* table.css:652 at ace183e - drawn on span.run-badge[data-state=queued] x2 */
+.run-badge[data-state="queued"] { background: var(--warn-dim); }
+/* table.css:614 at ace183e - drawn on button.run-priority x4 */
+.run-priority { background: none; }
+/* table.css:613 at ace183e - drawn on button.run-priority x8 */
+.run-priority { border: none; }
+/* table.css:628 at ace183e - drawn on button.run-priority x2 */
+.run-priority { font-size: .7rem; }
+/* table.css:658 at ace183e - drawn on span.run-badge[data-state=partial] */
+.run-badge[data-state="partial"] { color: var(--warn); }
+/* table.css:658 at ace183e - drawn on span.run-badge[data-state=partial] x2 */
+.run-badge[data-state="partial"] { background: var(--warn-dim); }
+/* table.css:654 at ace183e - drawn on span.run-badge[data-state=failed] */
+.run-badge[data-state="failed"] { color: var(--bad); }
+/* table.css:654 at ace183e - drawn on span.run-badge[data-state=failed] x2 */
+.run-badge[data-state="failed"] { background: var(--bad-dim); }
+/* table.css:661 at ace183e - drawn on span.run-badge[data-state=disk] */
+.run-badge[data-state="disk"] { color: var(--ink-2); }
+/* table.css:661 at ace183e - drawn on span.run-badge[data-state=disk] x2 */
+.run-badge[data-state="disk"] { background: var(--s3); }
+
+/* STATES, from the baseline sheets, each confirmed by the render's forced-state census. */
+/* table.css at ace183e - forced on 10 element(s) */
+.run-grid-head:focus-visible { outline: 2px solid var(--accent); }
+/* table.css at ace183e - forced on 10 element(s) */
+.run-grid-head:focus-visible { outline-offset: -2px; }
+/* table.css at ace183e - forced on 2 element(s) */
+.run-cancel:focus-visible { outline: 2px solid var(--accent); }
+/* table.css at ace183e - forced on 2 element(s) */
+.run-cancel:focus-visible { outline-offset: -2px; }
+/* table.css at ace183e - forced on 2 element(s) */
+.run-priority:focus-visible { outline: 2px solid var(--accent); }
+/* table.css at ace183e - forced on 2 element(s) */
+.run-priority:focus-visible { outline-offset: -2px; }
+
+/* NOT GUARDED, and listed so the gap is visible.
+
+   First, declarations that READ TWO WAYS: the template renders them one way
+   on the stylesheets it was drawn on and another on the ones Claude Design
+   serves today. The design does not say which reading it means; the owner
+   decides. Then state rules the render did NOT CONFIRM: a template rule or
+   another stylesheet rule wins in that state, or the state was not forced.
+
+   .runs-title { font-weight: 600; }   (table.css:46)
+       Claude Design today: font-weight: 400
+   .run-grid-head { background: var(--s1); }   (table.css:312)
+       Claude Design today: (no declaration of its own)
+   .run-badge { font-weight: 600; }   (table.css:642)
+       Claude Design today: font-weight: 400
+   button:hover:not(:disabled) { border-color: var(--accent); }   (intake.css, a state the render did not confirm on 8 element(s))
+   .run-cancel:hover { background: var(--hover); }   (table.css, a state the render did not confirm on 4 element(s))
+   .run-priority:hover { background: var(--hover); }   (table.css, a state the render did not confirm on 4 element(s))
+*/
