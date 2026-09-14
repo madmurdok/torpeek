@@ -2376,6 +2376,13 @@ func TestFileDoneNoLongerLinksManifest(t *testing.T) {
 // closed run-again reading is blank only because no closed AND rendered one
 // existed at that moment, not because it differs.
 //
+// NO LONGER TRUE OF run-again-mark AS OF TOR-258: rundetail-b2.css draws the
+// run's own offer with a different mark than the other three (a rotated
+// square in --warn directly on the span, not base.css's chevron), which
+// detail.css now restates for that one class. The other three disclosures in
+// the table above are unaffected and still share base.css's 89-count chevron;
+// this record's own count is what it measured at the time, not current.
+//
 // CHECK 4 - COLUMN WIDTHS ACROSS A RELOAD, THE CORRUPT-localStorage FALLBACK,
 // AND THE ALIGNMENT DEVIATION. A real pointer drag (`pointerdown`, four
 // `pointermove`s with `buttons: 1`, `pointerup`, all dispatched on the
