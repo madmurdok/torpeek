@@ -738,13 +738,18 @@ func TestTheTeaserSaysWhatIsBehindTheToggle(t *testing.T) {
 			t.Errorf("the ledger has no %q; it drew %v", want, raise.Ledger)
 		}
 	}
-	// The prose line goes quiet for a top up rather than saying the ledger's
-	// four figures over again - which is the repetition TOR-178 removed one
-	// line up and the accepted card reintroduced.
-	if raise.Line != "" {
-		t.Errorf("the raise case draws .run-again-line as %q. The arithmetic is the "+
-			"ledger's; a paragraph saying the same four figures beside it is the same "+
-			"sentence printed twice", raise.Line)
+	// THE PROSE LINE STATES THE LEDGER'S OWN ARITHMETIC AS A SENTENCE
+	// (TOR-258), exactly as rundetail-b2.css's own settled-state mock draws
+	// it - the `files`/`priced()` fixture above is that mock's own set (three
+	// files, eight frames each, nineteen taken, five still missing across
+	// two), so the expected sentence here is copied from the template, not
+	// derived from the production formula a second time.
+	wantRaiseLine := "19 of 24 frames taken — the ceiling asked for was 8 × 3 file(s), " +
+		"and 5 point(s) are still missing across 2 file(s)."
+	if raise.Line != wantRaiseLine {
+		t.Errorf("the raise case draws .run-again-line as %q, want %q - rundetail-b2's own "+
+			"caption draws this sentence above the ledger for a pure top-up", raise.Line,
+			wantRaiseLine)
 	}
 
 	// TOR-240: THE BOTH-OFFERS CASE, which is the one an early return in

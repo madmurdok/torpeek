@@ -859,6 +859,35 @@ var declaredDivergences = []declaredDivergence{
 		"text-decoration-color", "same restatement, for the open row's hovered link - " +
 			"filelist-c writes the identical selector and value, and that rule is what " +
 			"actually ships"},
+	// TOR-258: rundetail-b2.css:154 writes `.run-detail.run-detail
+	// .run-detail-cancel:hover` (background/border-color/color: --bad-dim/
+	// --bad/--bad), which folds to `.run-detail .run-detail-cancel:hover`
+	// once the preview-host's doubled ancestor is dropped - but that alone
+	// only weighs (0,2,0), and intake.css's shared `button:hover:not
+	// (:disabled)` (0,2,1) beats it regardless of source order, so the
+	// served rule measured --accent instead of --bad (confirmed live via
+	// CSS.forcePseudoState + CSS.getMatchedStylesForNode before writing the
+	// fix, not assumed from the stylesheet text). detail.css's own rule adds
+	// `:not(:disabled)` to reach (0,3,0) - the same fix filelist.css's
+	// .picker-clear:hover and .picker-all[data-armed]:hover already carry
+	// against the same intake.css rule, both written into THEIR OWN template
+	// selector (filelist-c.css) rather than added at fold time. This guard's
+	// selectorMatchCandidates does not try a `:not(:disabled)`-appended
+	// candidate, so it reports no served selector at all even though the
+	// values match exactly - verified with the same live census this ticket
+	// used for the whole component (out/rundetail-A.summary.json, TOR-256's
+	// rig pointed at this worktree's build): background/border-color/color
+	// all read --bad(-dim) under forced :hover, matching the template.
+	{`.run-detail .run-detail-cancel:hover`, "background", "matches at rest and under " +
+		"forced :hover (verified live); the served rule needs :not(:disabled) appended to " +
+		"beat intake.css's button:hover:not(:disabled) on specificity, which this guard's " +
+		"selector matching does not try as a candidate"},
+	{`.run-detail .run-detail-cancel:hover`, "border-color", "same specificity fix as the " +
+		"background entry above - values already match, the served selector just needs " +
+		":not(:disabled)"},
+	{`.run-detail .run-detail-cancel:hover`, "color", "same specificity fix as the " +
+		"background entry above - values already match, the served selector just needs " +
+		":not(:disabled)"},
 }
 
 // findDeclaredDivergence returns the index of the declared exception that

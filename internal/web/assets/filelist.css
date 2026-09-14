@@ -121,6 +121,13 @@ file-detail[hidden] { display: none; }
   border-bottom: 1px solid var(--rule);
   transition: background-color .2s ease, border-bottom-color .2s ease;
 }
+/* THE [hidden] COMPANION (TOR-258), the same trap this file's own header
+   names: `display: flex` above would beat the UA's own `[hidden] { display:
+   none }` at equal specificity, so file-list.js's `pickerHead.hidden = true`
+   (a settled row with nothing left this strip says beyond the bare count -
+   fileListTitle's own `informative` flag) would leave a zero-content band
+   standing, tinted and bordered, over an otherwise-empty row. */
+.picker-head[hidden] { display: none; }
 .picker[data-parked="true"] .picker-head {
   background: var(--warn-dim);
   border-bottom-color: var(--warn);
